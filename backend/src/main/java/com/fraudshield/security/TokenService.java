@@ -63,11 +63,24 @@ public class TokenService {
         return issue(u, UUID.randomUUID().toString(), client);
     }
 
+    /**
+     * A token swapped this recently, while its session is still alive, is a parallel request of the same phone (several
+     * requests got 401 at once and each renewed), not a thief. Device finding 2026-11-28: the third parallel renew
+     * revoked the whole family and logged the user out. Logout / theft revocation leaves no live token -> no grace.
+     */
+    static final Duration REUSE_GRACE = Duration.ofSeconds(30);
+
     /** Swap a refresh token for a new pair. A token that was already swapped is a stolen copy: revoke its family. */
     @Transactional(noRollbackFor = ResponseStatusException.class)
     public TokenResponse refresh(String raw) {
-        RefreshToken t = refresh.findByTokenHash(hash(raw))
+        RefreshToken t = refresh.lockByTokenHash(hash(raw))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh token"));
+        if (t.isRevoked() && t.getRevokedAt().isAfter(Instant.now().minus(REUSE_GRACE)) && !t.getExpiresAt().isBefore(Instant.now())
+                && refresh.findByFamily(t.getFamily()).stream().anyMatch(x -> !x.isRevoked() && x.getExpiresAt().isAfter(Instant.now()))) {
+            User u = users.findById(t.getUserId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+            return issue(u, t.getFamily(), t.getClient());
+        }
         if (t.isRevoked()) {
             refresh.findByFamily(t.getFamily()).forEach(RefreshToken::revoke); // re-use detected
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token already used - please log in again");

@@ -2,8 +2,9 @@
 
 | Method | Path | Body | Response |
 |---|---|---|---|
-| POST | /auth/register | `{email,password}` | `{token, refreshToken, expiresIn}` (8.2: access token 15 min) |
-| POST | /auth/login | `{email,password}` | `{token, refreshToken, expiresIn}` |
+| POST | /auth/firebase | `{idToken}` (Firebase Authentication ID token: email+password with verified email, or Google) | `{token, refreshToken, expiresIn}`; 401 token not valid (signature / iss / aud / expiry), 403 email not verified, 409 email linked to another Firebase account. Same email = same account (existing password users are linked on their first verified sign-in) |
+| POST | /auth/register | `{email,password}` - only while `AUTH_PASSWORD_LOGIN=true` (dev/tests; **410 Gone in production**). Rules: valid email `local@domain.tld` (<=254), password 8-72 with letters and digits, not a common password, not containing the email name | `{token, refreshToken, expiresIn}` (8.2: access token 15 min); 400 with a plain reason |
+| POST | /auth/login | `{email,password}` - same flag (410 in production) | `{token, refreshToken, expiresIn}` |
 | POST | /auth/refresh | `{refreshToken}` | new `{token, refreshToken, expiresIn}`; the old refresh token is used up. Re-using a used one = 401 and that whole login is revoked (theft) |
 | POST | /auth/logout | – (Bearer) | 204; every refresh token revoked and every access token issued until now rejected (log out everywhere) |
 | POST | /auth/background-session | – (Bearer) | an independent `{token, refreshToken, expiresIn}` for the background scanner (7.11), renewed by itself |

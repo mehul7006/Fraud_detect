@@ -20,6 +20,9 @@ public class User {
     /** 8.2: access tokens issued before this moment are rejected (set by logout). */
     @Column(name = "tokens_valid_after")
     private Instant tokensValidAfter;
+    /** Firebase Authentication user id once the user signed in with a verified Firebase account (V18). */
+    @Column(name = "firebase_uid", length = 128, unique = true)
+    private String firebaseUid;
 
     protected User() {}
     public String getRole() { return role; }
@@ -32,4 +35,6 @@ public class User {
     public String getPasswordHash() { return passwordHash; }
     public Instant getTokensValidAfter() { return tokensValidAfter; }
     public void invalidateTokensIssuedBefore(Instant t) { this.tokensValidAfter = t; }
+    public String getFirebaseUid() { return firebaseUid; }
+    public void setFirebaseUid(String uid) { this.firebaseUid = uid; }
 }

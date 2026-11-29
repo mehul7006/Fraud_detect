@@ -55,7 +55,8 @@ object ScamSignalCollector {
 
     fun setEnabled(ctx: Context, on: Boolean) {
         prefs(ctx).edit().putBoolean("enabled", on).apply()
-        if (on) ensure(ctx) else stop()
+        // 19.3: Call Shield keeps listening to the call state even when the live scam guard is switched off
+        if (on) ensure(ctx) else if (!CallShield.enabled(ctx)) stop() else logic = ScamSignalLogic(logic.windowMs, logic.longCallMs)
     }
 
     fun setOtpGuard(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("otpGuard", on).apply()
@@ -72,7 +73,8 @@ object ScamSignalCollector {
     /** Starts listening to call state if the user opted in and the phone permission is there. Idempotent. */
     fun ensure(ctx: Context) {
         val app = ctx.applicationContext
-        if (!enabled(app) || registered || !granted(app, Manifest.permission.READ_PHONE_STATE)) return
+        // 19.3: Call Shield needs the call state too, even when the live scam guard (signals to the server) is off
+        if ((!enabled(app) && !CallShield.enabled(app)) || registered || !granted(app, Manifest.permission.READ_PHONE_STATE)) return
         handler.post {
             if (registered) return@post
             try {
@@ -110,22 +112,38 @@ object ScamSignalCollector {
         appCtx = ctx
         val now = System.currentTimeMillis()
         when (state) {
-            TelephonyManager.CALL_STATE_RINGING -> ringingNumber = number
+            TelephonyManager.CALL_STATE_RINGING -> if (lastState == TelephonyManager.CALL_STATE_OFFHOOK) {
+                // 21.x call waiting: a second call rings during a call - never replace the active call's verdict / number;
+                // nothing is cut automatically until all calls end (which call is which cannot be told apart)
+                CallShield.onCallWaiting(ctx)
+            } else {
+                ringingNumber = number
+                CallShield.onRegularCall(true, false, judge(ctx, number), number, ctx)
+            }
             TelephonyManager.CALL_STATE_OFFHOOK -> if (lastState != TelephonyManager.CALL_STATE_OFFHOOK) {
                 val incoming = lastState == TelephonyManager.CALL_STATE_RINGING
                 val unknown = incoming && !isContact(ctx, ringingNumber)
-                ringingNumber = null // the number is not kept
-                logic.onCallStarted(now, unknown)
+                // 19.3: outgoing calls are the user's own choice - never cut; incoming judged only with the permissions
+                CallShield.onRegularCall(false, true, if (incoming) judge(ctx, ringingNumber) else true, ringingNumber, ctx)
+                ringingNumber = null // the number is not kept (Call Shield holds it in memory only while the call lasts)
+                if (enabled(ctx)) logic.onCallStarted(now, unknown)
                 android.util.Log.i("FraudShieldGuard", "call started (incoming=$incoming, unknown=$unknown)")
-                if (unknown) startPolling(ctx, now - 60_000L)
+                // every incoming call is watched: unknown -> cut on OTP / remote / bank app; saved contact -> warning only
+                if (incoming) startPolling(ctx, now - 60_000L)
             }
             TelephonyManager.CALL_STATE_IDLE -> {
-                if (lastState == TelephonyManager.CALL_STATE_OFFHOOK) logic.onCallEnded(now)
+                if (lastState == TelephonyManager.CALL_STATE_OFFHOOK && enabled(ctx)) logic.onCallEnded(now)
                 ringingNumber = null
+                CallShield.onRegularCall(false, false, true, null, ctx)
             }
         }
         lastState = state
     }
+
+    /** 21.x: known caller? true also when it cannot be judged (no Contacts / Call log permission, hidden number) and for
+     *  emergency / helpline numbers - Call Shield never cuts those. */
+    private fun judge(ctx: Context, number: String?): Boolean =
+        !CallShield.canJudgeCallers(ctx) || CallShield.isKnown(ctx, number)
 
     /** Saved contact? Checked on the phone only. Hidden / unavailable number or no permission = unknown. */
     private fun isContact(ctx: Context, number: String?): Boolean {
@@ -136,6 +154,21 @@ object ScamSignalCollector {
         } catch (_: Exception) { false }
     }
 
+    @Volatile private var cameras: Set<String>? = null
+
+    /** The phone's own camera app(s): built-in apps that take photos, found once (any maker) + the known names. */
+    fun cameraApps(ctx: Context): Set<String> = cameras ?: run {
+        val pm = ctx.packageManager
+        val found = listOf(android.provider.MediaStore.ACTION_IMAGE_CAPTURE, android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
+            .flatMap { a -> try { pm.queryIntentActivities(android.content.Intent(a), 0) } catch (_: Exception) { emptyList() } }
+            .filter { it.activityInfo.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0 }
+            .map { it.activityInfo.packageName }
+        (CallCutLogic.CAMERA_APPS + found).also { cameras = it }
+    }
+
+    /** 21.x: an ongoing chat-app call (WhatsApp, Telegram ...) from an unsaved number - watch the apps in front too. */
+    fun startCallPolling(ctx: Context) = handler.post { startPolling(ctx.applicationContext, System.currentTimeMillis() - 60_000L) }
+
     private fun startPolling(ctx: Context, from: Long) {
         lastPoll = from
         if (polling) return
@@ -144,11 +177,20 @@ object ScamSignalCollector {
             override fun run() {
                 val now = System.currentTimeMillis()
                 logic.tick(now)
-                foregroundSince(ctx, lastPoll - 1_000L, now).forEach { logic.onForeground(now, it, remoteAccess(ctx), ScamSignalLogic.BANKING) }
+                foregroundSince(ctx, lastPoll - 1_000L, now).forEach { pkg ->
+                    if (enabled(ctx)) logic.onForeground(now, pkg, remoteAccess(ctx), ScamSignalLogic.BANKING)
+                    // 19.3 Call Shield: remote-control app -> cut; bank / UPI app -> cut (owner 2026-11-29, switchable to
+                    // warn). Same bank list as the VPN bypass (SBI YONO, Canara, IDFC, ... not only the 14 big ones)
+                    if (CallShield.callInProgress()) when { // regular OR ongoing chat-app call
+                        pkg in remoteAccess(ctx) + AccessGuardLogic.REMOTE_APPS -> CallShield.onEvent(ctx, CallCutLogic.Event.REMOTE_APP_FOREGROUND)
+                        pkg in ScamSignalLogic.BANKING || VpnBypass.isKnown(pkg) -> CallShield.onEvent(ctx, CallCutLogic.Event.BANKING_APP_FOREGROUND)
+                        pkg in CallCutLogic.GALLERY_APPS || pkg in cameraApps(ctx) -> CallShield.onEvent(ctx, CallCutLogic.Event.GALLERY_FOREGROUND)
+                    }
+                }
                 lastPoll = now
-                process(ctx, now)
+                if (enabled(ctx)) process(ctx, now)
                 logic.expire(now)
-                if (logic.armed(now) || logic.callActive) handler.postDelayed(this, POLL_MS) else polling = false
+                if (logic.armed(now) || logic.callActive || CallShield.callInProgress()) handler.postDelayed(this, POLL_MS) else polling = false
             }
         })
     }

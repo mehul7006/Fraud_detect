@@ -48,6 +48,25 @@ class SelfLaunchRuleTest {
         assertTrue(SelfLaunchRule.count(ev, neutral).isEmpty())
     }
 
+    /** Device finding 2026-11-28 (Xiaomi): app-drawer search and the "Allow SMS?" dialog made 2 false self-launches. */
+    @Test fun openingFromAppSearchOrReturningFromAPermissionDialogIsNotCounted() {
+        val ev = listOf(r(0, "com.mi.android.globallauncher"), r(5_000, "com.mi.appfinder"), r(6_000, "com.fstest.fakepay"),
+            r(6_500, "com.google.android.permissioncontroller"), r(8_000, "com.fstest.fakepay"),
+            r(20_000, "com.android.settings"), r(21_000, "com.fstest.fakepay"))
+        assertTrue(SelfLaunchRule.count(ev, setOf("com.mi.android.globallauncher")).toString(),
+            SelfLaunchRule.count(ev, setOf("com.mi.android.globallauncher")).isEmpty())
+    }
+
+    /** A phone that hardly reports touches: app-to-app switches are not judged, screen-off pop-ups still are. */
+    @Test fun withoutTouchReportsOnlyScreenOffLaunchesCount() {
+        val ev = mutableListOf<Ev>()
+        var t = 0L
+        repeat(30) { ev += r(t, "com.chrome"); t += 10_000; ev += r(t, "com.whatsapp"); t += 10_000 } // 60 switches, no touches
+        ev += Ev(t, SCREEN_OFF, "android"); ev += r(t + 60_000, "com.adware")
+        assertFalse(SelfLaunchRule.touchesReliable(ev))
+        assertEquals(mapOf("com.adware" to 1), SelfLaunchRule.count(ev, neutral))
+    }
+
     @Test fun eventsOutOfOrderAreSortedFirst() {
         val ev = listOf(r(60_000, "com.adware"), r(1_000, "com.chrome"))
         assertEquals(mapOf("com.adware" to 1), SelfLaunchRule.count(ev, neutral))

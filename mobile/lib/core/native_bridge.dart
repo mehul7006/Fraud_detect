@@ -22,6 +22,9 @@ class NativeBridge {
   static Future<String> ussd(String code) async => (await _ch.invokeMethod<String>('checkCallForwarding', {'code': code})) ?? 'ERROR';
   /// Android's "unconditional forwarding is on" flag (status-bar icon); null = unknown. See CallForwardIndicator.kt.
   static Future<bool?> forwardingIndicator() => _ch.invokeMethod<bool>('forwardingIndicator');
+  /// Passive forwarding watch (no USSD): {flag: bool?, onAt: ms, offAt: ms, kind: String?}. See ForwardingWatch.kt.
+  static Future<Map<String, dynamic>> forwardingWatchStatus() async =>
+      Map<String, dynamic>.from(await _ch.invokeMethod<Map>('forwardingWatchStatus') ?? const {});
   /// 7.11: lets the notification listener check links while the app is closed (see BackgroundScanner.kt).
   /// [token]/[refresh] null = keep the session already stored natively, only update the settings.
   static Future<void> setBackgroundSession(String apiBase, String? token, String? refresh, List<String> disabled,
@@ -44,6 +47,26 @@ class NativeBridge {
 
   /// Text the user shared into FraudShield from another app (Share -> FraudShield), or null. Read once.
   static Future<String?> takeSharedText() async => await _ch.invokeMethod<String>('takeSharedText');
+  /// Who can access the phone (AccessGuard.kt): apps that read SMS / notifications, control the screen, draw over
+  /// apps, remote-control tools, device admins, ad spammers - with kinds, risk and whether their internet is blocked.
+  static Future<List<Map<String, dynamic>>> accessScan() async =>
+      ((await _ch.invokeMethod<List>('accessScan')) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  /// The exact settings page where this kind of access is removed for this app.
+  static Future<void> accessOpenFix(String pkg, String kind) => _ch.invokeMethod('accessOpenFix', {'package': pkg, 'kind': kind});
+  /// 21.x Call Shield: switches + whether it can work (permissions).
+  static Future<Map<String, dynamic>> callShieldStatus() async =>
+      Map<String, dynamic>.from((await _ch.invokeMethod<Map>('callShieldStatus')) ?? const {});
+  static Future<Map<String, dynamic>> callShieldSet(String key, bool on) async =>
+      Map<String, dynamic>.from((await _ch.invokeMethod<Map>('callShieldSet', {'key': key, 'on': on})) ?? const {});
+
+  /// Which screen a tapped alert asked for ("access"), once.
+  static Future<String?> takeOpenRequest() => _ch.invokeMethod<String>('takeOpenRequest');
+
+  /// A fake / scam site the VPN just blocked (domain, brand, officialUrl, app) - shown once as the full warning page.
+  static Future<Map<String, String>?> takeBlockedSite() async {
+    final r = await _ch.invokeMethod<Map>('takeBlockedSite');
+    return r?.map((k, v) => MapEntry(k as String, (v ?? '') as String));
+  }
 
   static Future<List<Map<String, dynamic>>> scanNewFiles() async {
     final l = await _ch.invokeMethod<List<dynamic>>('scanNewFiles') ?? [];
@@ -59,6 +82,11 @@ class NativeBridge {
   /// Shows Android's VPN prompt the first time; true when protection is starting.
   static Future<bool> vpnStart() async => (await _ch.invokeMethod<bool>('vpnStart')) ?? false;
   static Future<void> vpnStop() => _ch.invokeMethod('vpnStop');
+  /// Bank app refuses while a VPN is on: protection off for [minutes], then back on by itself.
+  static Future<void> vpnPause(int minutes) => _ch.invokeMethod('vpnPause', {'minutes': minutes});
+  static Future<void> vpnResume() => _ch.invokeMethod('vpnResume');
+  /// Bank / UPI apps outside the VPN (default on). Applies at the next start / resume.
+  static Future<void> vpnSetBankBypass(bool on) => _ch.invokeMethod('vpnSetBankBypass', {'on': on});
   /// running, state (ON/OFF/OTHER_VPN/PRIVATE_DNS/REVOKED/NO_CONSENT/NOT_ALLOWED), privateDns, counters, options.
   static Future<Map<String, dynamic>> vpnStatus() async =>
       Map<String, dynamic>.from((await _ch.invokeMethod<Map>('vpnStatus')) ?? const {});
@@ -95,6 +123,13 @@ class NativeBridge {
       Map<String, dynamic>.from((await _ch.invokeMethod<Map>('appNetwork', {'package': pkg})) ?? const {});
   static Future<void> appFirewallSet(String pkg, bool block) => _ch.invokeMethod('appFirewallSet', {'package': pkg, 'block': block});
   static Future<List<String>> appFirewallList() async => ((await _ch.invokeMethod<List>('appFirewallList')) ?? const []).cast<String>();
+  /// 13.10: keep reminding about this risky app (+1 h, then daily, max 3 a day) until it is fixed. Already listed = no-op.
+  static Future<void> appWarn(String pkg, String title, String body) =>
+      _ch.invokeMethod('appWarn', {'package': pkg, 'title': title, 'body': body});
+  /// Offline-first: when the phone last got its internet back (0 = not yet). The app then re-runs failed checks.
+  static Future<int> netBackAt() async => (await _ch.invokeMethod<num>('netBackAt'))?.toInt() ?? 0;
+  /// The phone's own call settings (Call forwarding is there) - no code is sent.
+  static Future<void> openCallSettings() => _ch.invokeMethod('openCallSettings');
   static Future<void> appIgnore(String pkg, {bool ignore = true}) => _ch.invokeMethod('appIgnore', {'package': pkg, 'ignore': ignore});
   static Future<void> openAppPermissions(String pkg) => _ch.invokeMethod('openAppPermissions', {'package': pkg});
   static Future<bool> isInstalled(String pkg) async => (await _ch.invokeMethod<bool>('isInstalled', {'package': pkg})) ?? false;
@@ -111,6 +146,8 @@ class NativeBridge {
     return {for (final e in r.entries) e.key as String: Map<String, dynamic>.from(e.value as Map)};
   }
   static Future<String?> permOpen(String id) => _ch.invokeMethod<String>('permOpen', {'id': id});
+  /// Battery / autostart on Xiaomi, Oppo, Vivo...: the maker keeps the setting private, so the user confirms it once.
+  static Future<void> permConfirm(String id, {bool on = true}) => _ch.invokeMethod('permConfirm', {'id': id, 'on': on});
 
   static Future<bool> canUseFullScreenAlerts() async => (await _ch.invokeMethod<bool>('canUseFullScreenAlerts')) ?? true;
   static Future<void> openFullScreenAlertSettings() => _ch.invokeMethod('openFullScreenAlertSettings');

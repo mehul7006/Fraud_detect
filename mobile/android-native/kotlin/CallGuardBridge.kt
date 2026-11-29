@@ -75,7 +75,7 @@ object CallGuardBridge {
             "callGuardLog" -> bg(a, result) { CallLogStore.get(a).recent(call.argument<Int>("days") ?: 30) }
             "callGuardSync" -> bg(a, result) { CallGuardStore.sync(a) }
             "callGuardRequestContacts" -> {
-                a.requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG), CONTACTS_REQUEST)
+                a.requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG, Manifest.permission.PROCESS_OUTGOING_CALLS), CONTACTS_REQUEST)
                 result.success(true)
             }
             "callGuardCheck" -> {

@@ -10,6 +10,10 @@ spring:
 fraudshield:
   jwt:
     secret: ${JWT_SECRET}
+  auth:
+    # old email+password endpoints stay OFF in production even if AUTH_PASSWORD_LOGIN is missing from .env.prod
+    # (sign-in goes through Firebase with a verified email). Only an explicit AUTH_PASSWORD_LOGIN=true re-opens them.
+    password-login: ${AUTH_PASSWORD_LOGIN:false}
 logging:
   level:
     root: INFO

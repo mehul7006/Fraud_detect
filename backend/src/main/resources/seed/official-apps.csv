@@ -1,6 +1,6 @@
 # 13.13 official apps: brand -> official Android package (+ signing-cert SHA-256 when known).
 # Every package is from seed/known-good-apps.csv: checked on Google Play India on 2026-11-22 (developer matched).
-# cert_sha256 is EMPTY for all rows: not verified yet (fill from a real install with `apksigner verify --print-certs`).
+# cert_sha256: filled for 8 apps read from Play installs on 2026-11-25 (apksigner, source stamp excluded; ";" between a key-rotation lineage). Others empty = not verified yet.
 brand,category,package_name,play_title,cert_sha256
 State Bank of India,BANK,com.sbi.lotusintouch,YONO SBI: Banking - UPI & Pay,
 State Bank of India,BANK,com.sbi.SBIFreedomPlus,Yono Lite SBI - Mobile Banking,
@@ -65,9 +65,9 @@ Decathlon,SHOPPING,com.decathlon.app,Decathlon Sports Shop,
 Swiggy,FOOD,in.swiggy.android,Swiggy: Food Instamart Dineout,
 Zomato,FOOD,com.application.zomato,Zomato: Food Delivery & Dining,
 McDonald's,FOOD,com.mcdonalds.mobileapp,McDonald's,
-WhatsApp,SOCIAL,com.whatsapp,WhatsApp,
+WhatsApp,SOCIAL,com.whatsapp,WhatsApp,3987d043d10aefaf5a8710b3671418fe57e0e19b653c9df82558feb5ffce5d44;fb920d381bee1b2093f27dc8f13d994da629dc91887d0529b35c9a2dc4f4a6c2
 WhatsApp,SOCIAL,com.whatsapp.w4b,WhatsApp Business,
-Telegram,SOCIAL,org.telegram.messenger,Telegram,
+Telegram,SOCIAL,org.telegram.messenger,Telegram,49c1522548ebacd46ce322b6fd47f6092bb745d0f88082145caf35e14dcc38e1
 Instagram,SOCIAL,com.instagram.android,Instagram,
 Threads,SOCIAL,com.instagram.barcelona,Threads,
 Facebook,SOCIAL,com.facebook.katana,Facebook,
@@ -104,15 +104,15 @@ Cleartrip,TRAVEL,com.cleartrip.android,Cleartrip - Flight Hotel Train,
 EaseMyTrip,TRAVEL,com.easemytrip.android,EaseMyTrip Flight - Hotel - Bus,
 OYO,TRAVEL,com.oyo.consumer,OYO : Hotel Booking App,
 Netflix,STREAMING,com.netflix.mediaclient,Netflix,
-JioHotstar,STREAMING,in.startv.hotstar,JioHotstar,
+JioHotstar,STREAMING,in.startv.hotstar,JioHotstar,b2e6bc0c730b88aaffbd5bf522f792dda5c82f5fb814e5c3688c32670c28681e
 ZEE5,STREAMING,com.graymatrix.did,Zee 5,
 SonyLIV,STREAMING,com.sonyliv,Sony LIV: Sports & Entmt,
 Spotify,STREAMING,com.spotify.music,Spotify: Music and Podcasts,
-YouTube,STREAMING,com.google.android.youtube,YouTube,
-YouTube,STREAMING,com.google.android.apps.youtube.music,YouTube Music,
-Google,TECH,com.google.android.gm,Gmail,
-Google,TECH,com.android.chrome,Google Chrome,
-Google,TECH,com.google.android.googlequicksearchbox,Google,
+YouTube,STREAMING,com.google.android.youtube,YouTube,3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a;5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6
+YouTube,STREAMING,com.google.android.apps.youtube.music,YouTube Music,6a2f65ec694a6a632acdcb5080912a565f903d4b8d83f0eb8e44fbdf2660d8e1;a2a1ad7ba7f41dfca4514e2afeb90691719af6d0fdbed4b09bbf0ed897701ceb
+Google,TECH,com.google.android.gm,Gmail,7ce83c1b71f3d572fed04c8d40c5cb10ff75e6d87d9df6fbd53f0468c2905053;f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83
+Google,TECH,com.android.chrome,Google Chrome,f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83
+Google,TECH,com.google.android.googlequicksearchbox,Google,7ce83c1b71f3d572fed04c8d40c5cb10ff75e6d87d9df6fbd53f0468c2905053;f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83
 Google,TECH,com.google.android.apps.authenticator2,Google Authenticator,
 Microsoft,TECH,com.microsoft.office.outlook,Microsoft Outlook,
 Microsoft,TECH,com.azure.authenticator,Microsoft Authenticator,

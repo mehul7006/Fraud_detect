@@ -61,11 +61,14 @@ object CallGuardEngine {
         val rule = l.rules.classify(cleaned)
         // 3. TRAI: 1600 / 140 series may not be blocked or tagged as spam
         if (rule != null && rule.action == "NEVER_BLOCK") return Decision(Action.ALLOW, Kind.PROTECTED_SERIES, canonical, rule)
-        // 4. people the user knows
-        if (input.contact || input.starred || input.recentOutgoing || (canonical != null && canonical in l.allow))
+        // 4. the user's own block list WINS over "people the user knows" (device finding 2026-11-26: a blocked number the
+        //    user had once dialled still rang, because "recently called" was checked first). Only the allow list beats it.
+        if (canonical != null && canonical in l.block && canonical !in l.allow)
+            return Decision(Action.REJECT, Kind.USER_BLOCKED, canonical, rule)
+        // 5. people the user knows = SAVED contacts (and starred) + the allow list ("Not spam"). Owner rule 2026-11-26:
+        //    "unknown means not in your contacts" - a number merely dialled before is NOT known any more.
+        if (input.contact || input.starred || (canonical != null && canonical in l.allow))
             return Decision(Action.ALLOW, Kind.KNOWN, canonical, rule, notify = false)
-        // 5. the user's own block list
-        if (canonical != null && canonical in l.block) return Decision(Action.REJECT, Kind.USER_BLOCKED, canonical, rule)
         // 6. crowd-reported scam numbers
         val scam = canonical?.let { l.scam.categoryOf(CallNumbers.hash(it)) }
         if (scam != null)

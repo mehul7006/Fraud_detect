@@ -29,6 +29,7 @@ class AuthTokensIT {
     static PostgreSQLContainer<?> pg = new PostgreSQLContainer<>("postgres:16");
 
     @Autowired MockMvc mvc;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final ObjectMapper json = new ObjectMapper();
 
     private ResultActions post_(String path, String bearer, String body) throws Exception {
@@ -42,7 +43,7 @@ class AuthTokensIT {
     private String email;
     private JsonNode register() throws Exception {
         email = UUID.randomUUID() + "@t.com";
-        return body(post_("/api/v1/auth/register", null, "{\"email\":\"" + email + "\",\"password\":\"password123\"}")
+        return body(post_("/api/v1/auth/register", null, "{\"email\":\"" + email + "\",\"password\":\"Fraud-Shield-9\"}")
                 .andExpect(status().isOk()));
     }
 
@@ -63,6 +64,28 @@ class AuthTokensIT {
         me(t.get("token").asText()).andExpect(status().isOk());
     }
 
+    /** Device finding 2026-11-28: several requests got 401 together and each renewed with the same token. */
+    @Test
+    void parallelRenewsOfTheSameTokenDoNotLogTheUserOut() throws Exception {
+        JsonNode first = register();
+        String rt = first.get("refreshToken").asText();
+        JsonNode a = body(refresh(rt).andExpect(status().isOk()));
+        JsonNode b = body(refresh(rt).andExpect(status().isOk()));   // same token a moment later: the phone's 2nd request
+        JsonNode c = body(refresh(rt).andExpect(status().isOk()));
+        me(c.get("token").asText()).andExpect(status().isOk());
+        refresh(a.get("refreshToken").asText()).andExpect(status().isOk()); // the login is still alive
+        refresh(b.get("refreshToken").asText()).andExpect(status().isOk());
+    }
+
+    @Test
+    void afterLogout_aRecentlyUsedRefreshTokenGetsNoGrace() throws Exception {
+        JsonNode first = register();
+        JsonNode second = body(refresh(first.get("refreshToken").asText()).andExpect(status().isOk()));
+        post_("/api/v1/auth/logout", second.get("token").asText(), "{}").andExpect(status().is2xxSuccessful());
+        refresh(first.get("refreshToken").asText()).andExpect(status().isUnauthorized());
+        refresh(second.get("refreshToken").asText()).andExpect(status().isUnauthorized());
+    }
+
     @Test
     void refreshRotates_andReusingAnOldRefreshTokenKillsTheWholeLogin() throws Exception {
         JsonNode first = register();
@@ -70,7 +93,8 @@ class AuthTokensIT {
         assertNotEquals(first.get("refreshToken").asText(), second.get("refreshToken").asText());
         me(second.get("token").asText()).andExpect(status().isOk());
 
-        // someone replays the first (already used) refresh token -> treated as stolen
+        // someone replays the first (already used) refresh token later (past the parallel-request grace) -> treated as stolen
+        jdbc.update("update refresh_tokens set revoked_at = revoked_at - interval '5 minutes' where revoked_at is not null");
         refresh(first.get("refreshToken").asText()).andExpect(status().isUnauthorized())
             .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("already used")));
         // ...and the legitimate newer one of the same login is revoked too
@@ -84,7 +108,7 @@ class AuthTokensIT {
         post_("/api/v1/auth/logout", access, "{}").andExpect(status().isNoContent());
         me(access).andExpect(status().isUnauthorized());
         refresh(t.get("refreshToken").asText()).andExpect(status().isUnauthorized());
-        JsonNode again = body(post_("/api/v1/auth/login", null, "{\"email\":\"" + email + "\",\"password\":\"password123\"}")
+        JsonNode again = body(post_("/api/v1/auth/login", null, "{\"email\":\"" + email + "\",\"password\":\"Fraud-Shield-9\"}")
                 .andExpect(status().isOk()));
         me(again.get("token").asText()).andExpect(status().isOk());
     }

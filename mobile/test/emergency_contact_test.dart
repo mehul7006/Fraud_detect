@@ -96,7 +96,7 @@ void main() {
     e.alerts.add(Alert('Suspicious link', 'http://x', 'MEDIUM', []));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('tell-contact')), findsNothing);
-    await t.tap(find.text('Ignore'));
+    await t.tap(find.text('Not now'));
     await t.pumpAndSettle();
     await SettingsStore().clearEmergencyContact();
     e.alerts.add(Alert('Call forwarding is ON', 'x', 'CRITICAL', []));

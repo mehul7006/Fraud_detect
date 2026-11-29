@@ -6,12 +6,15 @@ import '../core/api_client.dart';
 import '../core/native_bridge.dart';
 import '../core/protection_engine.dart';
 import '../l10n/l10n.dart';
-import 'call_guard_settings_screen.dart' show CallGuardTile;
+import 'call_guard_settings_screen.dart' show CallGuardTile, CallGuardSettingsScreen;
 import 'check_message_screen.dart';
 import 'leftover_screen.dart' show LeftoverTile;
 import 'fake_site_screen.dart';
+import 'phone_access_screen.dart';
+import 'weekly_report_screen.dart';
 import 'vpn_state_screen.dart';
 import 'why_panel.dart';
+import '../core/auth_service.dart';
 import 'permissions_screen.dart';
 import '../core/permissions.dart';
 import 'drills_screen.dart';
@@ -41,8 +44,12 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
   late final ProtectionEngine engine = widget.engine ?? ProtectionEngine();
   StreamSubscription<Alert>? _sub;
   bool _notifAccess = false, _filesAccess = false, _vpnOn = false;
+  String? _vpnState;
+  /// Running AND really checking sites (Private DNS on = lookups go around the VPN).
+  bool get _vpnWorking => _vpnOn && _vpnState != 'PRIVATE_DNS';
   bool _dialogOpen = false;
   List<PermItem>? _perms; // all permissions (summary card)
+  int _openThreats = 0; // GET /threats/summary -> badge on the history button
   final _queue = <Alert>[];
 
   @override
@@ -54,6 +61,41 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     engine.sharedMessage.addListener(_openSharedMessage); // 14.4
     engine.liveScam.addListener(_openScamStop); // 15.3
     if (widget.autoStart) engine.start();
+    _showBlockedSite();
+  }
+
+  /// "N open" on the history button, from the server's summary (no full list download). Offline: no badge, no error.
+  Future<void> _loadThreatCount() async {
+    try {
+      final s = await (widget.api ?? ApiClient.instance).threatSummary();
+      final n = (s['open'] as num?)?.toInt() ?? 0;
+      if (mounted && n != _openThreats) setState(() => _openThreats = n);
+    } catch (_) {}
+  }
+
+  /// The VPN blocked a fake / scam site (it opened FraudShield over the browser, or the alert was tapped): show the full
+  /// warning - a browser can only say "Address not found", which looks like a broken link, not a block.
+  Future<void> _showBlockedSite() async {
+    // an "X can read your SMS" alert was tapped -> straight to who-can-access
+    String? open;
+    try { open = await NativeBridge.takeOpenRequest(); } catch (_) {}
+    if (open == 'access' && mounted) _open(const PhoneAccessScreen());
+    if (open == 'forwarding' && mounted) _open(const SmsForwardingScreen()); // daily self-check found forwarding ON
+    if (open == 'callshield' && mounted) _open(const CallGuardSettingsScreen()); // straight to the Call Shield switches
+    if (open == 'health' && mounted) _refreshPerms(); // a protection stopped: the home screen shows what is off
+    if (open == 'weekly' && mounted) _open(const WeeklyReportScreen()); // 20.7 weekly report notification tapped
+    Map<String, String>? s;
+    try { s = await NativeBridge.takeBlockedSite(); } catch (_) {}
+    if (s == null || !mounted) return;
+    final domain = s['domain'] ?? '', brand = s['brand'] ?? '', official = s['officialUrl'] ?? '';
+    final l = context.l10n;
+    final reasons = [l.blockedSiteReason, if ((s['app'] ?? '').isNotEmpty) l.blockedSiteFrom(s['app']!)];
+    if (brand.isNotEmpty && official.startsWith('https://')) {
+      _enqueue(Alert(l.blockedSiteTitle, domain, 'CRITICAL', const [],
+          fakeSite: FakeSite(url: 'https://$domain', brand: brand, officialUrl: official, reasons: reasons)));
+    } else {
+      _enqueue(Alert(l.blockedSiteTitle, '$domain\n\n${reasons.join('\n')}', 'CRITICAL', const []));
+    }
   }
 
   @override
@@ -70,6 +112,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) {
       _refreshPerms();
+      _showBlockedSite();
       if (widget.autoStart) {
         engine.runFast();
         engine.onResume();
@@ -78,13 +121,19 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
   }
 
   Future<void> _refreshPerms() async {
+    _loadThreatCount();
     final n = await NativeBridge.hasNotificationAccess();
     final f = await NativeBridge.hasAllFilesAccess();
     bool vpn = false;
-    try { vpn = (await NativeBridge.vpnStatus())['running'] == true; } catch (_) {} // 12.x
+    String? vpnState;
+    try {
+      final v = await NativeBridge.vpnStatus();
+      vpn = v['running'] == true;
+      vpnState = v['state'] as String?; // PRIVATE_DNS / OTHER_VPN: running but sites are NOT checked (12.10)
+    } catch (_) {} // 12.x
     List<PermItem>? perms;
     try { perms = await Permissions.load(); } catch (_) {}
-    if (mounted) setState(() { _notifAccess = n; _filesAccess = f; _vpnOn = vpn; _perms = perms; });
+    if (mounted) setState(() { _notifAccess = n; _filesAccess = f; _vpnOn = vpn; _vpnState = vpnState; _perms = perms; });
   }
 
   // ---- blocking popup, one at a time ----
@@ -117,7 +166,8 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       context: context,
       barrierDismissible: !critical,
       builder: (c) => AlertDialog(
-        backgroundColor: critical ? Colors.red.shade50 : null,
+        // theme-aware: a fixed light red made the white dark-mode text invisible (device finding 2026-11-28, POCO dark mode)
+        backgroundColor: critical ? Tone.danger.bg(context) : null,
         icon: a.severity == 'INFO'
             ? const Icon(Icons.info_outline, color: Colors.blueGrey, size: 40)
             : Icon(critical ? Icons.gpp_bad : Icons.warning_amber, color: critical ? Colors.red : Colors.orange, size: 40),
@@ -125,9 +175,12 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
             children: [Text(a.body), if (WhyPanel.from(a.explanation) case final why?) why])),
         actions: [
+          // takeover alert: the main action is "Secure account" -> straight into that app's "Secure now" screen
+          if (a.secureApp != null)
+            FilledButton(key: const Key('secure-now'), onPressed: () { Navigator.pop(c); _openWizard(a.secureApp!); }, child: Text(context.l10n.secureAccount)),
           for (final act in a.actions)
             FilledButton(onPressed: () async { Navigator.pop(c); await act.run(); }, child: Text(act.label)),
-          if (a.title.toLowerCase().contains('whatsapp') || a.title.toLowerCase().contains('telegram'))
+          if (a.secureApp == null && (a.title.toLowerCase().contains('whatsapp') || a.title.toLowerCase().contains('telegram')))
             TextButton(onPressed: () { Navigator.pop(c); _openWizard(a.title.toLowerCase().contains('telegram') ? 'telegram' : 'whatsapp'); },
                 child: Text(context.l10n.secureAccount)),
           if (tell != null)
@@ -137,7 +190,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
               label: Text(context.l10n.tellContact(tell.name)),
               onPressed: () => NativeBridge.composeSms(tell.phone, context.l10n.contactMessage(a.title)),
             ),
-          TextButton(onPressed: () => Navigator.pop(c), child: Text(critical ? context.l10n.iUnderstand : context.l10n.ignore)),
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(critical ? context.l10n.iUnderstand : context.l10n.notNow)), // 'Ignore' next to 'Ignore this app' confused
         ],
       ),
     );
@@ -156,11 +209,16 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     final level = engine.liveScam.value;
     if (level == null || !mounted) return;
     engine.liveScam.value = null;
+    // 21.10: "CUT:OTP" / "WARN:DIGITAL_ARREST" from Call Shield -> the matching STOP variant
+    final cs = level.contains(':') ? level.split(':') : null;
     Navigator.push(context, MaterialPageRoute(fullscreenDialog: true,
-        builder: (_) => ScamStopScreen(critical: level == 'CRITICAL', settings: engine.settings)));
+        builder: (_) => ScamStopScreen(critical: cs != null || level == 'CRITICAL', settings: engine.settings,
+            variant: ScamStopScreen.variantFor(cs?[1]), callEnded: cs?[0] == 'CUT',
+            // Call Shield: silent unless the user switched "read the warning aloud" on; 15.3 live-scam STOP unchanged
+            speakOnOpen: cs == null || (cs.length > 2 && cs[2] == 'speak'))));
   }
 
-  void _openWizard(String app) => Navigator.push(context, MaterialPageRoute(builder: (_) => TakeoverWizardScreen(app: app)));
+  void _openWizard(String app) => Navigator.push(context, MaterialPageRoute(builder: (_) => TakeoverWizardScreen(app: app, api: widget.api)));
   Future<void> _open(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w));
 
   @override
@@ -174,8 +232,8 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
           builder: (c, st, _) {
             // the six shields the user can see at a glance (hero ring)
             final checks = <bool>[
-              st['forwarding'] == 'OFF',
-              _vpnOn,
+              st['forwarding'] == 'OFF' || st['forwarding'] == 'WATCHING',
+              _vpnWorking,
               _notifAccess,
               _filesAccess,
               st['clone'] == 'OK',
@@ -194,9 +252,12 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                 headline: on == checks.length ? l.homeProtected : l.homeNeedsAttention(checks.length - on),
                 detail: on == checks.length ? l.homeProtectedDetail : l.homeAttentionDetail,
                 actions: [
-                  IconButton(style: white, icon: const Icon(Icons.history), tooltip: l.threatHistory, onPressed: () => _open(ThreatsScreen(api: widget.api))),
+                  IconButton(key: const Key('history-button'), style: white,
+                      icon: Badge(isLabelVisible: _openThreats > 0, label: Text('$_openThreats'), child: const Icon(Icons.history)),
+                      tooltip: _openThreats > 0 ? l.threatHistoryOpen(_openThreats) : l.threatHistory,
+                      onPressed: () async { await _open(ThreatsScreen(api: widget.api)); _loadThreatCount(); }),
                   IconButton(style: white, icon: const Icon(Icons.tune), tooltip: l.linkSettings, onPressed: () => _open(SettingsScreen(engine: engine))),
-                  IconButton(style: white, icon: const Icon(Icons.logout), tooltip: l.logOut, onPressed: () async { await (widget.api ?? ApiClient.instance).logout(); await NativeBridge.clearBackgroundSession().catchError((_) {}); widget.onLogout(); }),
+                  IconButton(style: white, icon: const Icon(Icons.logout), tooltip: l.logOut, onPressed: () async { await (widget.api ?? ApiClient.instance).logout(); await appAuth?.signOut(); await NativeBridge.clearBackgroundSession().catchError((_) {}); widget.onLogout(); }),
                 ],
               ),
               Padding(
@@ -208,9 +269,12 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                       allowed: Permissions.count(_perms!).allowed, total: Permissions.count(_perms!).total,
                       onTap: () async { await _open(const PermissionsScreen()); _refreshPerms(); },
                     ),
-                  if (st.values.contains('ERROR'))
+                  if (st.values.contains('ERROR') || st['offline'] == '1')
                     NoticeCard(cardKey: const Key('offline-banner'), icon: Icons.cloud_off_rounded, tone: Tone.info,
-                        title: l.offlineTitle, body: l.offlineBody),
+                        title: l.offlineTitle,
+                        // offline-first: saved answers on screen - say from when, and that the rest catches up by itself
+                        body: engine.offlineSince == null ? l.offlineBody
+                            : l.offlineSavedBody(TimeOfDay.fromDateTime(engine.offlineSince!).format(context))),
 
 
                   SectionTitle(l.homeQuick),
@@ -235,7 +299,9 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                     _forwardingTile(st['forwarding']),
                     FeatureTile(
                       icon: _vpnOn ? Icons.vpn_lock_rounded : Icons.vpn_lock_outlined, feature: Feature.web,
-                      title: l.vpnTitle, status: _vpnOn ? l.vpnTileOn : l.vpnTileOff, tone: _vpnOn ? Tone.safe : Tone.danger,
+                      title: l.vpnTitle,
+                      status: _vpnState == 'PRIVATE_DNS' ? l.vpnTilePrivateDns : _vpnOn ? l.vpnTileOn : l.vpnTileOff,
+                      tone: _vpnState == 'PRIVATE_DNS' ? Tone.warn : _vpnOn ? Tone.safe : Tone.danger,
                       trailingIcon: Icons.chevron_right_rounded,
                       onTap: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const VpnStateScreen())); _refreshPerms(); },
                     ),
@@ -245,6 +311,12 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
 
                   // ---- group 2: the phone itself
                   GroupCard(icon: Icons.smartphone_rounded, feature: Feature.apps, title: l.homeGroupPhone, subtitle: l.homeGroupPhoneSub, children: [
+                    FeatureTile( // who can read SMS / OTPs, control the screen, remote-control the phone -> stop it
+                      tileKey: const Key('access-tile'),
+                      icon: Icons.admin_panel_settings_rounded, feature: Feature.device, title: l.accTitle, status: l.accTileSub,
+                      tone: Tone.info, trailingIcon: Icons.chevron_right_rounded,
+                      onTap: () => _open(const PhoneAccessScreen()),
+                    ),
                     FeatureTile(
                       icon: Icons.ads_click_rounded, feature: Feature.apps, title: l.riskyApps, status: _appsText(st['apps']),
                       tone: (st['apps'] ?? '').contains('risky') ? Tone.danger : st['apps'] == 'OK' ? Tone.safe : Tone.neutral,
@@ -254,6 +326,12 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                     _tile(Icons.phonelink_lock_rounded, Feature.device, l.cloneRemote, _cloneText(st['clone']), onTap: engine.checkDevice,
                         bad: (st['clone'] ?? '').startsWith('RISK')),
                     const LeftoverTile(), // 17.x
+                    FeatureTile( // 20.7 the last 7 days in plain sentences
+                      tileKey: const Key('weekly-tile'),
+                      icon: Icons.insights_rounded, feature: Feature.history, title: l.weekTitle, status: l.weekTileSub,
+                      tone: Tone.info, trailingIcon: Icons.chevron_right_rounded,
+                      onTap: () => _open(const WeeklyReportScreen()),
+                    ),
                   ]),
 
                   // ---- group 3: calls and SMS
@@ -314,22 +392,24 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       'UNKNOWN' => _unknownText(),
       'ACTIVE' => l.statusActive,
       'OFF' => l.statusOff,
+      'WATCHING' => l.fwdWatching,
       _ => v,
     };
-    final tone = v == 'ACTIVE' ? Tone.danger : v == 'OFF' ? Tone.safe : (canFallback ? Tone.warn : Tone.neutral);
+    final tone = v == 'ACTIVE' ? Tone.danger : v == 'OFF' || v == 'WATCHING' ? Tone.safe : (canFallback ? Tone.warn : Tone.neutral);
     final t = Theme.of(context);
     final style = t.textTheme.bodyMedium?.copyWith(color: tone.fg(context), fontWeight: FontWeight.w500);
     return FeatureTile(
       icon: Icons.phone_forwarded_rounded, feature: Feature.call,
       title: l.callForwarding, tone: tone,
       // 8.12: the fallback button goes under the text (not in `trailing`) so large text / Hindi never squeezes it
-      statusWidget: canFallback
-          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(subtitle, style: style),
-              Align(alignment: Alignment.centerRight,
-                  child: TextButton(onPressed: engine.dialForwardingCheck, child: Text(l.checkManually))),
-            ])
-          : Text(subtitle, style: style),
+      // owner rule 2026-11-29: a check with no code sent - open the phone's own call settings ("Call forwarding")
+      statusWidget: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(subtitle, style: style),
+        Wrap(alignment: WrapAlignment.end, spacing: 4, children: [
+          TextButton(key: const Key('fwd-settings'), onPressed: NativeBridge.openCallSettings, child: Text(l.fwdCheckInSettings)),
+          if (canFallback) TextButton(onPressed: engine.dialForwardingCheck, child: Text(l.checkManually)),
+        ]),
+      ]),
       onTap: engine.checkCallForwarding,
       onLongPress: _captureReplies,
       trailingIcon: canFallback ? null : Icons.refresh_rounded,

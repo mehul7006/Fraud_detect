@@ -1,0 +1,51 @@
+/* FraudShield admin - same palette as the app (Aurora); every text pair >= 4.5:1, control edges >= 3:1 */
+:root {
+  --bg: #f7f4ff; --card: #ffffff; --ink: #14142b; --soft: #4e4b66; --line: #e4e6f0; --control: #7a7f99;
+  --primary: #3b2dd8; --on-primary: #ffffff; --danger: #c8102e; --safe: #0b6b4a; --warn: #b45309; --focus: #7e22ce; --on-danger: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e0b1f; --card: #1a1630; --ink: #f1f1f8; --soft: #c4c6da; --line: #2a2e4a; --control: #7378a0;
+    --primary: #a99bff; --on-primary: #1a1060; --danger: #ff8597; --safe: #5ee0ae; --warn: #ffc266; --focus: #d0b0ff; --on-danger: #2a0610;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 8px; background: var(--card); padding: 8px; z-index: 2; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px;
+  background: linear-gradient(135deg, #3b0f8c, #7e22ce 55%, #be185d); color: #fff; }
+.top h1 { margin: 0; font-size: 1.25rem; }
+main { max-width: 1000px; margin: 0 auto; padding: 0 16px 48px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-top: 16px; }
+h2 { margin-top: 0; font-size: 1.1rem; }
+.muted { color: var(--soft); }
+.warn { color: var(--warn); font-weight: 600; }
+.status { max-width: 1000px; margin: 12px auto 0; padding: 0 16px; min-height: 1.5em; font-weight: 600; }
+.status.error { color: var(--danger); }
+.status.ok { color: var(--safe); }
+label { display: block; margin: 10px 0 4px; font-weight: 600; }
+label.inline { display: inline-flex; gap: 6px; font-weight: 400; margin-right: 16px; }
+input, select { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--control); border-radius: 10px;
+  background: var(--card); color: var(--ink); font: inherit; }
+label.inline input { width: auto; min-height: auto; }
+fieldset { border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; }
+button { min-height: 44px; min-width: 44px; padding: 8px 16px; margin-top: 12px; border: 0; border-radius: 10px;
+  background: var(--primary); color: var(--on-primary); font: inherit; font-weight: 600; cursor: pointer; }
+button.ghost { background: transparent; color: var(--primary); border: 1px solid var(--control); }
+.top button.ghost { color: #fff; border-color: #fff; margin: 0; }
+button.danger { background: var(--danger); color: var(--on-danger); }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.tabs button { margin: 0; background: var(--card); color: var(--ink); border: 1px solid var(--control); }
+.tabs button[aria-selected="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.list { margin-top: 12px; }
+.item { border-top: 1px solid var(--line); padding: 12px 0; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.item .main { flex: 1 1 260px; overflow-wrap: anywhere; }
+.item .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.item .actions button { margin: 0; }
+.row-form { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: flex-end; }
+.row-form .grow { flex: 1 1 200px; }
+.facts dt { font-weight: 600; margin-top: 8px; }
+.facts dd { margin: 0; color: var(--soft); overflow-wrap: anywhere; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--control); font-size: .85rem; }

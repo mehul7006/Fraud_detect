@@ -6,6 +6,7 @@ import 'package:fraudshield/core/api_client.dart';
 import 'package:fraudshield/screens/threats_screen.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 ApiClient _api(MockClientHandler h) =>
     ApiClient(client: MockClient(h), store: MemoryTokenStore(), baseUrl: 'http://test/api/v1');
@@ -16,6 +17,26 @@ Map<String, dynamic> _threat(int id, String title, String sev, String status) =>
     };
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  /// Offline-first (2026-11-28): the history stays readable without internet (saved copy, clearly marked).
+  testWidgets('offline after one online visit: the saved list is shown with a note', (t) async {
+    var down = false;
+    ThreatsScreen screen() => ThreatsScreen(api: _api((r) async {
+          if (down) throw const SocketException('down');
+          return http.Response(jsonEncode([_threat(2, 'Dangerous link blocked', 'CRITICAL', 'OPEN')]), 200);
+        }));
+    await t.pumpWidget(MaterialApp(home: screen()));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('threats-offline')), findsNothing);
+    down = true;
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(MaterialApp(home: screen()));
+    await t.pumpAndSettle();
+    expect(find.text('Dangerous link blocked'), findsOneWidget);
+    expect(find.byKey(const Key('threats-offline')), findsOneWidget);
+  });
+
   testWidgets('2.7 shows threats from the backend', (t) async {
     final api = _api((r) async => http.Response(
         jsonEncode([_threat(2, 'Dangerous link blocked', 'CRITICAL', 'OPEN'), _threat(1, 'Old one', 'LOW', 'RESOLVED')]), 200));

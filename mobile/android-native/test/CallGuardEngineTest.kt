@@ -90,7 +90,8 @@ class CallGuardEngineTest {
         for (m in Mode.values()) {
             assertEquals(Action.ALLOW, d("9876543210", m, contact = true).action)                          // 1-4
             assertEquals(Action.ALLOW, d("9876543210", m, starred = true).action)                          // 5-8
-            assertEquals(Action.ALLOW, d("9876543210", m, recent = true).action)                           // 9-12
+            // owner rule 2026-11-26: a number merely dialled before is NOT known - only saved contacts / allow list
+            assertEquals(if (m == Mode.REJECT_UNKNOWN) Action.REJECT else Action.ALLOW, d("9876543210", m, recent = true).action)
             assertEquals(Action.ALLOW, d("+91 98765 43210", m, allow = setOf("+919876543210")).action)    // 13-16
             assertFalse(d("9876543210", m, contact = true).notify)
         }
@@ -147,7 +148,12 @@ class CallGuardEngineTest {
         for (m in Mode.values()) {
             val x = d("9123456780", m, block = setOf("+919123456780"))
             assertEquals(Action.REJECT, x.action); assertEquals(Kind.USER_BLOCKED, x.kind)              // 65-68
+            // device finding 2026-11-26: the block wins even over "you called this number recently" / a saved contact
+            assertEquals(Action.REJECT, d("9123456780", m, recent = true, block = setOf("+919123456780")).action)
+            assertEquals(Action.REJECT, d("9123456780", m, contact = true, block = setOf("+919123456780")).action)
         }
+        // only the allow list ("Not spam") undoes a block
+        assertEquals(Action.ALLOW, d("9123456780", Mode.REJECT_UNKNOWN, block = setOf("+919123456780"), allow = setOf("+919123456780")).action)
     }
 
     @Test fun decision_is_fast() {

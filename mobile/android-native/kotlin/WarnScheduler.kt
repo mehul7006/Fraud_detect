@@ -25,8 +25,13 @@ object WarnScheduler {
     fun due(entries: List<Entry>, now: Long, sentToday: Int): List<Entry> =
         entries.filter { nextDue(it) <= now }.sortedBy { nextDue(it) }.take((MAX_PER_DAY - sentToday).coerceAtLeast(0))
 
-    fun add(ctx: Context, pkg: String, title: String, body: String) {
+    /**
+     * [fromApp]: the app's own ignore list (the source of truth) says this app is NOT ignored - a stale "ignored" mark
+     * here is cleared (device finding 2026-11-28: an older "Warn me again" left it behind and reminders never started).
+     */
+    fun add(ctx: Context, pkg: String, title: String, body: String, fromApp: Boolean = false) {
         val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (fromApp && p.getBoolean("ignored:$pkg", false)) p.edit().remove("ignored:$pkg").apply()
         if (p.contains("e:$pkg") || p.getBoolean("ignored:$pkg", false)) return
         val now = System.currentTimeMillis()
         p.edit().putString("e:$pkg", JSONObject().put("t", title).put("b", body).put("f", now).put("l", 0L).put("c", 0).toString()).apply()
@@ -35,7 +40,10 @@ object WarnScheduler {
 
     /** User chose Ignore (remembered) or fixed it. */
     fun stop(ctx: Context, pkg: String, ignore: Boolean) {
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("e:$pkg").apply { if (ignore) putBoolean("ignored:$pkg", true) }.apply()
+        // ignore=false ("Warn me again"): the remembered Ignore is cleared too, so reminders can start again
+        val e = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("e:$pkg")
+        if (ignore) e.putBoolean("ignored:$pkg", true) else e.remove("ignored:$pkg")
+        e.apply()
     }
 
     fun isIgnored(ctx: Context, pkg: String) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("ignored:$pkg", false)

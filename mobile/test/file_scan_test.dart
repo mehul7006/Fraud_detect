@@ -54,6 +54,28 @@ void main() {
     expect(a.single.actions.map((x) => x.label), ['Delete file']);
   });
 
+  /// Offline-first (2026-11-28): a file found while the server could not be reached was skipped forever.
+  test('file found offline waits and is checked when the server answers again', () async {
+    var online = false;
+    final e = ProtectionEngine(api: apiWith((req) async {
+      if (!online) throw Exception('no internet');
+      if (req.url.path.endsWith('/scan/file')) {
+        bodies.add(req.body);
+        return jsonResponse(200, {'verdict': 'MALICIOUS', 'score': 100, 'reasons': ['PDF can launch a program'], 'action': 'DELETE'});
+      }
+      return jsonResponse(204, {});
+    }), settings: SettingsStore());
+    native.newFiles = [file(), {...file(), 'path': '/storage/emulated/0/Download/two.pdf', 'fileName': 'two.pdf'}];
+    expect(await run(e), isEmpty);
+    expect((await SettingsStore().queuedFiles()).map((f) => f['fileName']), ['bill.pdf', 'two.pdf'], reason: 'both kept, none skipped');
+    native.newFiles = [];
+    online = true;
+    final a = await run(e);
+    expect(bodies, hasLength(2));
+    expect(a.where((x) => x.severity == 'CRITICAL'), hasLength(2));
+    expect(await SettingsStore().queuedFiles(), isEmpty);
+  });
+
   test('SAFE file gives no alert', () async {
     verdict = 'SAFE';
     native.newFiles = [file()];

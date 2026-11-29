@@ -22,7 +22,9 @@ class Alert {
   final FakeSite? fakeSite;
   /// 11.10: server explanation {en, hi} shown as "Why is this risky?".
   final Map<String, dynamic>? explanation;
-  Alert(this.title, this.body, this.severity, this.actions, {this.fakeSite, this.explanation});
+  /// 'whatsapp' / 'telegram': takeover alert - the dialog's main button opens that app's "Secure now" screen.
+  final String? secureApp;
+  Alert(this.title, this.body, this.severity, this.actions, {this.fakeSite, this.explanation, this.secureApp});
 }
 
 class AlertAction {
@@ -73,6 +75,8 @@ class ProtectionEngine {
 
   /// Last app check result: every SUSPICIOUS / MALICIOUS app not ignored, highest score first (6.8).
   final riskyApps = ValueNotifier<List<RiskyApp>>([]);
+  /// Risky apps the user chose to ignore - shown separately so a mistaken "Ignore" can be undone.
+  final ignoredApps = ValueNotifier<List<RiskyApp>>([]);
   String? _deviceId;
   bool _recheckAppsOnResume = false;
   /// Signals of each app at the last check, so a later Uninstall / Ignore can be labelled (6.1, opt-in).
@@ -96,6 +100,8 @@ class ProtectionEngine {
 
   /// Called when the app comes back to the front, e.g. after the system uninstall dialog (6.7).
   Future<void> onResume() async {
+    // back in the app while it shows saved answers / errors: try the server now, not at the next timer
+    if (_offline.isNotEmpty || status.value['clone'] == 'ERROR' || status.value['apps'] == 'ERROR') unawaited(runSlow());
     if (_recheckAppsOnResume) {
       _recheckAppsOnResume = false;
       final asked = Map<String, int>.from(_uninstallAsked);
@@ -118,8 +124,23 @@ class ProtectionEngine {
   Future<void> ignoreApp(RiskyApp a) async {
     await ignored.ignore(a.packageName, a.score);
     riskyApps.value = riskyApps.value.where((x) => x.packageName != a.packageName).toList();
+    ignoredApps.value = [...ignoredApps.value.where((x) => x.packageName != a.packageName), a];
+    try { await NativeBridge.appIgnore(a.packageName); } catch (_) {} // reminders stop too
     _set('apps', _appsStatus(riskyApps.value));
     await _label(a.packageName, 'BENIGN', a.score);
+  }
+
+  /// Undo "Ignore": the app is warned about again (and the popup may come back).
+  Future<void> unignoreApp(RiskyApp a) async {
+    await ignored.unignore(a.packageName);
+    try { await NativeBridge.appIgnore(a.packageName, ignore: false); } catch (_) {} // reminders may start again
+    if (a.verdict == 'MALICIOUS') { // and start now, not at the next hourly check
+      try { await NativeBridge.appWarn(a.packageName, currentL10n().alertRiskyApp(a.label), a.reasons.take(2).join('. ')); } catch (_) {}
+    }
+    ignoredApps.value = ignoredApps.value.where((x) => x.packageName != a.packageName).toList();
+    riskyApps.value = [...riskyApps.value.where((x) => x.packageName != a.packageName), a]
+      ..sort((x, y) => y.score.compareTo(x.score));
+    _set('apps', _appsStatus(riskyApps.value));
   }
 
   /// 6.1: sends nothing unless the user switched "Help improve risky-app detection" on. Never blocks the UI flow.
@@ -149,6 +170,7 @@ class ProtectionEngine {
   void stop() {
     _fast?.cancel();
     _slow?.cancel();
+    _retry?.cancel();
     _pushSub?.cancel();
     _pushSub = null;
   }
@@ -163,6 +185,7 @@ class ProtectionEngine {
     try {
       await syncBackgroundSession();
       await flushOfflineQueue();
+      await _onInternetBack();
       final shared = await NativeBridge.takeSharedText();
       if (shared != null && shared.trim().isNotEmpty) await scanShared(shared);
       final events = await NativeBridge.takePendingEvents();
@@ -178,14 +201,26 @@ class ProtectionEngine {
               await _handleNewDevice(e['app']!);
             case 'LIVE_SCAM': // 15.2 / 15.3: signal kinds only - no number, app name or code ever reaches here
               liveScam.value = e['level'] == 'CRITICAL' ? 'CRITICAL' : 'WARNING';
+            case 'CALL_CUT': // 21.10: Call Shield ended (or warned about) a call - reason name only, never the number
+              // owner choice: no warning screen when switched off; read aloud only when "speak" is on (default: silent)
+              if (e['show'] != 'false') {
+                liveScam.value = '${e['ended'] == 'true' ? 'CUT' : 'WARN'}:${e['reason'] ?? ''}:${e['speak'] == 'true' ? 'speak' : 'silent'}';
+              }
           }
         } catch (err) {
           debugPrint('event ${e['kind']} failed: $err');
         }
       }));
       if (await NativeBridge.hasAllFilesAccess()) {
+        // each file on its own: one failure must not skip the others; the phone already marked them "seen", so a file
+        // the server could not check waits in the queue instead of being skipped forever (device audit 2026-11-28)
         for (final f in await NativeBridge.scanNewFiles()) {
-          await _handleFile(f);
+          try {
+            await _handleFile(f);
+          } catch (e) {
+            if (_isOffline(e)) await settings.enqueueFile(f);
+            debugPrint('file check failed: ${e.runtimeType}');
+          }
         }
       }
     } catch (e) {
@@ -302,7 +337,34 @@ class ProtectionEngine {
       await handleLink(e['url']!, e['pkg'], fromQueue: true);
       if ((await settings.queuedLinks()).length >= before) return; // still failing: stop, try next round
     }
+    for (final f in await settings.queuedFiles()) {
+      try {
+        await _handleFile(f);
+        await settings.removeQueuedFile(f['path'] as String);
+      } catch (e) {
+        if (_isOffline(e)) return; // still no server: try next round
+        await settings.removeQueuedFile(f['path'] as String); // a real answer-error: do not retry forever
+      }
+    }
   }
+
+  int? _seenBack;
+
+  /// The phone told us its internet is back (NetSync): checks shown from saved answers / failed ones run again now.
+  Future<void> _onInternetBack() async {
+    try {
+      final back = await NativeBridge.netBackAt();
+      final first = _seenBack == null;
+      if (!first && back <= _seenBack!) return;
+      _seenBack = back;
+      if (first) return; // at app start runSlow runs anyway
+      if (_offline.isNotEmpty || status.value.values.contains('ERROR')) unawaited(runSlow());
+    } catch (_) {}
+  }
+
+  /// Server not reachable / not answering (try again later) - as opposed to a real "no" from the server.
+  static bool _isOffline(Object e) =>
+      e is! ApiException || e.status == 401 || e.status == 408 || e.status == 429 || e.status >= 500;
 
   /// Share -> FraudShield (4.8): scans every link in the shared text and always shows an answer.
   /// Returns how many links were checked (0 = no link in the text).
@@ -362,7 +424,7 @@ class ProtectionEngine {
         await api.report(app == 'telegram' ? 'TELEGRAM_TAKEOVER' : 'WHATSAPP_TAKEOVER', 'CRITICAL',
             '$name takeover attempt', detail: 'Unrequested login code', sourceApp: app);
       }),
-    ]));
+    ], secureApp: app == 'telegram' ? 'telegram' : 'whatsapp'));
   }
 
   Future<void> _handleNewDevice(String app) async {
@@ -371,14 +433,52 @@ class ProtectionEngine {
     await NativeBridge.showAlert(t.notifNewDevice(name), t.notifNewDeviceBody, id: 77);
     await api.report(app == 'telegram' ? 'TELEGRAM_TAKEOVER' : 'WHATSAPP_TAKEOVER', 'CRITICAL',
         '$name new device / session notice', sourceApp: app);
-    alerts.add(Alert(t.alertNewDevice(name), t.alertNewDeviceBody, 'CRITICAL', []));
+    alerts.add(Alert(t.alertNewDevice(name), t.alertNewDeviceBody, 'CRITICAL', [], secureApp: app == 'telegram' ? 'telegram' : 'whatsapp'));
   }
 
   // ---------------- slow loop: device, forwarding, apps ----------------
+  /// Risk + privacy reasons can repeat each other; a reason that is the start of a longer one is dropped too
+  /// ("Installed from outside the app store" next to "Installed from outside the app store and can read your SMS...").
+  @visibleForTesting
+  static List<String> distinctReasons(List<String> rs) => _distinctReasons(rs);
+  static List<String> _distinctReasons(List<String> rs) {
+    final seen = <String>[];
+    for (final r in rs.map((x) => x.trim()).where((x) => x.isNotEmpty)) {
+      if (seen.any((s) => s.toLowerCase().startsWith(r.toLowerCase()))) continue;
+      seen.removeWhere((s) => r.toLowerCase().startsWith(s.toLowerCase()));
+      seen.add(r);
+    }
+    return seen;
+  }
+
   Future<void> runSlow() async {
     await checkDevice();
-    await checkCallForwarding();
+    await watchCallForwarding(); // passive: the automatic loop never sends a USSD / MMI code (owner rule 2026-11-27)
     await checkApps();
+    _retryFailed();
+  }
+
+  /// A check that failed (server slow / just logged in / link down) is tried again after 1 min, then 5 min, instead
+  /// of showing "can't reach the server" until the next hourly run (device finding 2026-11-28).
+  static const failedRetries = [Duration(minutes: 1), Duration(minutes: 5)];
+  int _failedRuns = 0;
+  Timer? _retry;
+
+  /// Checks shown from the saved answer because the server could not be reached -> when that answer is from.
+  final _offline = <String, DateTime>{};
+  /// Oldest saved answer on screen (null = everything is live).
+  DateTime? get offlineSince => _offline.isEmpty ? null : _offline.values.reduce((a, b) => a.isBefore(b) ? a : b);
+  void _syncOfflineFlag() => _set('offline', _offline.isEmpty ? '' : '1');
+
+  void _retryFailed() {
+    final failed = status.value['clone'] == 'ERROR' || status.value['apps'] == 'ERROR' || _offline.isNotEmpty;
+    if (!failed) { _failedRuns = 0; return; }
+    // 1 min, 5 min, then every 5 min while anything is failed / shown from a saved answer (was: wait for the hourly
+    // run - device finding 2026-11-28: "showing last results" stayed up long after the server answered again)
+    final wait = failedRetries[_failedRuns < failedRetries.length ? _failedRuns : failedRetries.length - 1];
+    _failedRuns++;
+    _retry?.cancel();
+    _retry = Timer(wait, () => runSlow());
   }
 
   Future<void> checkDevice() async {
@@ -387,7 +487,23 @@ class ProtectionEngine {
       _deviceId = info['deviceId'] as String?;
       final pushToken = await push.token(); // 7.3: lets the server push alerts it detects itself
       if (pushToken != null) info['pushToken'] = pushToken;
-      final r = await api.heartbeat(info);
+      Map<String, dynamic> r;
+      try {
+        r = await api.heartbeat(info);
+        await settings.saveCache('clone', {'cloneRiskScore': r['cloneRiskScore'], 'reasons': r['reasons']});
+        _offline.remove('clone');
+      } catch (e) {
+        if (kDebugMode) debugPrint('device check: server not reached (${e is ApiException ? 'HTTP ${e.status}' : e.runtimeType}) - saved answer');
+        final c = _isOffline(e) ? await settings.cache('clone') : null;
+        if (c == null) rethrow;
+        r = c.value; // offline: the last answer (no new popup for an old result)
+        _offline['clone'] = c.at;
+        final score = (r['cloneRiskScore'] as num).toInt();
+        _set('clone', score >= 50 ? 'RISK $score' : 'OK');
+        _syncOfflineFlag();
+        return;
+      }
+      _syncOfflineFlag();
       final score = r['cloneRiskScore'] as int;
       _set('clone', score >= 50 ? 'RISK $score' : 'OK');
       if (score >= 50) {
@@ -395,6 +511,7 @@ class ProtectionEngine {
             score >= 75 ? 'CRITICAL' : 'HIGH', []));
       }
     } catch (e) {
+      if (kDebugMode) debugPrint('device check failed: ${e.runtimeType}');
       _set('clone', 'ERROR');
     }
   }
@@ -477,6 +594,32 @@ class ProtectionEngine {
     }
   }
 
+  /// Automatic, every hour and at start: reads what the phone itself saw (ForwardingWatch.kt - dialled forwarding
+  /// codes, Android's flag on every SIM, the phone app's notification, the call log). Never asks the network.
+  /// ON -> 'ACTIVE' + in-app alert (the notification and the server report were already sent natively).
+  /// Nothing found -> 'WATCHING', unless a check the user started already gave a better answer (OFF / UNKNOWN ...).
+  Future<void> watchCallForwarding() async {
+    Map<String, dynamic> s;
+    try {
+      s = await NativeBridge.forwardingWatchStatus();
+    } catch (e) {
+      s = const {}; // older native build / no telephony
+    }
+    final onAt = (s['onAt'] as num?)?.toInt() ?? 0, offAt = (s['offAt'] as num?)?.toInt() ?? 0;
+    final recent = DateTime.now().millisecondsSinceEpoch - onAt < const Duration(days: 30).inMilliseconds;
+    if (s['flag'] == true || (onAt > offAt && recent)) {
+      if (status.value['forwarding'] == 'ACTIVE') return;
+      _set('forwarding', 'ACTIVE');
+      final t = currentL10n();
+      final cond = conditionLabel(s['kind'] == 'ALWAYS' || s['kind'] == 'ALL' || s['flag'] == true ? 'all calls' : 'when not answered', t);
+      alerts.add(Alert(t.notifFwdOn, t.alertFwdOnBody(cond, t.fwdFoundOnPhone), 'CRITICAL', [
+        AlertAction(t.actionFwdOff, disableCallForwarding),
+      ]));
+    } else if (status.value['forwarding'] == null || (status.value['forwarding'] == 'ACTIVE' && offAt > onAt)) {
+      _set('forwarding', 'WATCHING');
+    }
+  }
+
   static Future<bool?> _forwardingIndicator() async {
     try {
       return await NativeBridge.forwardingIndicator();
@@ -554,24 +697,51 @@ class ProtectionEngine {
       final risky = apps.where((a) => a['isSystem'] != true).take(300)
           .map((a) => Map<String, dynamic>.from(a)..remove('firstInstallTime')..remove('lastUpdateTime')).toList();
       _deviceId ??= (await NativeBridge.deviceInfo())['deviceId'] as String?;
-      final r = await api.scanApps(risky, deviceId: _deviceId);
+      Map<String, dynamic> r;
+      try {
+        r = await api.scanApps(risky, deviceId: _deviceId);
+        await settings.saveCache('apps', {'results': [
+          for (final x in (r['results'] as List).cast<Map>()) if (x['verdict'] != 'SAFE') {...x, 'newSinceLastScan': false}
+        ]});
+        _offline.remove('apps');
+      } catch (e) {
+        if (kDebugMode) debugPrint('app check: server not reached (${e is ApiException ? 'HTTP ${e.status}' : e.runtimeType}) - saved answer');
+        final c = _isOffline(e) ? await settings.cache('apps') : null;
+        if (c == null) rethrow;
+        // offline: the last answer, for apps still installed (an uninstalled app drops out at once)
+        final installed = {for (final a in apps) a['packageName'] as String};
+        r = {'results': [for (final x in (c.value['results'] as List).cast<Map>()) if (installed.contains(x['packageName'])) x]};
+        _offline['apps'] = c.at;
+      }
+      _syncOfflineFlag();
       final labels = {for (final a in apps) a['packageName'] as String: a['label'] as String};
       final ignoredNow = await ignored.all();
-      final list = <RiskyApp>[
+      final all = <RiskyApp>[
         for (final x in (r['results'] as List).cast<Map>())
-          if (x['verdict'] != 'SAFE' && !IgnoredApps.hides(ignoredNow, x['packageName'] as String, x['adAbuseScore'] as int))
+          if (x['verdict'] != 'SAFE')
             RiskyApp(x['packageName'] as String, labels[x['packageName']] ?? x['packageName'] as String,
                 [(x['adAbuseScore'] as num?)?.toInt() ?? 0, (x['privacyScore'] as num?)?.toInt() ?? 0].reduce((a, b) => a > b ? a : b),
-                x['verdict'] as String, [...(x['reasons'] as List).cast<String>(), ...((x['privacyReasons'] as List?) ?? const []).cast<String>()],
+                x['verdict'] as String, _distinctReasons([...(x['reasons'] as List).cast<String>(), ...((x['privacyReasons'] as List?) ?? const []).cast<String>()]),
                 isNew: x['newSinceLastScan'] == true,
                 explanation: x['explanation'] is Map ? (x['explanation'] as Map).cast<String, dynamic>() : null,
                 impersonatedBrand: x['impersonatedBrand'] as String?,
                 reasonCodes: ((x['reasonCodes'] as List?) ?? const []).cast<String>(),
                 audit: Map<String, dynamic>.from(_lastAudit[x['packageName']] ?? const {})),
       ]..sort((a, b) => b.score.compareTo(a.score));
+      // ignored apps stay listed under "Ignored apps" (undo); the SAME combined score that "Ignore" saved is compared,
+      // so an ignored app comes back when its ad-spam OR privacy risk goes up
+      final list = all.where((a) => !IgnoredApps.hides(ignoredNow, a.packageName, a.score)).toList();
+      ignoredApps.value = all.where((a) => IgnoredApps.hides(ignoredNow, a.packageName, a.score)).toList();
       riskyApps.value = list;
       _set('apps', _appsStatus(list));
       // one popup per app (new install or first time seen this session), not every hour
+      // 13.10: reminders for every dangerous app still on the phone - also ones that were there before FraudShield
+      // (device finding 2026-11-28: only apps seen being INSTALLED got reminders)
+      for (final a in list.where((x) => x.verdict == 'MALICIOUS')) {
+        try {
+          await NativeBridge.appWarn(a.packageName, currentL10n().alertRiskyApp(a.label), a.reasons.take(2).join('. '));
+        } catch (_) {}
+      }
       for (final a in list.where((x) => x.verdict == 'MALICIOUS')) {
         if (!a.isNew && _alertedApps.contains(a.packageName)) continue;
         _alertedApps.add(a.packageName);
@@ -582,6 +752,7 @@ class ProtectionEngine {
         ]));
       }
     } catch (e) {
+      if (kDebugMode) debugPrint('app check failed: ${e.runtimeType}');
       _set('apps', 'ERROR');
     }
   }

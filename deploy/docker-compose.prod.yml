@@ -26,6 +26,7 @@ services:
     volumes:
       - ${KEYS_DIR:-./keys}:/keys:ro                    # blocklist signing key, Firebase service account
       - ${BLOCKLISTS_DIR:-./blocklists}:/app/blocklists:ro   # Phase 18 signed block lists (ml/blocklists build)
+      - ${MODELS_DIR:-./models}:/app/models:ro               # 14.3 message model updates (msg-v<N>.bin, signed on the fly)
     depends_on:
       db: { condition: service_healthy, required: false }
     mem_limit: ${API_MEM_LIMIT:-1200m}

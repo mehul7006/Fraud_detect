@@ -26,11 +26,13 @@ void main() {
   Map<String, dynamic> res(String pkg, int score, String verdict, List<String> reasons, {bool isNew = false}) =>
       {'packageName': pkg, 'adAbuseScore': score, 'verdict': verdict, 'reasons': reasons, 'newSinceLastScan': isNew};
 
+  var offline = false;
   ApiClient api() => apiWith((req) async {
         if (req.url.path.endsWith('/scan/apps/label')) {
           labels.add(jsonDecode(req.body) as Map<String, dynamic>);
           return http.Response('', 204);
         }
+        if (offline) throw http.ClientException('no internet');
         if (req.url.path.endsWith('/scan/apps')) {
           sent.add(jsonDecode(req.body) as Map<String, dynamic>);
           return jsonResponse(200, {'results': results});
@@ -44,6 +46,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     native = FakeNative()..install();
     sent = [];
+    offline = false;
     labels = [];
     native.apps = [app('com.spam', notif: 30, overlay: true), app('com.self', self: 4), app('com.meh', notif: 9), app('com.calm')];
     results = [
@@ -55,6 +58,32 @@ void main() {
   tearDown(() => native.remove());
 
   group('engine', () {
+    /// Offline-first (2026-11-28): no "can't reach the server" error - the last answer is shown, marked as saved.
+    test('offline: the last result is shown (still-installed apps only) and retried when online', () async {
+      final e = engine();
+      await e.checkApps();
+      expect(e.riskyApps.value.map((a) => a.packageName), containsAll(['com.spam', 'com.self', 'com.meh']));
+      offline = true;
+      native.apps = native.apps.where((a) => a['packageName'] != 'com.meh').toList(); // uninstalled meanwhile
+      final e2 = engine(); // e.g. the app restarted without internet
+      await e2.checkApps();
+      expect(e2.status.value['apps'], isNot('ERROR'));
+      expect(e2.status.value['offline'], '1');
+      expect(e2.offlineSince, isNotNull);
+      expect(e2.riskyApps.value.map((a) => a.packageName), ['com.spam', 'com.self']);
+      offline = false;
+      await e2.checkApps();
+      expect(e2.status.value['offline'], '');
+      expect(e2.offlineSince, isNull);
+    });
+
+    test('offline with nothing saved yet: honest error, not an empty "all safe"', () async {
+      offline = true;
+      final e = engine();
+      await e.checkApps();
+      expect(e.status.value['apps'], 'ERROR');
+    });
+
     test('sends deviceId and selfLaunchCount; calm apps are sent too (13.x privacy + fake-app checks)', () async {
       await engine().checkApps();
       expect(sent.single['deviceId'], 'dev1');
@@ -207,6 +236,37 @@ void main() {
       });
       await t.pump();
       expect(find.text('L-com.spam'), findsNothing);
+    });
+
+    testWidgets('a mistaken Ignore can be undone from "Ignored apps"', (t) async {
+      final e = await pump(t);
+      await t.runAsync(() async {
+        await t.tap(find.descendant(of: find.byKey(const Key('risky-com.spam')), matching: find.text('Ignore')));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await t.pump();
+      expect(e.ignoredApps.value.map((a) => a.packageName), ['com.spam']);
+      // 13.10: the full check put the dangerous app on the reminder list; Ignore stops its reminders
+      expect(native.calls.where((c) => c.method == 'appWarn').map((c) => (c.arguments as Map)['package']), contains('com.spam'));
+      expect(native.calls.where((c) => c.method == 'appIgnore').last.arguments, {'package': 'com.spam', 'ignore': true});
+      await t.scrollUntilVisible(find.byKey(const Key('ignored-apps')), 200);
+      expect(find.text('1 ignored app'), findsOneWidget);
+      await t.tap(find.text('1 ignored app'));
+      await t.pumpAndSettle();
+      await t.runAsync(() async {
+        await t.tap(find.descendant(of: find.byKey(const Key('ignored-com.spam')), matching: find.text('Warn me again')));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await t.pumpAndSettle();
+      expect(e.ignoredApps.value, isEmpty);
+      expect(native.calls.where((c) => c.method == 'appIgnore').last.arguments, {'package': 'com.spam', 'ignore': false});
+      expect((native.calls.last.arguments as Map)['package'], 'com.spam'); // reminder restarted at once
+      expect(native.calls.last.method, 'appWarn');
+      expect(e.riskyApps.value.map((a) => a.packageName), contains('com.spam'));
+      expect(find.byKey(const Key('ignored-apps')), findsNothing);
+      // and the next full check keeps it listed (the ignore is gone from storage too)
+      await t.runAsync(() => e.checkApps());
+      expect(e.riskyApps.value.map((a) => a.packageName), contains('com.spam'));
     });
 
     testWidgets('Uninstall asks Android for exactly that package', (t) async {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/api_client.dart';
+import '../core/settings_store.dart';
 import '../l10n/l10n.dart';
 import '../ui/components.dart';
 import '../ui/theme.dart';
@@ -20,7 +21,24 @@ enum _Filter { all, open, resolved }
 
 class _ThreatsScreenState extends State<ThreatsScreen> {
   ApiClient get _api => widget.api ?? ApiClient.instance;
-  late Future<List<dynamic>> _f = _api.threats();
+  late Future<List<dynamic>> _f = _load();
+  /// Offline-first: when the list on screen is the saved copy (server not reachable), from when.
+  DateTime? _savedAt;
+
+  Future<List<dynamic>> _load() async {
+    final store = SettingsStore();
+    try {
+      final l = await _api.threats();
+      await store.saveCache('threats', {'items': l});
+      if (mounted) setState(() => _savedAt = null);
+      return l;
+    } catch (e) {
+      final c = (e is ApiException && e.status < 500 && e.status != 401 && e.status != 408) ? null : await store.cache('threats');
+      if (c == null) rethrow;
+      if (mounted) setState(() => _savedAt = c.at);
+      return (c.value['items'] as List).cast<dynamic>();
+    }
+  }
   _Filter _filter = _Filter.all;
 
   Future<void> _resolve(int id) async {
@@ -30,7 +48,7 @@ class _ThreatsScreenState extends State<ThreatsScreen> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e, context.l10n))));
       return;
     }
-    if (mounted) setState(() { _f = _api.threats(); });
+    if (mounted) setState(() { _f = _load(); });
   }
 
   static Tone _tone(String? s) => switch (s) { 'CRITICAL' || 'HIGH' => Tone.danger, 'MEDIUM' => Tone.warn, _ => Tone.info };
@@ -44,6 +62,9 @@ class _ThreatsScreenState extends State<ThreatsScreen> {
         'CLONE_RISK' => (Icons.phonelink_lock_rounded, Feature.device),
         'WHATSAPP_TAKEOVER' || 'TELEGRAM_TAKEOVER' || 'ACCOUNT_TAKEOVER' => (Icons.lock_person_rounded, Feature.account),
         'LIVE_SCAM' => (Icons.front_hand_rounded, Feature.scam),
+        'SIM_SWAP' => (Icons.sim_card_alert_rounded, Feature.device), // 19.1
+        'DIGITAL_ARREST' => (Icons.local_police_rounded, Feature.scam), // 19.3
+        'FAKE_SENDER_SMS' => (Icons.sms_failed_rounded, Feature.message), // 19.4
         _ => (Icons.warning_rounded, Feature.history),
       };
 
@@ -71,7 +92,7 @@ class _ThreatsScreenState extends State<ThreatsScreen> {
         body: FutureBuilder<List<dynamic>>(
           future: _f,
           builder: (c, s) {
-            if (s.hasError) return ErrorState(error: s.error!, onRetry: () => setState(() { _f = _api.threats(); }));
+            if (s.hasError) return ErrorState(error: s.error!, onRetry: () => setState(() { _f = _load(); }));
             if (!s.hasData) return const Center(child: CircularProgressIndicator());
             if (s.data!.isEmpty) return EmptyState(icon: Icons.verified_user, text: context.l10n.noThreats);
             final all = s.data!;
@@ -87,10 +108,14 @@ class _ThreatsScreenState extends State<ThreatsScreen> {
             for (final t in shown) { groups.putIfAbsent(_dayLabel(context, _when(t)), () => []).add(t); }
             return RefreshIndicator(
               onRefresh: () {
-                setState(() { _f = _api.threats(); });   // block body: setState must not return a Future
+                setState(() { _f = _load(); });   // block body: setState must not return a Future
                 return _f;                               // keeps the pull-to-refresh spinner until loaded
               },
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
+                if (_savedAt != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: NoticeCard(
+                    cardKey: const Key('threats-offline'), icon: Icons.cloud_off_rounded, tone: Tone.info,
+                    title: context.l10n.offlineTitle,
+                    body: context.l10n.threatsSaved(TimeOfDay.fromDateTime(_savedAt!).format(context)))),
                 _hero(context, open, all.length),
                 const SizedBox(height: 14),
                 _filters(context, all.length, open),

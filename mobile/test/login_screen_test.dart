@@ -17,7 +17,10 @@ Future<void> _pump(WidgetTester t, ApiClient api, VoidCallback onDone) =>
 
 Future<void> _fillAndSubmit(WidgetTester t, String buttonLabel) async {
   await t.enterText(find.byType(TextField).at(0), 'a@b.com');
-  await t.enterText(find.byType(TextField).at(1), 'password123');
+  await t.enterText(find.byKey(const Key('auth-pass')), 'Fraud-Shield-9');
+  if (find.byKey(const Key('auth-confirm')).evaluate().isNotEmpty) {
+    await t.enterText(find.byKey(const Key('auth-confirm')), 'Fraud-Shield-9'); // create account: typed twice
+  }
   await t.tap(find.text(buttonLabel));
   await t.pumpAndSettle();
 }

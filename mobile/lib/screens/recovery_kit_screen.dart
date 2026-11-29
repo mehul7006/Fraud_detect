@@ -19,7 +19,7 @@ class RecoveryKitScreen extends StatefulWidget {
 }
 
 class _RecoveryKitScreenState extends State<RecoveryKitScreen> {
-  static const portal = 'https://cybercrime.gov.in/';
+  static const portal = 'https://www.cybercrime.gov.in/';
   static const steps = ['call1930', 'bank', 'passwords', 'remote', 'portal', 'keep'];
   DateTime? _start;
   Set<String> _done = {};
@@ -168,10 +168,16 @@ class _RecoveryKitScreenState extends State<RecoveryKitScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               for (final (key, c, label, lines) in [('ev-who', _who, l.safeRecEvWho, 1), ('ev-money', _money, l.safeRecEvMoney, 2),
                 ('ev-apps', _apps, l.safeRecEvApps, 1), ('ev-notes', _notes, l.safeRecEvNotes, 4)])
+                // the question above the box: a floating label is one line and was cut off ("Apps they asked you to
+                // ins...", device 2026-11-29) - long Hindi texts even more
                 Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: TextField(key: Key(key), controller: c, minLines: lines, maxLines: lines + 2,
-                      decoration: InputDecoration(labelText: label)),
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text(label, style: Theme.of(context).textTheme.bodyMedium),
+                    const SizedBox(height: 6),
+                    TextField(key: Key(key), controller: c, minLines: lines, maxLines: lines + 2,
+                        decoration: const InputDecoration()),
+                  ]),
                 ),
               const SizedBox(height: 10),
               Text(l.safeRecScreens, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),

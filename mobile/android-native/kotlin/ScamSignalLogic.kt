@@ -125,6 +125,35 @@ class ScamSignalLogic(
         /** Looks like a one-time-code notification. The text is only inspected, never kept. */
         fun isOtpText(text: String): Boolean = OTP_WORDS.containsMatchIn(text) && CODE.containsMatchIn(text)
 
+        /** Call Shield (owner rule 2026-11-26): during a call with an UNSAVED number, any message that so much as
+         *  MENTIONS an OTP - "please share OTP", "OTP bata do", "ओटीपी भेजो", "o.t.p" - with or without a code, is enough to
+         *  cut the call. Scammers ask for the code before it arrives. */
+        private val OTP_MENTION = Regex(
+            "(\\bo\\.?\\s?t\\.?\\s?p\\b|\\botps\\b|one[ -]?time[ -]?(pass(word|code)?|pin|code)|verification code|security code|" +
+                "login code|auth(entication)? code|ओटीपी|ओ\\.?\\s?टी\\.?\\s?पी|वन टाइम|सत्यापन कोड)", RegexOption.IGNORE_CASE)
+        fun mentionsOtp(text: String): Boolean = OTP_MENTION.containsMatchIn(text)
+
+        private val LOGIN_CODE_DIGITS = Regex("""\b\d{3}[- ]?\d{3}\b|\b\d{5,6}\b""")
+
+        /**
+         * A real WhatsApp / Telegram LOGIN code (takeover signal) - not a chat message that merely says "code" / "OTP".
+         * Device finding 2026-11-26: a WhatsApp chat saying "share OTP" raised "WhatsApp takeover attempt".
+         *  - WhatsApp sends its registration code by SMS only -> must come from an SMS app and name WhatsApp.
+         *  - Telegram sends it by SMS or as a message from the official "Telegram" account inside the Telegram app.
+         * Both must contain a code-shaped number. Returns "whatsapp" / "telegram" or null.
+         */
+        fun loginCodeApp(pkg: String, title: String?, text: String, fromSmsApp: Boolean): String? {
+            val low = text.lowercase()
+            if (!(low.contains("code") || low.contains("कोड")) || !LOGIN_CODE_DIGITS.containsMatchIn(text)) return null
+            if (fromSmsApp) return when {
+                low.contains("whatsapp") -> "whatsapp"
+                low.contains("telegram") -> "telegram"
+                else -> null
+            }
+            if (pkg.startsWith("org.telegram") && title?.trim().equals("Telegram", ignoreCase = true)) return "telegram"
+            return null
+        }
+
         /** Banking / UPI apps (package names to re-check on Google Play before release). */
         val BANKING = setOf(
             "com.phonepe.app", "net.one97.paytm", "com.google.android.apps.nbu.paisa.user", "in.org.npci.upiapp",

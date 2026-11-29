@@ -69,6 +69,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Link and file checks are kept and retried automatically. Tap a tile to try again.';
 
   @override
+  String threatsSaved(String time) {
+    return 'This is the saved list from $time. It updates by itself when the internet is back.';
+  }
+
+  @override
+  String offlineSavedBody(String time) {
+    return 'Showing the last results (from $time). Call, SMS and app-access protection keep working on the phone; everything else updates by itself when the internet is back.';
+  }
+
+  @override
   String get couldntCheck => 'Couldn\'t check right now - tap to retry';
 
   @override
@@ -111,6 +121,43 @@ class AppLocalizationsEn extends AppLocalizations {
       'UNAVAILABLE - can\'t query your carrier from the app';
 
   @override
+  String get vpnBankTitle => 'Bank app says \"turn off VPN\"?';
+
+  @override
+  String get vpnBankBypass => 'Let bank & UPI apps skip web protection';
+
+  @override
+  String get vpnBankBypassSub =>
+      'Most bank apps then open normally. Calls, SMS and app checks still protect you.';
+
+  @override
+  String get vpnPauseBody =>
+      'Still not opening? Pause web protection for 10 minutes - it switches back on by itself.';
+
+  @override
+  String get vpnPause10 => 'Pause 10 minutes';
+
+  @override
+  String vpnPausedUntil(String time) {
+    return 'Web protection is paused. It switches back on at $time.';
+  }
+
+  @override
+  String get vpnResumeNow => 'Switch back on now';
+
+  @override
+  String get vpnPauseLockdown =>
+      'Cannot pause: your phone\'s \"Block connections without VPN\" setting would cut the internet.';
+
+  @override
+  String get fwdWatching =>
+      'Watched automatically - you are alerted the moment it is switched on';
+
+  @override
+  String get fwdFoundOnPhone =>
+      'Found on this phone: a forwarding code was dialled or the phone shows forwarding is on.';
+
+  @override
   String get fwdUnknown => 'UNKNOWN - carrier answer not understood';
 
   @override
@@ -120,6 +167,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checkManually => 'Check manually';
+
+  @override
+  String get fwdCheckInSettings => 'Check in phone settings';
 
   @override
   String get carrierReplies => 'Carrier replies';
@@ -134,6 +184,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get close => 'Close';
+
+  @override
+  String get notNow => 'Not now';
+
+  @override
+  String ignoredAppsTitle(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ignored apps',
+      one: '1 ignored app',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ignoredAppsBody =>
+      'You chose not to be warned about these. Tap \"Warn me again\" if that was a mistake.';
+
+  @override
+  String get unignore => 'Warn me again';
 
   @override
   String get accountSecurity => 'Account security';
@@ -682,6 +753,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Android 14 and newer only lets alarm and calling apps fill the screen. Allow it so a critical warning (call forwarding ON, account takeover) appears even on the lock screen. Without it you still get a notification.';
 
   @override
+  String get blockedSiteTitle => 'FraudShield blocked a dangerous site';
+
+  @override
+  String get blockedSiteReason =>
+      'FraudShield stopped this site from opening. Your browser may only say \"Address not found\" - that is FraudShield\'s block, not a broken link. Do not enter any details if you see this site again.';
+
+  @override
+  String blockedSiteFrom(String app) {
+    return 'Opened from: $app';
+  }
+
+  @override
   String fakeSiteTitle(String brand) {
     return 'This looks like $brand but is NOT $brand';
   }
@@ -738,6 +821,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vpnTileOn => 'On - checks the sites every app opens';
 
   @override
+  String get vpnTilePrivateDns =>
+      'Not working - \"Private DNS\" is on in phone settings. Tap to fix';
+
+  @override
   String get vpnTileOff => 'Off - tap to block fake sites in every app';
 
   @override
@@ -779,6 +866,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vpnTurnOff => 'Turn off';
 
   @override
+  String get vpnTurnOffProtection => 'Turn off FraudShield protection';
+
+  @override
   String get vpnNotNow => 'Not now';
 
   @override
@@ -814,6 +904,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vpnOpenVpnSettings => 'Open VPN settings';
+
+  @override
+  String get vpnAlwaysOnTitle => 'Always-on VPN is switched on';
+
+  @override
+  String get vpnAlwaysOnBody =>
+      'Your phone is set to keep FraudShield\'s protection on all the time, so Android starts it again straight away. That is the safest setting.\n\nTo turn it off anyway: open VPN settings, tap the gear next to FraudShield and switch off \"Always-on VPN\". Then you can turn protection off here.';
+
+  @override
+  String get vpnAlwaysOnKeep => 'Keep it on';
 
   @override
   String get vpnOpenDnsSettings => 'Open network settings';
@@ -910,6 +1010,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get appDetailNoNetwork =>
       'No data - turn on fake-website protection to see this.';
+
+  @override
+  String get appDetailNoNetworkYet =>
+      'Nothing seen in the last 7 days - this app has not connected to any site since protection was turned on.';
 
   @override
   String appDetailAdServers(int n) {
@@ -1241,7 +1345,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String callTileOn(int blocked) {
-    return 'On - $blocked calls stopped in 30 days';
+    String _temp0 = intl.Intl.pluralLogic(
+      blocked,
+      locale: localeName,
+      other: '$blocked calls',
+      one: '1 call',
+    );
+    return 'On - $_temp0 stopped in 30 days';
   }
 
   @override
@@ -1299,7 +1409,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get callMode4Sub =>
-      'Only contacts, numbers you called and your allow list can ring';
+      'Only saved contacts and numbers you marked \"Not spam\" can ring';
 
   @override
   String get callMode4WarnTitle => 'Reject every unknown caller?';
@@ -1319,7 +1429,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get callContactsBody =>
-      'Let FraudShield check your contacts and the numbers you called, on this phone only. Nothing is uploaded.';
+      'Let FraudShield check callers against your saved contacts, on this phone only. Nothing is uploaded.';
 
   @override
   String get callContactsButton => 'Allow contacts and call history';
@@ -1594,7 +1704,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String blockStatsDays(int count) {
-    return 'Last $count days';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Last $count days',
+      one: 'Last 24 hours',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1710,7 +1826,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get safeStopBody =>
-      'An unknown caller, a screen-sharing app and your bank app at the same time - this is how bank scams work.';
+      'A caller, a screen-sharing app and your bank app at the same time - this is how bank scams work.';
+
+  @override
+  String get stopMediaBody =>
+      'Your photos, camera or files were opened while a caller was on the line. Scammers ask for photos of your Aadhaar, PAN, bank card or cheque to empty your account.';
+
+  @override
+  String get stopMediaStep1 =>
+      'Never send photos of your Aadhaar, PAN, bank card or cheque to a caller';
+
+  @override
+  String get csMedia => 'Gallery, Camera or Files opened during the call';
+
+  @override
+  String get csMediaBody =>
+      'Your photos, camera or file manager opened while an unsaved number is on the line (phone or WhatsApp call): the call is ended - scammers ask for photos of your Aadhaar / PAN / card / cheque. Saved contacts: warning only.';
+
+  @override
+  String get stopArrestBody =>
+      'Someone says they are police, CBI, ED or customs and is questioning you on a call or video call. Real officers never do this - it is the \"digital arrest\" scam.';
+
+  @override
+  String get stopOtpBody =>
+      'An unknown caller and a one-time code (OTP) at the same time - the caller wants your code to take your money or account.';
+
+  @override
+  String get stopRemoteBody =>
+      'An unknown caller asked you to open a screen-sharing app - with it they can see and control your phone, including your bank app.';
 
   @override
   String get safeStopStep1 => 'Hang up the call now.';
@@ -1895,6 +2038,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get safeReport => 'Report as scam';
 
   @override
+  String threatHistoryOpen(int n) {
+    return 'Threat history - $n open';
+  }
+
+  @override
+  String get safeCommunitySuspicious =>
+      'Others reported it too - marked suspicious';
+
+  @override
+  String get safeCommunityConfirmed => 'Confirmed scam by FraudShield';
+
+  @override
   String get safeReported => 'Reported - thank you';
 
   @override
@@ -1958,8 +2113,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeProtected => 'You\'re protected';
 
   @override
+  String homeRingLabel(int on, int total) {
+    return '$on of $total protections on';
+  }
+
+  @override
   String homeNeedsAttention(int n) {
-    return '$n protections need attention';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n protections need attention',
+      one: '1 protection needs attention',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2054,6 +2220,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get permOpen => 'Open';
 
   @override
+  String get permConfirmHint =>
+      'Your phone keeps this setting private, so FraudShield cannot see it. Tap Open, choose \"No restrictions\" (or allow it), then tap \"I\'ve done this\".';
+
+  @override
+  String get permConfirmDone => 'I\'ve done this';
+
+  @override
+  String get permConfirmedByYou => 'On (you confirmed)';
+
+  @override
   String get permOn => 'On';
 
   @override
@@ -2111,7 +2287,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get permNameCallLog => 'Call history';
 
   @override
-  String get permWhyCallLog => 'People you called are never blocked.';
+  String get permWhyCallLog =>
+      'Lets FraudShield see the caller\'s number so it can check it against your contacts.';
 
   @override
   String get permNameUsage => 'Usage access';
@@ -2131,4 +2308,735 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get permWhyAutostart =>
       'Lets protection start again after a restart. Android cannot show us this one - please check it.';
+
+  @override
+  String get qrTitle => 'Scan a QR before you pay';
+
+  @override
+  String get qrIntro =>
+      'Point the camera at the QR code. FraudShield checks it first - nothing is paid or opened from here.';
+
+  @override
+  String get qrScanButton => 'Scan QR with camera';
+
+  @override
+  String get qrCameraLabel => 'Camera view for scanning a QR code';
+
+  @override
+  String get qrNoCamera =>
+      'FraudShield needs the camera only to read the QR code. Allow Camera in settings, then try again.';
+
+  @override
+  String get qrCameraError =>
+      'The camera could not start. Close other camera apps and try again.';
+
+  @override
+  String get qrOpenSettings => 'Open settings';
+
+  @override
+  String get qrFound => 'QR code read';
+
+  @override
+  String get qrPlainTitle => 'No payment or website in this QR';
+
+  @override
+  String get qrPlainBody =>
+      'This QR holds only text, so there is nothing to pay or open. Never pay from a QR someone sends to give you money.';
+
+  @override
+  String get qrLinkBad => 'Dangerous website - do not open it';
+
+  @override
+  String get qrLinkSusp => 'Suspicious website - be careful';
+
+  @override
+  String get qrLinkSafe => 'No warning signs found for this website';
+
+  @override
+  String qrLinkFakeBrand(String brand, String url) {
+    return 'Looks like $brand but is not. Real site: $url';
+  }
+
+  @override
+  String get qrAgain => 'Scan another QR';
+
+  @override
+  String get weekTitle => 'Your week with FraudShield';
+
+  @override
+  String get weekTileSub => 'What was stopped in the last 7 days';
+
+  @override
+  String get weekIntro =>
+      'The last 7 days on this phone: what FraudShield stopped and what still needs you.';
+
+  @override
+  String get weekQuiet => 'A quiet week - nothing dangerous reached you.';
+
+  @override
+  String weekStopped(int n) {
+    return '$n dangerous sites and calls stopped this week';
+  }
+
+  @override
+  String weekSites(int n) {
+    return '$n fake or scam websites blocked';
+  }
+
+  @override
+  String weekCalls(int n) {
+    return '$n scam or spam calls blocked or silenced';
+  }
+
+  @override
+  String weekTrackers(int n) {
+    return '$n tracker and ad requests blocked';
+  }
+
+  @override
+  String weekThreats(int n, int open) {
+    return '$n new threats this week · $open still open';
+  }
+
+  @override
+  String get weekThreatsOffline =>
+      'Threat history could not be loaded (no internet)';
+
+  @override
+  String weekPermsTitle(int n) {
+    return '$n protections are switched off';
+  }
+
+  @override
+  String get weekPermsBody =>
+      'Some protection cannot work until you allow it. It takes a minute.';
+
+  @override
+  String get weekPermsFix => 'Fix now';
+
+  @override
+  String get weekAllOn => 'Every protection is on.';
+
+  @override
+  String get accTitle => 'Who can access my phone';
+
+  @override
+  String get accTileSub =>
+      'Apps that read SMS / OTPs or control your screen - stop them';
+
+  @override
+  String get accIntro =>
+      'Apps that can read your SMS and OTPs, see or control your screen, or let someone else in. Stop anything you did not allow.';
+
+  @override
+  String accSummary(int high, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total apps',
+      one: '1 app',
+    );
+    return '$high need attention · $_temp0 listed';
+  }
+
+  @override
+  String get accHigh => 'Can steal OTPs or control your phone';
+
+  @override
+  String get accMedium => 'Worth checking';
+
+  @override
+  String get accNone =>
+      'No app can read your SMS, control your screen or remote-control your phone.';
+
+  @override
+  String get accFailed =>
+      'The list of apps could not be read. Pull down to try again.';
+
+  @override
+  String get accKindScreen => 'Sees & controls screen';
+
+  @override
+  String get accKindRemote => 'Remote control app';
+
+  @override
+  String get accKindSms => 'Reads SMS & OTPs';
+
+  @override
+  String get accKindNotif => 'Reads notifications';
+
+  @override
+  String get accKindOverlay => 'Draws over apps';
+
+  @override
+  String get accKindAdmin => 'Device admin';
+
+  @override
+  String get accKindAds => 'Floods ads';
+
+  @override
+  String get accBlockInternet => 'Block its internet now';
+
+  @override
+  String get accAllowInternet => 'Allow internet again';
+
+  @override
+  String get accNetBlocked => 'Internet blocked';
+
+  @override
+  String get accAutoBlocked => 'Blocked by FraudShield';
+
+  @override
+  String get accNotFromPlay => 'Not installed from Google Play';
+
+  @override
+  String accRemove(String what) {
+    return 'Remove: $what';
+  }
+
+  @override
+  String get accLimit =>
+      'Blocking its internet stops an app sending your OTPs or screen anywhere. Android does not let any app switch another app off - to remove its access for good, use Remove or Uninstall.';
+
+  @override
+  String get permNameOverlay => 'Show warnings over other apps';
+
+  @override
+  String get permWhyOverlay =>
+      'When you tap a fake or scam link, FraudShield blocks it and shows its red warning page right on top of the browser - instead of only a notification.';
+
+  @override
+  String get permNameBgPopup => 'Pop-up windows in background (Xiaomi)';
+
+  @override
+  String get permWhyBgPopup =>
+      'Xiaomi also needs \"Display pop-up windows while running in the background\" for the warning page to appear over the browser.';
+
+  @override
+  String get secWaAlertTitle =>
+      'Someone may be trying to get into your WhatsApp';
+
+  @override
+  String secWaAlertBody(String what, String time) {
+    return '$what at $time. Do the two highlighted steps now.';
+  }
+
+  @override
+  String get secWaWhatCode => 'A WhatsApp login code you did not ask for';
+
+  @override
+  String get secWaWhatDevice => 'A new device or session on your WhatsApp';
+
+  @override
+  String get secWaClearTitle => 'No suspicious WhatsApp activity found';
+
+  @override
+  String get secWaClearBody =>
+      'FraudShield watches for new linked devices and login codes. Finish the checklist so nobody can take over.';
+
+  @override
+  String get secWaUnknown =>
+      'Could not check right now - the checklist below still works.';
+
+  @override
+  String get secChecklist => 'Your safety checklist';
+
+  @override
+  String secProgress(int done, int total) {
+    return '$done of $total done';
+  }
+
+  @override
+  String get secOpenWa => 'Open WhatsApp';
+
+  @override
+  String get secDone => 'Done';
+
+  @override
+  String get secOptional => 'Optional';
+
+  @override
+  String get secDoNow => 'Do this now';
+
+  @override
+  String get secWaLinkedTitle => 'Log out devices you don\'t know';
+
+  @override
+  String get secWaLinkedBody =>
+      'WhatsApp > tap ⋮ (3 dots) > Linked devices > tap any device you don\'t recognise > Log out.';
+
+  @override
+  String get secWaPinTitle => 'Turn on two-step verification';
+
+  @override
+  String get secWaPinBody =>
+      'Settings > Account > Two-step verification > Turn on > choose a 6-digit PIN only you know.';
+
+  @override
+  String get secWaEmailTitle => 'Add a recovery email';
+
+  @override
+  String get secWaEmailBody =>
+      'In two-step verification, add your email address - then only you can reset the PIN.';
+
+  @override
+  String get secWaNotifTitle => 'Turn on security notifications';
+
+  @override
+  String get secWaNotifBody =>
+      'Settings > Account > Security notifications > On. WhatsApp then tells you when something changes.';
+
+  @override
+  String get secWaPasskeyTitle => 'Add a passkey';
+
+  @override
+  String get secWaPasskeyBody =>
+      'Settings > Account > Passkeys > Create passkey. Your screen lock then protects every login.';
+
+  @override
+  String get secWaReregTitle => 'If someone took your account';
+
+  @override
+  String get secWaReregBody =>
+      'Open WhatsApp and register your number again with the SMS code. The other person is logged out at once. Never share that code with anyone.';
+
+  @override
+  String get secNotInstalled => 'WhatsApp is not installed on this phone';
+
+  @override
+  String get secReviewPerms => 'Review permissions';
+
+  @override
+  String get secSmsAppsTitle => 'Apps that can read or send your SMS';
+
+  @override
+  String get secSmsNone => 'No app can read your SMS except the system';
+
+  @override
+  String get secSmsCheckFailed => 'Could not list the apps right now.';
+
+  @override
+  String get secFwdOperatorTitle => 'Forwarding at your mobile operator';
+
+  @override
+  String get secFwdOperatorBody =>
+      'Call forwarding can be checked and switched off with standard codes - FraudShield opens your dialer, you press call. SMS forwarding services differ by operator: ask customer care (below).';
+
+  @override
+  String get secFwdCheck => 'Check call forwarding (*#21#)';
+
+  @override
+  String get secFwdCancel => 'Switch off all forwarding (##002#)';
+
+  @override
+  String get authForgot => 'Forgot password?';
+
+  @override
+  String get authNotSetUp =>
+      'Sign-up with email is not switched on yet on our side. Please try again later.';
+
+  @override
+  String get authConfirmPassword => 'Confirm password';
+
+  @override
+  String leakPwFound(int n) {
+    return 'This password appeared in data leaks $n times - choose another one';
+  }
+
+  @override
+  String get leakTitle => 'Has my password leaked?';
+
+  @override
+  String get leakTileSub => 'Check a password against known data leaks';
+
+  @override
+  String get leakIntro =>
+      'Criminals try leaked passwords on bank, email and UPI apps. Check yours - the password never leaves your phone.';
+
+  @override
+  String get leakPasswordLabel => 'Password to check';
+
+  @override
+  String get leakCheckButton => 'Check';
+
+  @override
+  String leakFoundTitle(int n) {
+    return 'Leaked $n times - change it now';
+  }
+
+  @override
+  String get leakFoundBody =>
+      'Change this password everywhere you use it, starting with email, bank and UPI apps. Never reuse it.';
+
+  @override
+  String get leakCleanTitle => 'Not found in known leaks';
+
+  @override
+  String get leakCleanBody =>
+      'Good. Still use a different password for every important account.';
+
+  @override
+  String get leakUnknownTitle => 'Could not check right now';
+
+  @override
+  String get leakUnknownBody => 'Check your internet and try again.';
+
+  @override
+  String get leakPrivacy =>
+      'How it works: the password is scrambled on your phone and only the first 5 characters of that code are sent to Have I Been Pwned - never the password itself.';
+
+  @override
+  String get authPwMatch => 'Passwords match';
+
+  @override
+  String get authPwMismatch =>
+      'Passwords do not match - type the same password twice';
+
+  @override
+  String get authShowPassword => 'Show password';
+
+  @override
+  String get authHidePassword => 'Hide password';
+
+  @override
+  String authResetSent(String email) {
+    return 'We sent a password reset link to $email.';
+  }
+
+  @override
+  String get authEnterEmailFirst => 'Enter your email address first';
+
+  @override
+  String get authGoogle => 'Continue with Google';
+
+  @override
+  String get authOr => 'or';
+
+  @override
+  String get authGoogleNotSetUp =>
+      'Google sign-in is not available yet. Please use email and password.';
+
+  @override
+  String get authVerifyTitle => 'Verify your email';
+
+  @override
+  String authVerifyBody(String email) {
+    return 'We sent a link to $email. Open it, then come back and tap \"I\'ve verified\".';
+  }
+
+  @override
+  String get authCheckSpam => 'Can\'t find it? Look in Spam or Promotions.';
+
+  @override
+  String get authResend => 'Send the email again';
+
+  @override
+  String get authResent => 'Email sent again.';
+
+  @override
+  String get authVerifiedBtn => 'I\'ve verified';
+
+  @override
+  String get authNotYet =>
+      'Not verified yet - open the link in the email first.';
+
+  @override
+  String get authOtherAccount => 'Use a different account';
+
+  @override
+  String get authEmailInvalid =>
+      'Enter a valid email address, like name@example.com';
+
+  @override
+  String get authPw8 => 'Use at least 8 characters';
+
+  @override
+  String get authPwMax => 'Use at most 72 characters';
+
+  @override
+  String get authPwMix => 'Use letters and numbers together';
+
+  @override
+  String get authPwCommon => 'This password is too common - choose another';
+
+  @override
+  String get authPwName => 'Do not use your email name in the password';
+
+  @override
+  String authStrength(String level) {
+    return 'Password strength: $level';
+  }
+
+  @override
+  String get authWeak => 'weak';
+
+  @override
+  String get authFair => 'fair';
+
+  @override
+  String get authGood => 'good';
+
+  @override
+  String get authStrong => 'strong';
+
+  @override
+  String get authTooMany =>
+      'Too many attempts. Please wait a few minutes and try again.';
+
+  @override
+  String get authFailed => 'Sign-in did not work. Please try again.';
+
+  @override
+  String get secFwdChecking => 'Asking your network...';
+
+  @override
+  String get secFwdOn => 'Forwarding is ON - calls or SMS go to another number';
+
+  @override
+  String get secFwdAllOff => 'Your network says nothing is forwarded';
+
+  @override
+  String get secFwdUnreadable =>
+      'Your network\'s answer could not be read - use the buttons below';
+
+  @override
+  String get secFwdRefusedTitle => 'Your network refused the request';
+
+  @override
+  String get secFwdRefusedBody =>
+      'Some networks (often Vi and Jio on 4G) answer \"Unexpected response from network\". Try this:\n1. Turn mobile data ON and try again.\n2. Settings > SIM > Preferred network type: choose one with 2G, then try again.\n3. Still not working? Call your operator (Vi 199, Jio 198, Airtel 121) and say: \"Please turn off all call and SMS forwarding on my number.\"';
+
+  @override
+  String get secFwdForwarded => 'forwarded';
+
+  @override
+  String get secFwdNotForwarded => 'not forwarded';
+
+  @override
+  String get secFwdRecheck => 'Check again';
+
+  @override
+  String get secFwdTurnOff => 'Turn off all forwarding';
+
+  @override
+  String get secFwdOffTitle => 'Turn off all forwarding?';
+
+  @override
+  String get secFwdOffBody =>
+      'FraudShield asks your network to stop ALL call and SMS forwarding. This also removes forwarding to voicemail if you use it - you can set that up again later.';
+
+  @override
+  String get secFwdOffConfirm => 'Turn off';
+
+  @override
+  String get gaTitle => 'Automatic alerts for family';
+
+  @override
+  String get gaIntro =>
+      'When FraudShield stops a scam, your family can get an alert by themselves - only who and when, never the message, link or number.';
+
+  @override
+  String get gaGetMyAlerts => 'Let a family member get my alerts';
+
+  @override
+  String get gaGetMyAlertsBody =>
+      'Make a code and give it to them (up to 3 people). They type it into their FraudShield.';
+
+  @override
+  String get gaMyName => 'Your name, as they will see it';
+
+  @override
+  String get gaMyNameHint => 'e.g. Papa, Maa, Asha';
+
+  @override
+  String get gaMakeCode => 'Make a code';
+
+  @override
+  String get gaCodeIs => 'Code for your family member:';
+
+  @override
+  String get gaCodeValid => 'Works once, for 24 hours';
+
+  @override
+  String get gaShare => 'Send the code';
+
+  @override
+  String gaShareText(String code) {
+    return 'Please protect me in FraudShield: open FraudShield > Scam help > Family guardian > Protect a family member, and enter this code: $code';
+  }
+
+  @override
+  String get gaProtectSomeone => 'Protect a family member';
+
+  @override
+  String get gaProtectSomeoneBody =>
+      'Enter the code they made. You will get an alert whenever FraudShield stops a scam on their phone.';
+
+  @override
+  String get gaEnterCode => 'Their 8-letter code';
+
+  @override
+  String get gaAccept => 'Start protecting';
+
+  @override
+  String gaYouProtect(String name) {
+    return 'You protect $name';
+  }
+
+  @override
+  String get gaRemove => 'Remove this link';
+
+  @override
+  String get gaCodeNotFound =>
+      'This code is wrong or has expired - ask them to make a new one.';
+
+  @override
+  String get gaLimit => 'Already 3 guardians (or already linked)';
+
+  @override
+  String get gaBadInput =>
+      'Please check the name or code (you cannot use your own code).';
+
+  @override
+  String get permNameCallCut => 'End scam calls automatically';
+
+  @override
+  String get permWhyCallCut =>
+      'Lets FraudShield hang up a call from an unsaved number when a scam sign appears (an OTP arrives, a screen-sharing app opens). Saved contacts are never cut.';
+
+  @override
+  String get csTitle => 'Call Shield - end scam calls';
+
+  @override
+  String get csIntro =>
+      'FraudShield hangs up for you when a call from an unsaved number turns into a scam. Saved contacts are never cut.';
+
+  @override
+  String get csOtp => 'OTP arrives during the call';
+
+  @override
+  String get csOtpBody =>
+      'A code from your bank arrives while an unsaved number is on the line: the call is ended at once.';
+
+  @override
+  String get csRemote => 'Screen-sharing app opened during the call';
+
+  @override
+  String get csRemoteBody =>
+      'AnyDesk, TeamViewer and similar apps opened while an unsaved number is on the line: the call is ended.';
+
+  @override
+  String get csVideo => 'Decline unknown video calls';
+
+  @override
+  String get csVideoBody =>
+      'WhatsApp, Telegram, Signal, Skype, IMO, Botim video calls from unsaved numbers are declined - \"police\" video calls are a scam.';
+
+  @override
+  String get csAllVoip => 'Decline ALL unknown internet calls';
+
+  @override
+  String get csAllVoipBody =>
+      'Every WhatsApp / Telegram / Signal call (voice and video) from an unsaved number is declined. Saved contacts are never declined. Switch off if you expect calls from new numbers (delivery, new contacts).';
+
+  @override
+  String get csSettingsSub => 'Cut scam calls · warning screen · read aloud';
+
+  @override
+  String get csLoadFailed => 'Settings could not be loaded - tap to try again';
+
+  @override
+  String get csShowWarning => 'Show a warning after a scam call is cut';
+
+  @override
+  String get csShowWarningBody =>
+      'Opens the red STOP screen with what to do next. Off: the call is still cut and saved in Threat history, only a short notification remains.';
+
+  @override
+  String get csSpeakWarning => 'Read the warning aloud';
+
+  @override
+  String get csSpeakWarningBody =>
+      'The phone speaks the STOP warning. Off by default - the warning appears silently.';
+
+  @override
+  String get csBankWarn =>
+      'Banking app opened during an unknown call: you get a warning, the call is not ended.';
+
+  @override
+  String get csBank => 'Bank or UPI app opened during the call';
+
+  @override
+  String get csBankBody =>
+      'PhonePe, Google Pay, Paytm, your bank app ... opened while an unsaved number is on the line (phone or WhatsApp call): the call is ended. Switch off to get only a warning.';
+
+  @override
+  String get csNeedEndCalls =>
+      'Allow \"End scam calls automatically\" on the Permissions page';
+
+  @override
+  String get csNeedContacts =>
+      'Allow Contacts and Call log, so saved contacts are recognised (until then no normal call is ended)';
+
+  @override
+  String get csNeedNotif =>
+      'Allow notification access (OTPs and chat-app calls)';
+
+  @override
+  String get csNeedUsage =>
+      'Allow usage access (to see a screen-sharing app open)';
+
+  @override
+  String get csHonest =>
+      'FraudShield never listens to calls - no app on Android can. It acts on what the phone can see: codes arriving, apps opening, who is calling.';
+
+  @override
+  String get csEndedHeadline => 'FraudShield ended the call to protect you';
+
+  @override
+  String get csArrestHeadline => 'Police never arrest anyone on a video call';
+
+  @override
+  String get csArrestStep1 =>
+      'Police, CBI, ED or customs never question or arrest anyone on a video call - this is a scam';
+
+  @override
+  String get csArrestStep2 =>
+      'Do not pay any fine, deposit or \"verification\" money';
+
+  @override
+  String get csArrestStep3 => 'Do not stay on the call or keep the camera on';
+
+  @override
+  String get csOtpStep1 =>
+      'Never share an OTP - not with your bank, police, or anyone on a call';
+
+  @override
+  String get csRemoteStep1 =>
+      'Close the screen-sharing app (AnyDesk, TeamViewer...) and uninstall it';
+
+  @override
+  String get qrOtherAppTitle =>
+      'This QR opens another app or a setting - do not open it';
+
+  @override
+  String get qrOtherAppBody =>
+      'It is not a payment and not a web page. Codes like this can install apps, call or message numbers, or change Wi-Fi. Do not open it unless you know who made it.';
+
+  @override
+  String get qrTooLongTitle => 'Too long for a payment - suspicious';
+
+  @override
+  String get qrTooLongBody =>
+      'This code is far longer than any real payment QR. Do not pay with it.';
+
+  @override
+  String weekSitesAtLeast(int n) {
+    return 'At least $n fake sites blocked (the phone keeps the last 50)';
+  }
+
+  @override
+  String weekMalware(int n) {
+    return '$n connections to malware sites blocked';
+  }
 }

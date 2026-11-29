@@ -56,6 +56,26 @@ class _RiskyAppsScreenState extends State<RiskyAppsScreen> {
               else if (apps.isEmpty)
                 _Info(Icons.verified_user_rounded, l.riskyNoneTitle, l.riskyNoneBody, Tone.safe),
               for (final a in apps) _AppCard(app: a, engine: widget.engine),
+              // undo for a mistaken "Ignore"
+              ValueListenableBuilder<List<RiskyApp>>(
+                valueListenable: widget.engine.ignoredApps,
+                builder: (c, ign, _) => ign.isEmpty ? const SizedBox.shrink() : Card(
+                  key: const Key('ignored-apps'),
+                  child: ExpansionTile(
+                    leading: const Icon(Icons.visibility_off_rounded),
+                    title: Text(l.ignoredAppsTitle(ign.length)),
+                    subtitle: Text(l.ignoredAppsBody),
+                    children: [
+                      for (final a in ign)
+                        ListTile(
+                          key: Key('ignored-${a.packageName}'),
+                          title: Text(a.label), subtitle: Text(a.packageName),
+                          trailing: TextButton(onPressed: () => widget.engine.unignoreApp(a), child: Text(l.unignore)),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
               const SizedBox(height: 12),
               // 6.1: opt-in, off by default
               Card(child: SwitchListTile(

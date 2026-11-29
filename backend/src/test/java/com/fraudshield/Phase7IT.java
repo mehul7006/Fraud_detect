@@ -39,7 +39,7 @@ class Phase7IT {
 
     private String user() throws Exception {
         String body = postJson("/api/v1/auth/register", null,
-                "{\"email\":\"" + UUID.randomUUID() + "@t.com\",\"password\":\"password123\"}")
+                "{\"email\":\"" + UUID.randomUUID() + "@t.com\",\"password\":\"Fraud-Shield-9\"}")
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         Matcher m = TOKEN.matcher(body);
         if (!m.find()) throw new AssertionError(body);

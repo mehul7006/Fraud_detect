@@ -24,6 +24,7 @@ class InstallWatcher : BroadcastReceiver() {
                 val app = ctx.applicationContext
                 pool.execute { check(app, pkg) }
                 pool.execute { leftoverIndex(app, pkg) } // 17.1
+                pool.execute { try { AccessGuard.watch(app) } catch (_: Exception) { } } // new app with SMS / screen access -> alert + block
             }
             Intent.ACTION_PACKAGE_FULLY_REMOVED -> {
                 AppFirewall.refresh(ctx); WarnScheduler.stop(ctx, pkg, ignore = false)
@@ -66,7 +67,8 @@ class InstallWatcher : BroadcastReceiver() {
             "android.permission.BIND_ACCESSIBILITY_SERVICE" to "to control your screen", "android.permission.REQUEST_INSTALL_PACKAGES" to "to install other apps",
             "android.permission.READ_PHONE_STATE" to "your phone details")
 
-        fun check(ctx: Context, pkg: String) {
+        /** [retry]: second try after an offline install (NetSync) - only tell the user when the server found something. */
+        fun check(ctx: Context, pkg: String, retry: Boolean = false) {
             val app = AppAuditor.auditOne(ctx, pkg) ?: return
             if (app["isSystem"] == true) return
             val trackers = try { TrackerScanner.scan(ctx, pkg) } catch (e: Exception) { emptyList() }
@@ -75,7 +77,11 @@ class InstallWatcher : BroadcastReceiver() {
             val wants = (app["requestedPermissions"] as List<*>).mapNotNull { PLAIN[it] }.distinct()
             var verdict = "SAFE"
             var reasons = emptyList<String>()
-            val (code, resp) = BackgroundScanner.request(ctx, "/scan/apps", JSONObject().put("apps", JSONArray().put(JSONObject(body))))
+            val (code, resp) = BackgroundScanner.request(ctx, "/scan/apps", JSONObject().put("apps", JSONArray().put(JSONObject(body)))
+                // same device id as the app's full scan: the server then records a fake / risky app ONCE (device finding
+                // 2026-11-28: without it the install check and the next full scan each created a threat)
+                .put("deviceId", try { DeviceInfo.collect(ctx)["deviceId"] } catch (_: Exception) { null }))
+            if (BackgroundPolicy.queueOnFailure(code)) NetSync.addPendingInstall(ctx, pkg) // offline: server check later
             if (code == 200 && resp != null) {
                 val r = JSONObject(resp).optJSONArray("results")?.optJSONObject(0)
                 if (r != null) {
@@ -87,6 +93,7 @@ class InstallWatcher : BroadcastReceiver() {
             val sideloaded = app["installer"] !in setOf("com.android.vending", "com.xiaomi.mipicks", "com.sec.android.app.samsungapps",
                 "com.huawei.appmarket", "com.oppo.market", "com.heytap.market", "com.vivo.appstore", "com.indus.appstore")
             if (verdict == "SAFE" && wants.isEmpty() && trackers.isEmpty() && !sideloaded) return // nothing worth saying
+            if (retry && verdict == "SAFE") return // the first (offline) check already told the user what the phone knows
             val title = when (verdict) { "MALICIOUS" -> "Dangerous app installed: $label"; "SUSPICIOUS" -> "Check this new app: $label"; else -> "Just installed: $label" }
             val text = buildString {
                 if (wants.isNotEmpty()) append("It wants ${wants.take(5).joinToString(", ")}. ")

@@ -34,15 +34,16 @@ object AlertNotifier {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    fun show(ctx: Context, title: String, body: String, id: Int) {
+    /** [extras] go to the app when the alert is tapped (e.g. the blocked fake site, so its warning page opens). */
+    fun show(ctx: Context, title: String, body: String, id: Int, extras: Map<String, String> = emptyMap()) {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(NotificationChannel(CH, "Critical security alerts", NotificationManager.IMPORTANCE_HIGH)
                 .apply { lockscreenVisibility = NotificationCompat.VISIBILITY_PRIVATE })
         }
-        val open = PendingIntent.getActivity(ctx, id,
-            Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val intent = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        extras.forEach { (k, v) -> intent.putExtra(k, v) }
+        val open = PendingIntent.getActivity(ctx, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         // what a locked phone shows: no link, no number, no app detail
         val public = NotificationCompat.Builder(ctx, CH)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)

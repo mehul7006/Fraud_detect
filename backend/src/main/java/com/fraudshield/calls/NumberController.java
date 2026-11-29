@@ -43,6 +43,18 @@ public class NumberController {
     @GetMapping("/config/numbers")
     public NumberReputationService.Delta numbers(@RequestParam(defaultValue = "0") long since) { return reputation.since(since); }
 
+    public record ClearRequest(@NotBlank @Size(max = 32) String number) {
+        @Override public String toString() { return "ClearRequest[number=<hidden>]"; }
+    }
+
+    /** 20.8 admin dashboard: un-flag a wrongly reported number by typing it (hashed here, exactly like reports). */
+    @PostMapping("/admin/numbers/clear")
+    public Map<String, Boolean> clearNumber(@Valid @RequestBody ClearRequest r) {
+        String canonical = PhoneNumbers.canonical(r.number());
+        if (canonical == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Not a phone number");
+        return clear(PhoneNumbers.hash(canonical));
+    }
+
     /** Admin: un-flag a wrongly reported number (by hash). */
     @PostMapping("/admin/numbers/{hash}/clear")
     public Map<String, Boolean> clear(@PathVariable String hash) {

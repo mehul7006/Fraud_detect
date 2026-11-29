@@ -120,9 +120,22 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
       title: p.title(l),
       statusWidget: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(p.why(l), style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+        // the phone maker keeps this setting private: say so, so a "pending" item is never a mystery
+        if (p.unknown) Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(l.permConfirmHint, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+        ),
         const SizedBox(height: 6),
         Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          if (p.granted) Pill(l.permOn, tone: Tone.safe, icon: Icons.check_rounded),
+          if (p.granted) Pill(p.confirmed ? l.permConfirmedByYou : l.permOn, tone: Tone.safe, icon: Icons.check_rounded),
+          if (p.unknown)
+            OutlinedButton.icon(
+              key: Key('perm-confirm-${p.id}'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: () async { await NativeBridge.permConfirm(p.id); await _load(); },
+              icon: const Icon(Icons.task_alt_rounded),
+              label: Text(l.permConfirmDone),
+            ),
           if (!p.granted && !p.required && !p.unknown) Pill(l.permOptional, tone: Tone.neutral),
           if (!p.granted)
             FilledButton.tonal(

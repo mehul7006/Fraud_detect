@@ -43,7 +43,7 @@ class ApiFlowIT {
     }
 
     private String register(String email) throws Exception {
-        String body = postJson("/api/v1/auth/register", null, "{\"email\":\"" + email + "\",\"password\":\"password123\"}")
+        String body = postJson("/api/v1/auth/register", null, "{\"email\":\"" + email + "\",\"password\":\"Fraud-Shield-9\"}")
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         Matcher m = TOKEN.matcher(body);
         if (!m.find()) throw new AssertionError("no token in " + body);
@@ -61,7 +61,7 @@ class ApiFlowIT {
     void duplicateRegister_is409_withStandardErrorShape() throws Exception {
         String e = email();
         register(e);
-        postJson("/api/v1/auth/register", null, "{\"email\":\"" + e + "\",\"password\":\"password123\"}")
+        postJson("/api/v1/auth/register", null, "{\"email\":\"" + e + "\",\"password\":\"Fraud-Shield-9\"}")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.error").value("Conflict"))
@@ -234,7 +234,7 @@ class ApiFlowIT {
         postJson("/api/v1/threats", t, "{\"type\":\"CALL_FORWARDING\",\"severity\":\"HIGH\",\"title\":\"x\"}");
         postJson("/api/v1/devices", t, "{\"deviceId\":\"d\",\"playProtectOn\":true}");
         mvc.perform(delete("/api/v1/me").header("Authorization", "Bearer " + t)).andExpect(status().isNoContent());
-        postJson("/api/v1/auth/login", null, "{\"email\":\"" + e + "\",\"password\":\"password123\"}").andExpect(status().isUnauthorized());
+        postJson("/api/v1/auth/login", null, "{\"email\":\"" + e + "\",\"password\":\"Fraud-Shield-9\"}").andExpect(status().isUnauthorized());
         // the old, still validly signed token must not work any more: 401 (log in again), never a 500 from the DB
         postJson("/api/v1/scan/url", t, "{\"url\":\"http://example.com\"}").andExpect(status().isUnauthorized());
         postJson("/api/v1/threats", t, "{\"type\":\"CALL_FORWARDING\",\"severity\":\"HIGH\",\"title\":\"x\"}")

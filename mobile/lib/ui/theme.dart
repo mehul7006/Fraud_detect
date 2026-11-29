@@ -11,7 +11,10 @@ class AppColors {
   static const inkSoft = Color(0xFF4E4B66);
   static const canvas = Color(0xFFF7F4FF); // soft lavender
   static const card = Colors.white;
-  static const line = Color(0xFFE4E6F0);
+  static const line = Color(0xFFE4E6F0); // decorative dividers / card edges only
+  /// WCAG 1.4.11: the edge of a text field must reach 3:1 so people can see where to type (3.9:1 white, 3.6:1 canvas)
+  static const control = Color(0xFF7A7F99);
+  static const controlDark = Color(0xFF7378A0); // 3.7:1 on the dark field, 4.5:1 on the dark canvas
 
   static const safe = Color(0xFF0B6B4A); // 6.5:1 on white, 5.8:1 on safeBg
   static const safeBg = Color(0xFFE3F6EE);
@@ -156,8 +159,8 @@ ThemeData buildTheme(Brightness b) {
     inputDecorationTheme: InputDecorationTheme(
       filled: true, fillColor: dark ? const Color(0xFF1F2238) : Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: scheme.outlineVariant)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: scheme.outlineVariant)),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: dark ? AppColors.controlDark : AppColors.control)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: dark ? AppColors.controlDark : AppColors.control)),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: scheme.primary, width: 2)),
     ),
     chipTheme: base.chipTheme.copyWith(

@@ -50,7 +50,7 @@ class Phase18IT {
     private String login() throws Exception {
         String email = UUID.randomUUID() + "@t.com";
         String b = mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"" + email + "\",\"password\":\"password123\"}")).andReturn().getResponse().getContentAsString();
+                .content("{\"email\":\"" + email + "\",\"password\":\"Fraud-Shield-9\"}")).andReturn().getResponse().getContentAsString();
         return "Bearer " + b.replaceAll(".*\"token\":\"([^\"]+)\".*", "$1");
     }
 

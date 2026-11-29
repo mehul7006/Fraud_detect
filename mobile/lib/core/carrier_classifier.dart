@@ -98,6 +98,22 @@ class CarrierClassifier {
     return sawInactive ? CarrierState.inactive : CarrierState.unknown;
   }
 
+  /// One entry per service line of the network's answer ("Voice: Not forwarded", "SMS: +91..."), so the app can say
+  /// exactly WHAT is forwarded (calls, SMS, data). Lines without a "service:" prefix are skipped.
+  List<({String service, CarrierState state})> services(String? response) {
+    if (response == null) return const [];
+    final text = response.length > maxText ? response.substring(0, maxText) : response;
+    final out = <({String service, CarrierState state})>[];
+    for (final line in text.split('\n')) {
+      final i = line.indexOf(':');
+      if (i <= 0 || i > 20) continue;
+      final name = line.substring(0, i).trim();
+      if (name.isEmpty || RegExp(r'\d').hasMatch(name)) continue;
+      out.add((service: name, state: _line(line)));
+    }
+    return out;
+  }
+
   CarrierState _line(String line) {
     for (final c in _rules) {
       if (c.pattern.hasMatch(line)) return c.state;

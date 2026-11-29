@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import 'theme.dart';
 
 /// Rounded square with the feature's gradient and a white icon - the visual anchor of every tile.
@@ -162,7 +163,8 @@ class ProtectionRing extends StatelessWidget {
   Widget build(BuildContext context) {
     final f = total == 0 ? 0.0 : on / total;
     return Semantics(
-      label: '$on / $total',
+      label: context.l10n.homeRingLabel(on, total), // TalkBack: "5 of 6 protections on", not "5 slash 6"
+      excludeSemantics: true,
       child: SizedBox(
         width: size, height: size,
         child: CustomPaint(
@@ -282,7 +284,8 @@ class QuickAction extends StatelessWidget {
                   child: Icon(icon, color: Colors.white, size: 24),
                 ),
                 const SizedBox(height: 14),
-                Text(label, maxLines: 2, overflow: TextOverflow.ellipsis,
+                // WCAG 1.4.4: no cut-off with large text - the tile grows instead (rows have no fixed height)
+                Text(label,
                     style: t.textTheme.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
               ]),
             ),

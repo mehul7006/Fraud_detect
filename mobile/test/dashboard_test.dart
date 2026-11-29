@@ -33,6 +33,7 @@ void main() {
   tearDown(() => native.remove());
 
   group('7.10 / 2.6 every permission in one place', () {
+    setUp(() => native.permOverlay = false); // the fake phone starts with everything off except usage access
     Future<void> openPermissions(WidgetTester t) async {
       await t.tap(find.byKey(const Key('perm-summary')));
       await t.pumpAndSettle();
@@ -43,8 +44,8 @@ void main() {
       native..notifPermission = false..fullScreen = false;
       await pumpDashboard(t);
       expect(find.byKey(const Key('perm-summary')), findsOneWidget);
-      expect(find.textContaining('1 of 11 allowed'), findsOneWidget, reason: 'usage access is the only one on in the fake phone');
-      expect(find.text('10 need your OK - tap to allow'), findsOneWidget);
+      expect(find.textContaining('1 of 12 allowed'), findsOneWidget, reason: 'usage access is the only one on in the fake phone');
+      expect(find.text('11 need your OK - tap to allow'), findsOneWidget);
       expect(find.text('Allow full-screen security alerts'), findsNothing, reason: 'no separate cards any more');
     });
 
@@ -79,7 +80,7 @@ void main() {
       await pumpDashboard(t);
       await openPermissions(t);
       native..notifPermission = true..fullScreen = true..notifAccess = true..filesAccess = true..phone = true
-        ..permContacts = true..permCallLog = true..permBattery = true;
+        ..permContacts = true..permCallLog = true..permBattery = true..permOverlay = true;
       native.vpn = {...native.vpn, 'prepared': true, 'running': true};
       native.callGuard = {...native.callGuard, 'roleHeld': true};
       for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused, AppLifecycleState.hidden,
@@ -91,8 +92,17 @@ void main() {
       expect(find.byKey(const Key('perm-open-notifications')), findsNothing);
       await t.pageBack();
       await t.pumpAndSettle();
-      expect(find.textContaining('11 of 11 allowed'), findsOneWidget);
+      expect(find.textContaining('12 of 12 allowed'), findsOneWidget);
     });
+  });
+
+  /// Device finding 2026-11-28: Private DNS on, the home tile still said "On - checks the sites every app opens".
+  testWidgets('VPN running but Private DNS on: home tile warns and the shield does not count', (t) async {
+    native.vpn = {...native.vpn, 'prepared': true, 'running': true, 'state': 'PRIVATE_DNS', 'privateDns': 'dns.google'};
+    await pumpDashboard(t);
+    await t.pumpAndSettle();
+    expect(find.textContaining('Private DNS'), findsWidgets);
+    expect(find.text('On - checks the sites every app opens'), findsNothing);
   });
 
   group('8.10 offline / server unreachable', () {
@@ -197,7 +207,7 @@ void main() {
       expect(find.text('First'), findsNothing);
       expect(find.text('Second'), findsOneWidget);
 
-      await t.tap(find.text('Ignore'));
+      await t.tap(find.text('Not now'));
       await t.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
     });
@@ -253,7 +263,7 @@ void main() {
         await t.pumpAndSettle();
         final title = (t.widget<AlertDialog>(find.byType(AlertDialog)).title as Text).data!;
         seen.add(title);
-        await t.tap(find.text('Ignore'));
+        await t.tap(find.text('Not now'));
       }
       await t.pumpAndSettle();
       expect(seen, ['Alert A', 'Alert B', 'Alert C']);

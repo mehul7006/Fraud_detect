@@ -25,12 +25,19 @@ import io.flutter.plugin.common.MethodChannel
  * per-app toggle page directly wherever Android has one (notification access, all-files, usage, full-screen).
  */
 object PermissionsChannel {
-    val METHODS = setOf("permStatus", "permOpen")
+    val METHODS = setOf("permStatus", "permOpen", "permConfirm")
     private const val PREFS = "fraudshield_perms"
+    /** Settings no app can read on these phones (the maker keeps them private): the user confirms them once. */
+    private val CONFIRMABLE = setOf("battery", "autostart", "bgPopup")
 
     fun handle(a: Activity, call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "permStatus" -> result.success(status(a))
+            "permConfirm" -> {
+                val id = call.argument<String>("id") ?: ""
+                if (id in CONFIRMABLE) prefs(a).edit().putBoolean("confirmed_$id", call.argument<Boolean>("on") ?: true).apply()
+                result.success(status(a))
+            }
             "permOpen" -> result.success(try { open(a, call.argument<String>("id") ?: "") } catch (e: Exception) { appDetails(a); "details" })
             else -> result.notImplemented()
         }
@@ -72,11 +79,31 @@ object PermissionsChannel {
         put("callScreening", roleHeld(c), false, "dialog")
         put("contacts", granted(c, Manifest.permission.READ_CONTACTS), false, "dialog")
         put("callLog", granted(c, Manifest.permission.READ_CALL_LOG), false, "dialog")
+        if (Build.VERSION.SDK_INT >= 28) put("callCut", granted(c, Manifest.permission.ANSWER_PHONE_CALLS), false, "dialog") // 19.3
         put("usage", usageOn(c), false, "page")
-        put("battery", pm.isIgnoringBatteryOptimizations(c.packageName), false, "page")
-        if (maker() in setOf("xiaomi", "redmi", "poco", "oppo", "realme", "vivo", "oneplus", "huawei", "honor")) {
-            // no API can read MIUI / ColorOS autostart: shown as "check it" with a direct button, never counted as done
-            out["autostart"] = mapOf("granted" to false, "required" to false, "kind" to "page", "unknown" to true)
+        val vendor = maker() in setOf("xiaomi", "redmi", "poco", "oppo", "realme", "vivo", "oneplus", "huawei", "honor")
+        fun confirmed(id: String) = prefs(c).getBoolean("confirmed_$id", false)
+        if (pm.isIgnoringBatteryOptimizations(c.packageName)) put("battery", true, false, "page")
+        else if (vendor) {
+            // Xiaomi / Oppo / Vivo... replace Android's battery dialog with their own page ("No restrictions") and keep
+            // that choice private - no app can read it (checked on a POCO M6 Pro: Android's flag stays off). So: open
+            // that page, and the user's one tap on "I've done this" counts. Never shown as pending forever.
+            out["battery"] = if (confirmed("battery")) mapOf("granted" to true, "required" to false, "kind" to "page", "confirmed" to true)
+                else mapOf("granted" to false, "required" to false, "kind" to "page", "unknown" to true)
+        } else put("battery", false, false, "page")
+        // a blocked fake site opens FraudShield's warning page OVER the browser (the browser itself only says
+        // "Address not found"); Android allows that only with "Display over other apps"
+        put("overlay", BlockedSite.canShowOverApps(c), true, "page")
+        if (vendor) {
+            // no API can read MIUI / ColorOS autostart either: same "open it, then confirm" flow
+            out["autostart"] = if (confirmed("autostart")) mapOf("granted" to true, "required" to false, "kind" to "page", "confirmed" to true)
+                else mapOf("granted" to false, "required" to false, "kind" to "page", "unknown" to true)
+        }
+        if (maker() in setOf("xiaomi", "redmi", "poco")) {
+            // MIUI blocks pages opened from the background unless "Display pop-up windows while running in the
+            // background" is allowed - private to MIUI as well, so: open it, then confirm
+            out["bgPopup"] = if (confirmed("bgPopup")) mapOf("granted" to true, "required" to false, "kind" to "page", "confirmed" to true)
+                else mapOf("granted" to false, "required" to false, "kind" to "page", "unknown" to true)
         }
         return out
     }
@@ -125,16 +152,26 @@ object PermissionsChannel {
             else askOrPage(a, arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE), 14, "files")
             "phone" -> askOrPage(a, arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.CALL_PHONE), 11, "phone")
             "contacts" -> askOrPage(a, arrayOf(Manifest.permission.READ_CONTACTS), 15, "contacts")
-            "callLog" -> askOrPage(a, arrayOf(Manifest.permission.READ_CALL_LOG), 16, "calllog")
+            "callLog" -> askOrPage(a, arrayOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.PROCESS_OUTGOING_CALLS), 16, "calllog")
+            "callCut" -> if (Build.VERSION.SDK_INT >= 28) askOrPage(a, arrayOf(Manifest.permission.ANSWER_PHONE_CALLS), 17, "callcut") else "none" 
             "callScreening" -> if (Build.VERSION.SDK_INT >= 29) {
                 val rm = a.getSystemService(Context.ROLE_SERVICE) as RoleManager
                 if (rm.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING)) { a.startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING), 4716); "role" }
                 else tryStart(a, Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
             } else "none"
             "usage" -> tryStart(a, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, pkg), Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-            // the per-app battery setting lives inside App info on most phones (MIUI: "Battery saver"); list page as fallback
-            "battery" -> tryStart(a, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg), Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            // Android's own one-tap "Allow" dialog: it sets the exemption this screen checks. (Xiaomi's "No restrictions"
+            // in App info is stored privately - apps cannot read it, so it never turned this item green.) App info and
+            // the list page stay as fallbacks for phones without the dialog.
+            "battery" -> tryStart(a, Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg),
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg), Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
             "autostart" -> { VpnState.openAutostart(a); "autostart" }
+            "overlay" -> tryStart(a, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg), Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+            // MIUI's own per-app permission page ("Other permissions" -> pop-up windows in background)
+            "bgPopup" -> tryStart(a, Intent("miui.intent.action.APP_PERM_EDITOR").setClassName("com.miui.securitycenter",
+                "com.miui.permcenter.permissions.PermissionsEditorActivity").putExtra("extra_pkgname", a.packageName),
+                Intent("miui.intent.action.APP_PERM_EDITOR").putExtra("extra_pkgname", a.packageName),
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg))
             else -> { appDetails(a); "details" }
         }
     }

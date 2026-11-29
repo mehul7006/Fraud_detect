@@ -24,6 +24,19 @@
      READ_CALL_LOG is Play-restricted: allowed for caller-ID / spam-blocking apps with the Permissions Declaration Form. -->
 <uses-permission android:name="android.permission.READ_CONTACTS"/>
 <uses-permission android:name="android.permission.READ_CALL_LOG"/>
+<!-- call-forwarding watch: sees a dialled *401* / **21* code (Android 8+). Same call-log group + Play declaration as above. -->
+<uses-permission android:name="android.permission.PROCESS_OUTGOING_CALLS"/>
+<!-- inside <application>: <receiver android:name=".OutgoingCallReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.NEW_OUTGOING_CALL"/></intent-filter></receiver> -->
+<!-- Android's battery exemption in one tap. Xiaomi's own "No restrictions" is stored privately and cannot be read by
+     apps, so the app asks for the standard exemption, which it CAN check. Play: allowed for VPN / security apps. -->
+<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+<!-- a blocked fake site: FraudShield's warning page opens OVER the browser, which itself can only say "Address not found" -->
+<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+<!-- 20.5: scan a QR before paying - asked only when the scanner opens -->
+<uses-permission android:name="android.permission.CAMERA"/>
+<uses-feature android:name="android.hardware.camera" android:required="false"/>
+<!-- 19.3 Call Shield: ends a scam call by itself (OTP / remote-control app during an unknown call). Runtime permission. -->
+<uses-permission android:name="android.permission.ANSWER_PHONE_CALLS"/>
 
 <!-- Put this INSIDE <application> -->
 <service android:name=".FraudVpnService" android:exported="false"
@@ -38,6 +51,12 @@
 </service>
 <receiver android:name=".CallActionReceiver" android:exported="false"/>
 <receiver android:name=".DebugCommandReceiver" android:exported="true" android:permission="android.permission.DUMP"/>
+<!-- self-check every 15 min: protection still working? calls / SMS forwarded? (HealthWatch.kt) -->
+<service android:name=".HealthJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
+<!-- 20.7 weekly safety report notification (WeeklyReportJob.kt) -->
+<service android:name=".WeeklyReportJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
+<!-- 21.12 "Scam call? Tap here": ends the call + blocks the number (only FraudShield's own notification sends it) -->
+<receiver android:name=".CallShieldReceiver" android:exported="false"/>
 <receiver android:name=".VpnBootReceiver" android:exported="false">
     <intent-filter>
         <action android:name="android.intent.action.BOOT_COMPLETED"/>

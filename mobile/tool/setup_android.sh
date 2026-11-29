@@ -7,6 +7,12 @@ cd "$(dirname "$0")/.."
 
 PKG_DIR=android/app/src/main/kotlin/com/fraudshield/app
 
+# Flutter lives on E: on the dev PC (E:\flutter); use it when it is not on PATH, and fail loudly otherwise
+if ! command -v flutter >/dev/null 2>&1; then
+  for d in /e/flutter/bin /mnt/e/flutter/bin; do [ -x "$d/flutter" ] && export PATH="$d:$PATH" && break; done
+fi
+command -v flutter >/dev/null 2>&1 || { echo "setup_android.sh: flutter not found (add E:\\flutter\\bin to PATH)" >&2; exit 1; }
+
 flutter create . --platforms=android --org com.fraudshield --project-name fraudshield
 rm -f test/widget_test.dart   # template test refers to a MyApp we don't have
 
@@ -36,6 +42,10 @@ done
 
 # Windows with the project and the pub cache on different drives breaks Kotlin incremental caches
 grep -q 'kotlin.incremental' android/gradle.properties || echo 'kotlin.incremental=false' >> android/gradle.properties
+# the dev PC / CI runners have ~3 GB free: the template's 8 GB heap made Gradle swap (8-min debug builds, OOM kills)
+sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -XX:+HeapDumpOnOutOfMemoryError/' android/gradle.properties
+# 20.5 QR scanner: ML Kit barcode model from Play services (unbundled, smaller APK) instead of inside the app
+grep -q 'mobile_scanner.useUnbundled' android/gradle.properties || echo 'dev.steenbakker.mobile_scanner.useUnbundled=true' >> android/gradle.properties
 
 # minSdk 26 (USSD API) - works for both groovy and kotlin gradle files
 for f in android/app/build.gradle android/app/build.gradle.kts; do
@@ -51,7 +61,11 @@ m = open(p, encoding='utf-8').read()
 perms = ['INTERNET', 'POST_NOTIFICATIONS', 'USE_FULL_SCREEN_INTENT', 'CALL_PHONE', 'READ_PHONE_STATE',
          'QUERY_ALL_PACKAGES', 'MANAGE_EXTERNAL_STORAGE', 'PACKAGE_USAGE_STATS', 'REQUEST_DELETE_PACKAGES',
          'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_SYSTEM_EXEMPTED', 'RECEIVE_BOOT_COMPLETED',  # 12.x VPN
-         'READ_CONTACTS', 'READ_CALL_LOG']  # 16.x call guard: optional, never-block-known-people (Play call-log declaration)
+         'READ_CONTACTS', 'READ_CALL_LOG', 'PROCESS_OUTGOING_CALLS',  # 16.x call guard: optional, never-block-known-people (Play call-log declaration)
+         'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
+         'SYSTEM_ALERT_WINDOW',
+         'CAMERA',  # 20.5 scan a QR before paying (asked only when the scanner opens)
+         'ANSWER_PHONE_CALLS']  # 19.3 Call Shield: end a scam call by itself (TelecomManager.endCall, runtime permission)  # blocked fake site -> warning page over the browser (Play: security / anti-fraud use)  # one-tap "Allow" for Android's battery exemption (Play declaration: VPN / security)
 add = ''.join(f'    <uses-permission android:name="android.permission.{x}"/>\n' for x in perms
               if f'android.permission.{x}"' not in m)
 # 5.8: old storage permissions, Android 8-10 only
@@ -60,6 +74,10 @@ for x in ['READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE']:
         add += f'    <uses-permission android:name="android.permission.{x}" android:maxSdkVersion="29"/>\n'
 if add:
     m = m.replace('<application', add + '    <application', 1)
+if 'GET_INSTALLED_APPS' not in m:  # Xiaomi/HyperOS own permission: lets the background access watch see the app list
+    m = m.replace('<application', '<uses-permission android:name="com.android.permission.GET_INSTALLED_APPS"/>\n    <application', 1)
+if 'android.hardware.camera"' not in m:  # 20.5: CAMERA must not make Play hide the app from phones without a camera
+    m = m.replace('<application', '<uses-feature android:name="android.hardware.camera" android:required="false"/>\n    <application', 1)
 if 'requestLegacyExternalStorage' not in m:
     m = m.replace('<application', '<application android:requestLegacyExternalStorage="true"', 1)
 if 'AdNotificationListener' not in m:
@@ -91,6 +109,19 @@ if 'DebugCommandReceiver' not in m:  # automated device tests: adb-only (DUMP pe
     dbg = ('        <receiver android:name=".DebugCommandReceiver" android:exported="true" '
            'android:permission="android.permission.DUMP"/>\n')
     m = m.replace('</application>', dbg + '    </application>', 1)
+if 'WeeklyReportJob' not in m:  # 20.7 weekly safety report notification (own job)
+    wj = ('        <service android:name=".WeeklyReportJob" android:exported="false" '
+          'android:permission="android.permission.BIND_JOB_SERVICE"/>\n')
+    m = m.replace('</application>', wj + '    </application>', 1)
+if 'HealthJob' not in m:  # self-check every 15 min (protection working? forwarding on?) - Android's job scheduler
+    hj = ('        <service android:name=".HealthJob" android:exported="false" '
+          'android:permission="android.permission.BIND_JOB_SERVICE"/>\n')
+    m = m.replace('</application>', hj + '    </application>', 1)
+if 'OutgoingCallReceiver' not in m:  # call-forwarding watch: a dialled *401* / **21* code, Android 8+ any maker (protected system broadcast)
+    m = m.replace('</application>', '        <receiver android:name=".OutgoingCallReceiver" android:exported="true"><intent-filter>'
+                  '<action android:name="android.intent.action.NEW_OUTGOING_CALL"/></intent-filter></receiver>\n    </application>', 1)
+if 'CallShieldReceiver' not in m:  # 21.12 "Scam call? Tap here" (own notification only, not exported)
+    m = m.replace('</application>', '        <receiver android:name=".CallShieldReceiver" android:exported="false"/>\n    </application>', 1)
 if 'android.intent.action.SEND' not in m:
     share = ('            <intent-filter><action android:name="android.intent.action.SEND"/>'
              '<category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>\n')
@@ -99,16 +130,17 @@ open(p, 'w', encoding='utf-8').write(m)
 print('manifest merged')
 PY
 
-# Debug builds only: allow plain http so the emulator can reach a local backend at http://10.0.2.2:<port>.
+# Debug + profile (test) builds only: allow plain http so the emulator (http://10.0.2.2:<port>) and real phones on the
+# home Wi-Fi (profile = small sideload test APK, http://<PC LAN IP>:18080) can reach a local backend.
 # Release builds are NOT touched and stay https-only (Android default for apps targeting API 28+).
 "$PYBIN" - <<'PY'
-p = 'android/app/src/debug/AndroidManifest.xml'
-m = open(p, encoding='utf-8').read()
-if 'usesCleartextTraffic' in m:
-    print('debug manifest already allows cleartext'); raise SystemExit
-m = m.replace('</manifest>', '    <application android:usesCleartextTraffic="true"/>\n</manifest>', 1)
-open(p, 'w', encoding='utf-8').write(m)
-print('debug manifest: cleartext allowed (debug only)')
+for p in ('android/app/src/debug/AndroidManifest.xml', 'android/app/src/profile/AndroidManifest.xml'):
+    m = open(p, encoding='utf-8').read()
+    if 'usesCleartextTraffic' in m:
+        print(p, 'already allows cleartext'); continue
+    m = m.replace('</manifest>', '    <application android:usesCleartextTraffic="true"/>\n</manifest>', 1)
+    open(p, 'w', encoding='utf-8').write(m)
+    print(p, ': cleartext allowed (debug/profile test builds only)')
 PY
 
 # 8.9 + 9.5: release signing from android/key.properties, R8 shrink/obfuscate, refuse debug-signed release builds

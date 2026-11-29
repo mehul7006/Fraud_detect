@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../ui/components.dart';
 import '../ui/screen_kit.dart';
 import '../ui/theme.dart';
+import 'call_shield_card.dart';
 
 import '../core/api_client.dart';
 import '../core/call_guard.dart';
@@ -71,7 +72,9 @@ class _CallGuardTileState extends State<CallGuardTile> {
 /// 16.6 role request, 16.8 the 4 modes (strong warning before mode 4), allow list, contacts opt-in, list update.
 class CallGuardSettingsScreen extends StatefulWidget {
   final ApiClient? api;
-  const CallGuardSettingsScreen({super.key, this.api});
+  final Future<Map<String, dynamic>> Function()? callShieldLoad; // 21.11, injectable for tests
+  final Future<Map<String, dynamic>> Function(String key, bool on)? callShieldSet;
+  const CallGuardSettingsScreen({super.key, this.api, this.callShieldLoad, this.callShieldSet});
   @override
   State<CallGuardSettingsScreen> createState() => _CallGuardSettingsScreenState();
 }
@@ -164,6 +167,7 @@ class _CallGuardSettingsScreenState extends State<CallGuardSettingsScreen> with 
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
               IntroBanner(icon: Icons.phone_locked_rounded, feature: Feature.call, text: l.callIntro),
+              CallShieldCard(load: widget.callShieldLoad, set: widget.callShieldSet), // 21.11
               if (!s.supported)
                 Card(
                   key: const Key('call-unsupported'),

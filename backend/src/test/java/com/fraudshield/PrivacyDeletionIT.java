@@ -66,7 +66,7 @@ class PrivacyDeletionIT {
     @Test
     void deleteMe_leavesNoRowInAnyUserTable() throws Exception {
         String email = UUID.randomUUID() + "@t.com";
-        var reg = json.readTree(post_("/api/v1/auth/register", null, "{\"email\":\"" + email + "\",\"password\":\"password123\"}")
+        var reg = json.readTree(post_("/api/v1/auth/register", null, "{\"email\":\"" + email + "\",\"password\":\"Fraud-Shield-9\"}")
                 .andReturn().getResponse().getContentAsString());
         String t = reg.get("token").asText();
         long uid = db.queryForObject("select id from users where email = ?", Long.class, email);

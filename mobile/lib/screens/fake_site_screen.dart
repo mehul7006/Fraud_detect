@@ -212,7 +212,7 @@ class FakeSiteScreen extends StatelessWidget {
       ),
     );
     if (choice == 'cyber') {
-      await NativeBridge.openUrl('https://cybercrime.gov.in/');
+      await NativeBridge.openUrl('https://www.cybercrime.gov.in/');
     } else if (choice == 'wrong') {
       try {
         await (api ?? ApiClient.instance).reportUrl(site.url, 'FALSE_POSITIVE', 'fake-site screen: not ${site.brand}');

@@ -51,9 +51,9 @@ class Phase12IT {
 
     private String login(String email) throws Exception {
         mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"" + email + "\",\"password\":\"password123\"}"));
+                .content("{\"email\":\"" + email + "\",\"password\":\"Fraud-Shield-9\"}"));
         String b = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"" + email + "\",\"password\":\"password123\"}")).andReturn().getResponse().getContentAsString();
+                .content("{\"email\":\"" + email + "\",\"password\":\"Fraud-Shield-9\"}")).andReturn().getResponse().getContentAsString();
         return "Bearer " + b.replaceAll(".*\"token\":\"([^\"]+)\".*", "$1");
     }
 

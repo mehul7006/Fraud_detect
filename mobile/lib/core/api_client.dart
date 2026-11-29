@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -115,10 +116,35 @@ class ApiClient {
   Future<Map<String, dynamic>> backgroundSession() => _post('/auth/background-session', {});
 
   Future<void> login(String email, String password) => _auth('login', email, password);
-  Future<void> register(String email, String password) => _auth('register', email, password);
+  /// Register: retried only when the connection failed (a timed-out register may have created the account already).
+  Future<void> register(String email, String password) => _auth('register', email, password, retryTimeouts: false);
 
-  Future<void> _auth(String path, String email, String password) async {
-    final r = await _post('/auth/$path', {'email': email, 'password': password}, auth: false);
+  /// Sign-in with a verified Firebase account (email link or Google): the server checks the ID token.
+  Future<void> firebaseLogin(String idToken) =>
+      _storeTokens(_retrying(() => _post('/auth/firebase', {'idToken': idToken}, auth: false)));
+
+  Future<void> _auth(String path, String email, String password, {bool retryTimeouts = true}) => _storeTokens(
+      _retrying(() => _post('/auth/$path', {'email': email, 'password': password}, auth: false), retryTimeouts: retryTimeouts));
+
+  /// Delays between automatic retries of a sign-in when the server cannot be reached (slow network, server busy or
+  /// restarting). Device finding 2026-11-28: one slow answer showed "no internet" and the user had to try again.
+  static const retryDelays = [Duration(seconds: 2), Duration(seconds: 5)];
+
+  Future<T> _retrying<T>(Future<T> Function() call, {bool retryTimeouts = true}) async {
+    for (var i = 0;; i++) {
+      try {
+        return await call();
+      } on TimeoutException {
+        if (!retryTimeouts || i >= retryDelays.length) rethrow;
+      } on http.ClientException {
+        if (i >= retryDelays.length) rethrow;
+      }
+      await Future<void>.delayed(retryDelays[i]);
+    }
+  }
+
+  Future<void> _storeTokens(Future<dynamic> call) async {
+    final r = await call;
     final t = r['token'];
     if (t is! String || t.isEmpty) throw ApiException(500, 'Server returned no token');
     _token = t;
@@ -219,6 +245,9 @@ class ApiClient {
   Future<void> report(String type, String severity, String title, {String? detail, String? sourceApp}) =>
       _post('/threats', {'type': type, 'severity': severity, 'title': title, 'detail': detail, 'sourceApp': sourceApp});
 
+  /// GET /threats/summary: {total, open, byType, bySeverity} - the home screen's "N open" badge, no full list needed.
+  Future<Map<String, dynamic>> threatSummary() async => Map<String, dynamic>.from(await _get('/threats/summary') as Map);
+
   Future<List<dynamic>> threats({String? status}) async {
     final r = await _get('/threats${status == null ? '' : '?status=$status'}');
     return r as List<dynamic>;
@@ -254,6 +283,18 @@ class ApiClient {
         'Content-Type': 'application/json',
         if (auth && _token != null) 'Authorization': 'Bearer $_token',
       };
+
+  // ---- 19.2 guardian auto-alert ----
+  /// The protected person: a one-time code (24 h) the guardian types in. [name] = how the guardian will see you.
+  Future<Map<String, dynamic>> guardianInvite(String name) => _post('/guardians/invite', {'name': name});
+  /// The guardian: accept a code. Returns {id, name, since}.
+  Future<Map<String, dynamic>> guardianAccept(String code) => _post('/guardians/accept', {'code': code});
+  /// {myGuardians: [{id, name, since}], iProtect: [{id, name, since}]}
+  Future<Map<String, dynamic>> guardians() async => Map<String, dynamic>.from(await _get('/guardians') as Map);
+  Future<void> guardianRemove(int id) async {
+    final res = await _send(() => _http.delete(Uri.parse('$_base/guardians/$id'), headers: _headers(true)), authed: true);
+    _decode(res, authed: true);
+  }
 
   Future<dynamic> _get(String path) async {
     final res = await _send(() => _http.get(Uri.parse('$_base$path'), headers: _headers(true)), authed: true);

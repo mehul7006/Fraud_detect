@@ -23,6 +23,12 @@ class AppPrivacyServiceTest {
                 perms, perms, targetSdk, trackers, domains, null);
     }
 
+    static AppInfo withCert(AppInfo a, String cert) {
+        return new AppInfo(a.packageName(), a.label(), a.notifPerHour(), a.hasOverlayPermission(), a.hasSmsPermission(), a.hasAccessibility(),
+                a.hasNotificationListener(), a.hasFullScreenIntent(), a.isSystem(), a.selfLaunchCount(), cert, a.installer(),
+                a.requestedPermissions(), a.grantedPermissions(), a.targetSdk(), a.trackers(), a.domainsContacted(), a.appCategory());
+    }
+
     static List<String> perms(String csv) { return csv.isBlank() ? List.of() : List.of(csv.split(";")); }
 
     /** 13.3: 20 sample apps scored as expected (verdict + the main reason code). */
@@ -60,6 +66,20 @@ class AppPrivacyServiceTest {
         }
         assertEquals(Verdict.valueOf(verdict), r.verdict(), pkg + " " + r);
         if (!code.equals("-")) assertTrue(r.codes().contains(code), pkg + " " + r.codes());
+    }
+
+    /** Device finding 2026-11-28: the popup listed "Installed from outside the app store" next to the trojan sentence. */
+    @Test
+    void trojan_pattern_says_sideloaded_once_and_keeps_the_score() {
+        var r = P.score(app("com.example.wall2", "Live Wallpaper Themes", null, 34,
+                List.of("READ_SMS", "SYSTEM_ALERT_WINDOW"), null, null));
+        assertTrue(r.codes().contains("BANKING_TROJAN_PATTERN"), r.codes().toString());
+        assertFalse(r.codes().contains("SIDELOADED"), r.codes().toString());
+        assertEquals(1, r.reasons().stream().filter(s -> s.contains("outside the app store")).count(), r.reasons().toString());
+        assertEquals(Verdict.MALICIOUS, r.verdict());
+        // a plain sideload still says so
+        var plain = P.score(app("com.example.torch", "Super Torch LED", null, 34, List.of("CAMERA"), null, null));
+        assertTrue(plain.codes().contains("SIDELOADED"), plain.codes().toString());
     }
 
     @Test
@@ -125,10 +145,14 @@ class AppPrivacyServiceTest {
     /** 13.1: official / known-good apps proven genuine are never flagged, even with many permissions and trackers. */
     @Test
     void genuine_official_apps_are_never_flagged() {
-        var r = P.score(app("com.whatsapp", "WhatsApp", PLAY, 34,
-                List.of("READ_CONTACTS", "READ_SMS", "RECORD_AUDIO", "ACCESS_FINE_LOCATION", "READ_CALL_LOG"), List.of("Facebook Analytics"), null));
+        // V19 (13.13): WhatsApp's real signing certificate is on record - a genuine install sends it (AppAuditor does)
+        var genuine = app("com.whatsapp", "WhatsApp", PLAY, 34,
+                List.of("READ_CONTACTS", "READ_SMS", "RECORD_AUDIO", "ACCESS_FINE_LOCATION", "READ_CALL_LOG"), List.of("Facebook Analytics"), null);
+        var r = P.score(withCert(genuine, "fb920d381bee1b2093f27dc8f13d994da629dc91887d0529b35c9a2dc4f4a6c2"));
         assertEquals(Verdict.SAFE, r.verdict());
         assertEquals(0, r.score());
+        var wrongCert = P.score(withCert(genuine, "00".repeat(32)));
+        assertTrue(wrongCert.score() > 0, "Play-installed but signed with another key: not proven genuine, so it is scored like any app: " + wrongCert);
         var side = P.score(app("com.whatsapp", "WhatsApp", null, 34, List.of("READ_SMS", "BIND_ACCESSIBILITY_SERVICE", "SYSTEM_ALERT_WINDOW"), null, null));
         assertNotEquals(Verdict.SAFE, side.verdict(), "a side-loaded 'com.whatsapp' is not proven genuine: scored");
     }

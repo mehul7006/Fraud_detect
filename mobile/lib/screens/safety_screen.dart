@@ -6,7 +6,9 @@ import '../core/native_bridge.dart';
 import '../core/safety.dart';
 import '../l10n/l10n.dart';
 import 'drills_screen.dart';
+import 'leak_check_screen.dart';
 import 'guardian_screen.dart';
+import 'qr_scan_screen.dart';
 import 'recovery_kit_screen.dart';
 import 'scam_stop_screen.dart';
 import '../ui/components.dart';
@@ -35,6 +37,7 @@ class SafetyScreen extends StatelessWidget {
         tile(const Key('safe-recovery'), Icons.healing_rounded, Feature.account, l.safeRecoveryTitle, l.safeRecoverySub, () => const RecoveryKitScreen()),
         tile(const Key('safe-guardian'), Icons.family_restroom_rounded, Feature.message, l.safeGuardianTitle, l.safeGuardianSub, () => const GuardianScreen()),
         tile(const Key('safe-drills'), Icons.school_rounded, Feature.device, l.safeDrillsTitle, l.safeDrillsSub, () => const DrillsScreen()),
+        tile(const Key('safe-leak'), Icons.password_rounded, Feature.account, l.leakTitle, l.leakTileSub, () => const LeakCheckScreen()), // 20.6
       ]),
     );
   }
@@ -138,7 +141,10 @@ List<String> _reasons(BuildContext c, Map<String, dynamic> r) {
 class UpiCheckScreen extends StatefulWidget {
   final ApiClient? api;
   final String? initial;
-  const UpiCheckScreen({super.key, this.api, this.initial});
+  /// 20.5: opened from the QR scanner with the scanned code - check it at once
+  final bool autoCheck;
+  final QrScannerBuilder? scanner; // tests: a fake camera
+  const UpiCheckScreen({super.key, this.api, this.initial, this.autoCheck = false, this.scanner});
   @override
   State<UpiCheckScreen> createState() => _UpiCheckScreenState();
 }
@@ -148,18 +154,42 @@ class _UpiCheckScreenState extends State<UpiCheckScreen> {
   late final ApiClient _api = widget.api ?? ApiClient.instance;
   Map<String, dynamic>? _r;
   bool _busy = false, _reported = false;
+  String? _reportStatus; // community status in the report's own answer (POST /reports): UNVERIFIED / SUSPICIOUS / CONFIRMED
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.autoCheck && (widget.initial ?? '').isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  @override
   void dispose() { _in.dispose(); super.dispose(); }
+
+  /// 20.5: point the camera at the QR instead of copying its text
+  Future<void> _scan() async {
+    final code = await Navigator.push<String>(context, MaterialPageRoute(
+        builder: (_) => QrScanScreen(api: widget.api, returnCode: true, scanner: widget.scanner)));
+    if (code == null || !mounted) return;
+    _in.text = code;
+    await _check();
+  }
 
   Future<void> _check() async {
     final t = _in.text.trim();
     if (t.isEmpty) return;
     setState(() { _busy = true; _r = null; _error = null; _reported = false; });
     try {
-      final isQr = t.toLowerCase().startsWith('upi:') || t.contains('://') || t.contains('?');
-      final r = isQr ? await _api.scanUpi(qrPayload: t) : await _api.scanUpi(vpa: t);
+      final low = t.toLowerCase();
+      if (t.length > 2000) { // review 20.5: the server refuses > 2000; a "payment" code that long is not normal
+        if (mounted) setState(() { _error = context.l10n.qrTooLongBody; _busy = false; });
+        return;
+      }
+      // review 20.5: a web-link QR scanned here is a link, not a UPI payment - checked as a link
+      final isLink = low.startsWith('http://') || low.startsWith('https://') || low.startsWith('www.');
+      final isQr = low.startsWith('upi:') || t.contains('://') || t.contains('?');
+      final r = isLink ? await _api.scanUrl(low.startsWith('www.') ? 'https://$t' : t, 'qr')
+          : isQr ? await _api.scanUpi(qrPayload: t) : await _api.scanUpi(vpa: t);
       if (mounted) setState(() => _r = r);
     } catch (_) {
       if (mounted) setState(() => _error = context.l10n.safeCheckFailed);
@@ -170,8 +200,8 @@ class _UpiCheckScreenState extends State<UpiCheckScreen> {
   Future<void> _report() async {
     final vpa = (_r?['payee'] as Map?)?['vpa'] as String? ?? _in.text.trim();
     try {
-      await _api.reportItem('UPI', vpa);
-      if (mounted) setState(() => _reported = true);
+      final res = await _api.reportItem('UPI', vpa);
+      if (mounted) setState(() { _reported = true; _reportStatus = res['status'] as String?; });
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.safeReportFailed)));
     }
@@ -192,6 +222,9 @@ class _UpiCheckScreenState extends State<UpiCheckScreen> {
         Padding(padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
             child: Text(l.safeUpiQrNote, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant))),
         FilledButton.icon(key: const Key('upi-check'), onPressed: _busy ? null : _check, icon: const Icon(Icons.search_rounded), label: Text(l.safeCheck)),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(key: const Key('upi-scan'), onPressed: _busy ? null : _scan,
+            icon: const Icon(Icons.qr_code_scanner_rounded), label: Text(l.qrScanButton)),
         if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
         if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!)),
         if (r != null)
@@ -205,7 +238,13 @@ class _UpiCheckScreenState extends State<UpiCheckScreen> {
               if (v != 'SAFE' && payee != null) ...[
                 const SizedBox(height: 12),
                 _reported
-                    ? Pill(l.safeReported, key: const Key('upi-reported'), tone: Tone.safe, icon: Icons.check_rounded)
+                    ? Wrap(spacing: 8, runSpacing: 8, children: [
+                        Pill(l.safeReported, key: const Key('upi-reported'), tone: Tone.safe, icon: Icons.check_rounded),
+                        // others reported it too: the community already marks it - tell the user they were right
+                        if (_reportStatus == 'SUSPICIOUS' || _reportStatus == 'CONFIRMED')
+                          Pill(_reportStatus == 'CONFIRMED' ? l.safeCommunityConfirmed : l.safeCommunitySuspicious,
+                              key: const Key('upi-community'), tone: Tone.danger, icon: Icons.groups_rounded),
+                      ])
                     : OutlinedButton.icon(key: const Key('upi-report'), onPressed: _report, icon: const Icon(Icons.flag_outlined), label: Text(l.safeReport)),
               ],
             ],

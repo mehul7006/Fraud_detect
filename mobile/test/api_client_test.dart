@@ -31,6 +31,32 @@ void main() {
       expect(seen.first.url.toString(), 'http://test/api/v1/auth/login');
     });
 
+    test('login retries by itself when the server cannot be reached, then succeeds', () async {
+      var calls = 0;
+      final api = _client((r) async {
+        calls++;
+        if (calls < 3) throw http.ClientException('Connection refused');
+        return _json(200, {'token': 'abc.def.ghi'});
+      });
+      await api.login('a@b.com', 'password123');
+      expect(calls, 3);
+      expect(api.hasToken, true);
+    });
+
+    test('login gives up after the retries and reports the error', () async {
+      var calls = 0;
+      final api = _client((r) async { calls++; throw http.ClientException('Connection refused'); });
+      await expectLater(api.login('a@b.com', 'password123'), throwsA(isA<http.ClientException>()));
+      expect(calls, 1 + ApiClient.retryDelays.length);
+    });
+
+    test('a wrong password is not retried', () async {
+      var calls = 0;
+      final api = _client((r) async { calls++; return _json(401, {'message': 'Bad credentials'}); });
+      await expectLater(api.login('a@b.com', 'wrong'), throwsA(isA<ApiException>()));
+      expect(calls, 1);
+    });
+
     test('session survives restart: loadToken reads the stored token', () async {
       final store = MemoryTokenStore()..write('saved-token');
       final api = _client((r) async => _json(200, []), store: store);

@@ -24,13 +24,17 @@ object VpnState {
         try {
             for (n in cm.allNetworks) {
                 val caps = cm.getNetworkCapabilities(n) ?: continue
-                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) { if (!ours) otherVpn = true; continue }
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && !ours) otherVpn = true
+                // every network, the VPN one too: with our VPN up Android may report Private DNS only there
                 if (Build.VERSION.SDK_INT >= 28) {
                     val lp = cm.getLinkProperties(n)
                     if (lp != null && lp.isPrivateDnsActive && !lp.privateDnsServerName.isNullOrBlank()) privateDnsName = lp.privateDnsServerName
                 }
             }
         } catch (e: Exception) { }
+        // backup: the setting itself ("hostname" = a named provider such as dns.google). Device finding 2026-11-28
+        // (Xiaomi, Android 15): Private DNS was on and the network check above did not see it -> no warning at all.
+        if (privateDnsName == null) privateDnsName = privateDnsSetting(ctx)
         val lastStop = FraudVpnService.prefs(ctx).getString(FraudVpnService.KEY_LAST_STOP, null)
         val state = when {
             ours && privateDnsName != null -> "PRIVATE_DNS"
@@ -44,6 +48,14 @@ object VpnState {
         return mapOf("state" to state, "otherVpn" to otherVpn, "privateDns" to privateDnsName,
             "autostartMaker" to autostartMaker())
     }
+
+    /** The "Private DNS" setting when a provider name is chosen (null for Off / Automatic or when unreadable). */
+    fun privateDnsSetting(ctx: Context): String? = try {
+        val cr = ctx.contentResolver
+        if (android.provider.Settings.Global.getString(cr, "private_dns_mode") == "hostname")
+            android.provider.Settings.Global.getString(cr, "private_dns_specifier")?.takeIf { it.isNotBlank() } ?: "on"
+        else null
+    } catch (_: Exception) { null }
 
     /**
      * Phone makers whose "Autostart" switch (off by default) stops apps from starting after a reboot / update -
@@ -77,6 +89,7 @@ object VpnState {
 class VpnBootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        try { HealthWatch.schedule(ctx) } catch (e: Exception) { } // the self-check runs even when web protection is off
         if (!FraudVpnService.prefs(ctx).getBoolean(FraudVpnService.KEY_ENABLED, false)) return
         if (VpnService.prepare(ctx) != null) return // consent gone: the app will ask again
         try { FraudVpnService.start(ctx) } catch (e: Exception) { android.util.Log.w("FraudShield", "VPN restart failed: ${e.javaClass.simpleName}") }

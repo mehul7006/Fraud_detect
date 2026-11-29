@@ -206,6 +206,18 @@ abstract class AppLocalizations {
   /// **'Link and file checks are kept and retried automatically. Tap a tile to try again.'**
   String get offlineBody;
 
+  /// No description provided for @threatsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the saved list from {time}. It updates by itself when the internet is back.'**
+  String threatsSaved(String time);
+
+  /// No description provided for @offlineSavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the last results (from {time}). Call, SMS and app-access protection keep working on the phone; everything else updates by itself when the internet is back.'**
+  String offlineSavedBody(String time);
+
   /// No description provided for @couldntCheck.
   ///
   /// In en, this message translates to:
@@ -284,6 +296,66 @@ abstract class AppLocalizations {
   /// **'UNAVAILABLE - can\'t query your carrier from the app'**
   String get fwdUnavailable;
 
+  /// No description provided for @vpnBankTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank app says \"turn off VPN\"?'**
+  String get vpnBankTitle;
+
+  /// No description provided for @vpnBankBypass.
+  ///
+  /// In en, this message translates to:
+  /// **'Let bank & UPI apps skip web protection'**
+  String get vpnBankBypass;
+
+  /// No description provided for @vpnBankBypassSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Most bank apps then open normally. Calls, SMS and app checks still protect you.'**
+  String get vpnBankBypassSub;
+
+  /// No description provided for @vpnPauseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Still not opening? Pause web protection for 10 minutes - it switches back on by itself.'**
+  String get vpnPauseBody;
+
+  /// No description provided for @vpnPause10.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause 10 minutes'**
+  String get vpnPause10;
+
+  /// No description provided for @vpnPausedUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Web protection is paused. It switches back on at {time}.'**
+  String vpnPausedUntil(String time);
+
+  /// No description provided for @vpnResumeNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch back on now'**
+  String get vpnResumeNow;
+
+  /// No description provided for @vpnPauseLockdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot pause: your phone\'s \"Block connections without VPN\" setting would cut the internet.'**
+  String get vpnPauseLockdown;
+
+  /// No description provided for @fwdWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched automatically - you are alerted the moment it is switched on'**
+  String get fwdWatching;
+
+  /// No description provided for @fwdFoundOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Found on this phone: a forwarding code was dialled or the phone shows forwarding is on.'**
+  String get fwdFoundOnPhone;
+
   /// No description provided for @fwdUnknown.
   ///
   /// In en, this message translates to:
@@ -301,6 +373,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check manually'**
   String get checkManually;
+
+  /// No description provided for @fwdCheckInSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Check in phone settings'**
+  String get fwdCheckInSettings;
 
   /// No description provided for @carrierReplies.
   ///
@@ -325,6 +403,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get close;
+
+  /// No description provided for @notNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notNow;
+
+  /// No description provided for @ignoredAppsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 ignored app} other{{n} ignored apps}}'**
+  String ignoredAppsTitle(int n);
+
+  /// No description provided for @ignoredAppsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You chose not to be warned about these. Tap \"Warn me again\" if that was a mistake.'**
+  String get ignoredAppsBody;
+
+  /// No description provided for @unignore.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn me again'**
+  String get unignore;
 
   /// No description provided for @accountSecurity.
   ///
@@ -1268,6 +1370,24 @@ abstract class AppLocalizations {
   /// **'Android 14 and newer only lets alarm and calling apps fill the screen. Allow it so a critical warning (call forwarding ON, account takeover) appears even on the lock screen. Without it you still get a notification.'**
   String get permFsiBody;
 
+  /// No description provided for @blockedSiteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'FraudShield blocked a dangerous site'**
+  String get blockedSiteTitle;
+
+  /// No description provided for @blockedSiteReason.
+  ///
+  /// In en, this message translates to:
+  /// **'FraudShield stopped this site from opening. Your browser may only say \"Address not found\" - that is FraudShield\'s block, not a broken link. Do not enter any details if you see this site again.'**
+  String get blockedSiteReason;
+
+  /// No description provided for @blockedSiteFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened from: {app}'**
+  String blockedSiteFrom(String app);
+
   /// No description provided for @fakeSiteTitle.
   ///
   /// In en, this message translates to:
@@ -1358,6 +1478,12 @@ abstract class AppLocalizations {
   /// **'On - checks the sites every app opens'**
   String get vpnTileOn;
 
+  /// No description provided for @vpnTilePrivateDns.
+  ///
+  /// In en, this message translates to:
+  /// **'Not working - \"Private DNS\" is on in phone settings. Tap to fix'**
+  String get vpnTilePrivateDns;
+
   /// No description provided for @vpnTileOff.
   ///
   /// In en, this message translates to:
@@ -1430,6 +1556,12 @@ abstract class AppLocalizations {
   /// **'Turn off'**
   String get vpnTurnOff;
 
+  /// No description provided for @vpnTurnOffProtection.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off FraudShield protection'**
+  String get vpnTurnOffProtection;
+
   /// No description provided for @vpnNotNow.
   ///
   /// In en, this message translates to:
@@ -1495,6 +1627,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open VPN settings'**
   String get vpnOpenVpnSettings;
+
+  /// No description provided for @vpnAlwaysOnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Always-on VPN is switched on'**
+  String get vpnAlwaysOnTitle;
+
+  /// No description provided for @vpnAlwaysOnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone is set to keep FraudShield\'s protection on all the time, so Android starts it again straight away. That is the safest setting.\n\nTo turn it off anyway: open VPN settings, tap the gear next to FraudShield and switch off \"Always-on VPN\". Then you can turn protection off here.'**
+  String get vpnAlwaysOnBody;
+
+  /// No description provided for @vpnAlwaysOnKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it on'**
+  String get vpnAlwaysOnKeep;
 
   /// No description provided for @vpnOpenDnsSettings.
   ///
@@ -1657,6 +1807,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No data - turn on fake-website protection to see this.'**
   String get appDetailNoNetwork;
+
+  /// No description provided for @appDetailNoNetworkYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing seen in the last 7 days - this app has not connected to any site since protection was turned on.'**
+  String get appDetailNoNetworkYet;
 
   /// No description provided for @appDetailAdServers.
   ///
@@ -2225,7 +2381,7 @@ abstract class AppLocalizations {
   /// No description provided for @callTileOn.
   ///
   /// In en, this message translates to:
-  /// **'On - {blocked} calls stopped in 30 days'**
+  /// **'On - {blocked, plural, =1{1 call} other{{blocked} calls}} stopped in 30 days'**
   String callTileOn(int blocked);
 
   /// No description provided for @callTileUnsupported.
@@ -2327,7 +2483,7 @@ abstract class AppLocalizations {
   /// No description provided for @callMode4Sub.
   ///
   /// In en, this message translates to:
-  /// **'Only contacts, numbers you called and your allow list can ring'**
+  /// **'Only saved contacts and numbers you marked \"Not spam\" can ring'**
   String get callMode4Sub;
 
   /// No description provided for @callMode4WarnTitle.
@@ -2363,7 +2519,7 @@ abstract class AppLocalizations {
   /// No description provided for @callContactsBody.
   ///
   /// In en, this message translates to:
-  /// **'Let FraudShield check your contacts and the numbers you called, on this phone only. Nothing is uploaded.'**
+  /// **'Let FraudShield check callers against your saved contacts, on this phone only. Nothing is uploaded.'**
   String get callContactsBody;
 
   /// No description provided for @callContactsButton.
@@ -2855,7 +3011,7 @@ abstract class AppLocalizations {
   /// No description provided for @blockStatsDays.
   ///
   /// In en, this message translates to:
-  /// **'Last {count} days'**
+  /// **'{count, plural, =1{Last 24 hours} other{Last {count} days}}'**
   String blockStatsDays(int count);
 
   /// No description provided for @blockStatsLocal.
@@ -3065,8 +3221,50 @@ abstract class AppLocalizations {
   /// No description provided for @safeStopBody.
   ///
   /// In en, this message translates to:
-  /// **'An unknown caller, a screen-sharing app and your bank app at the same time - this is how bank scams work.'**
+  /// **'A caller, a screen-sharing app and your bank app at the same time - this is how bank scams work.'**
   String get safeStopBody;
+
+  /// No description provided for @stopMediaBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your photos, camera or files were opened while a caller was on the line. Scammers ask for photos of your Aadhaar, PAN, bank card or cheque to empty your account.'**
+  String get stopMediaBody;
+
+  /// No description provided for @stopMediaStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Never send photos of your Aadhaar, PAN, bank card or cheque to a caller'**
+  String get stopMediaStep1;
+
+  /// No description provided for @csMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery, Camera or Files opened during the call'**
+  String get csMedia;
+
+  /// No description provided for @csMediaBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your photos, camera or file manager opened while an unsaved number is on the line (phone or WhatsApp call): the call is ended - scammers ask for photos of your Aadhaar / PAN / card / cheque. Saved contacts: warning only.'**
+  String get csMediaBody;
+
+  /// No description provided for @stopArrestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone says they are police, CBI, ED or customs and is questioning you on a call or video call. Real officers never do this - it is the \"digital arrest\" scam.'**
+  String get stopArrestBody;
+
+  /// No description provided for @stopOtpBody.
+  ///
+  /// In en, this message translates to:
+  /// **'An unknown caller and a one-time code (OTP) at the same time - the caller wants your code to take your money or account.'**
+  String get stopOtpBody;
+
+  /// No description provided for @stopRemoteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'An unknown caller asked you to open a screen-sharing app - with it they can see and control your phone, including your bank app.'**
+  String get stopRemoteBody;
 
   /// No description provided for @safeStopStep1.
   ///
@@ -3386,6 +3584,24 @@ abstract class AppLocalizations {
   /// **'Report as scam'**
   String get safeReport;
 
+  /// No description provided for @threatHistoryOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Threat history - {n} open'**
+  String threatHistoryOpen(int n);
+
+  /// No description provided for @safeCommunitySuspicious.
+  ///
+  /// In en, this message translates to:
+  /// **'Others reported it too - marked suspicious'**
+  String get safeCommunitySuspicious;
+
+  /// No description provided for @safeCommunityConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed scam by FraudShield'**
+  String get safeCommunityConfirmed;
+
   /// No description provided for @safeReported.
   ///
   /// In en, this message translates to:
@@ -3500,10 +3716,16 @@ abstract class AppLocalizations {
   /// **'You\'re protected'**
   String get homeProtected;
 
+  /// No description provided for @homeRingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{on} of {total} protections on'**
+  String homeRingLabel(int on, int total);
+
   /// No description provided for @homeNeedsAttention.
   ///
   /// In en, this message translates to:
-  /// **'{n} protections need attention'**
+  /// **'{n, plural, =1{1 protection needs attention} other{{n} protections need attention}}'**
   String homeNeedsAttention(int n);
 
   /// No description provided for @homeProtectedDetail.
@@ -3674,6 +3896,24 @@ abstract class AppLocalizations {
   /// **'Open'**
   String get permOpen;
 
+  /// No description provided for @permConfirmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone keeps this setting private, so FraudShield cannot see it. Tap Open, choose \"No restrictions\" (or allow it), then tap \"I\'ve done this\".'**
+  String get permConfirmHint;
+
+  /// No description provided for @permConfirmDone.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve done this'**
+  String get permConfirmDone;
+
+  /// No description provided for @permConfirmedByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'On (you confirmed)'**
+  String get permConfirmedByYou;
+
   /// No description provided for @permOn.
   ///
   /// In en, this message translates to:
@@ -3785,7 +4025,7 @@ abstract class AppLocalizations {
   /// No description provided for @permWhyCallLog.
   ///
   /// In en, this message translates to:
-  /// **'People you called are never blocked.'**
+  /// **'Lets FraudShield see the caller\'s number so it can check it against your contacts.'**
   String get permWhyCallLog;
 
   /// No description provided for @permNameUsage.
@@ -3823,6 +4063,1248 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Lets protection start again after a restart. Android cannot show us this one - please check it.'**
   String get permWhyAutostart;
+
+  /// No description provided for @qrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a QR before you pay'**
+  String get qrTitle;
+
+  /// No description provided for @qrIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the QR code. FraudShield checks it first - nothing is paid or opened from here.'**
+  String get qrIntro;
+
+  /// No description provided for @qrScanButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR with camera'**
+  String get qrScanButton;
+
+  /// No description provided for @qrCameraLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera view for scanning a QR code'**
+  String get qrCameraLabel;
+
+  /// No description provided for @qrNoCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'FraudShield needs the camera only to read the QR code. Allow Camera in settings, then try again.'**
+  String get qrNoCamera;
+
+  /// No description provided for @qrCameraError.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera could not start. Close other camera apps and try again.'**
+  String get qrCameraError;
+
+  /// No description provided for @qrOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get qrOpenSettings;
+
+  /// No description provided for @qrFound.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code read'**
+  String get qrFound;
+
+  /// No description provided for @qrPlainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No payment or website in this QR'**
+  String get qrPlainTitle;
+
+  /// No description provided for @qrPlainBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This QR holds only text, so there is nothing to pay or open. Never pay from a QR someone sends to give you money.'**
+  String get qrPlainBody;
+
+  /// No description provided for @qrLinkBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Dangerous website - do not open it'**
+  String get qrLinkBad;
+
+  /// No description provided for @qrLinkSusp.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspicious website - be careful'**
+  String get qrLinkSusp;
+
+  /// No description provided for @qrLinkSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'No warning signs found for this website'**
+  String get qrLinkSafe;
+
+  /// No description provided for @qrLinkFakeBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like {brand} but is not. Real site: {url}'**
+  String qrLinkFakeBrand(String brand, String url);
+
+  /// No description provided for @qrAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan another QR'**
+  String get qrAgain;
+
+  /// No description provided for @weekTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your week with FraudShield'**
+  String get weekTitle;
+
+  /// No description provided for @weekTileSub.
+  ///
+  /// In en, this message translates to:
+  /// **'What was stopped in the last 7 days'**
+  String get weekTileSub;
+
+  /// No description provided for @weekIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'The last 7 days on this phone: what FraudShield stopped and what still needs you.'**
+  String get weekIntro;
+
+  /// No description provided for @weekQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'A quiet week - nothing dangerous reached you.'**
+  String get weekQuiet;
+
+  /// No description provided for @weekStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} dangerous sites and calls stopped this week'**
+  String weekStopped(int n);
+
+  /// No description provided for @weekSites.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} fake or scam websites blocked'**
+  String weekSites(int n);
+
+  /// No description provided for @weekCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} scam or spam calls blocked or silenced'**
+  String weekCalls(int n);
+
+  /// No description provided for @weekTrackers.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} tracker and ad requests blocked'**
+  String weekTrackers(int n);
+
+  /// No description provided for @weekThreats.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} new threats this week · {open} still open'**
+  String weekThreats(int n, int open);
+
+  /// No description provided for @weekThreatsOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Threat history could not be loaded (no internet)'**
+  String get weekThreatsOffline;
+
+  /// No description provided for @weekPermsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} protections are switched off'**
+  String weekPermsTitle(int n);
+
+  /// No description provided for @weekPermsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Some protection cannot work until you allow it. It takes a minute.'**
+  String get weekPermsBody;
+
+  /// No description provided for @weekPermsFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix now'**
+  String get weekPermsFix;
+
+  /// No description provided for @weekAllOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Every protection is on.'**
+  String get weekAllOn;
+
+  /// No description provided for @accTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can access my phone'**
+  String get accTitle;
+
+  /// No description provided for @accTileSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps that read SMS / OTPs or control your screen - stop them'**
+  String get accTileSub;
+
+  /// No description provided for @accIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps that can read your SMS and OTPs, see or control your screen, or let someone else in. Stop anything you did not allow.'**
+  String get accIntro;
+
+  /// No description provided for @accSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{high} need attention · {total, plural, =1{1 app} other{{total} apps}} listed'**
+  String accSummary(int high, int total);
+
+  /// No description provided for @accHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Can steal OTPs or control your phone'**
+  String get accHigh;
+
+  /// No description provided for @accMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Worth checking'**
+  String get accMedium;
+
+  /// No description provided for @accNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No app can read your SMS, control your screen or remote-control your phone.'**
+  String get accNone;
+
+  /// No description provided for @accFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The list of apps could not be read. Pull down to try again.'**
+  String get accFailed;
+
+  /// No description provided for @accKindScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Sees & controls screen'**
+  String get accKindScreen;
+
+  /// No description provided for @accKindRemote.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote control app'**
+  String get accKindRemote;
+
+  /// No description provided for @accKindSms.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads SMS & OTPs'**
+  String get accKindSms;
+
+  /// No description provided for @accKindNotif.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads notifications'**
+  String get accKindNotif;
+
+  /// No description provided for @accKindOverlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Draws over apps'**
+  String get accKindOverlay;
+
+  /// No description provided for @accKindAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Device admin'**
+  String get accKindAdmin;
+
+  /// No description provided for @accKindAds.
+  ///
+  /// In en, this message translates to:
+  /// **'Floods ads'**
+  String get accKindAds;
+
+  /// No description provided for @accBlockInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Block its internet now'**
+  String get accBlockInternet;
+
+  /// No description provided for @accAllowInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow internet again'**
+  String get accAllowInternet;
+
+  /// No description provided for @accNetBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet blocked'**
+  String get accNetBlocked;
+
+  /// No description provided for @accAutoBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked by FraudShield'**
+  String get accAutoBlocked;
+
+  /// No description provided for @accNotFromPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed from Google Play'**
+  String get accNotFromPlay;
+
+  /// No description provided for @accRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove: {what}'**
+  String accRemove(String what);
+
+  /// No description provided for @accLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking its internet stops an app sending your OTPs or screen anywhere. Android does not let any app switch another app off - to remove its access for good, use Remove or Uninstall.'**
+  String get accLimit;
+
+  /// No description provided for @permNameOverlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Show warnings over other apps'**
+  String get permNameOverlay;
+
+  /// No description provided for @permWhyOverlay.
+  ///
+  /// In en, this message translates to:
+  /// **'When you tap a fake or scam link, FraudShield blocks it and shows its red warning page right on top of the browser - instead of only a notification.'**
+  String get permWhyOverlay;
+
+  /// No description provided for @permNameBgPopup.
+  ///
+  /// In en, this message translates to:
+  /// **'Pop-up windows in background (Xiaomi)'**
+  String get permNameBgPopup;
+
+  /// No description provided for @permWhyBgPopup.
+  ///
+  /// In en, this message translates to:
+  /// **'Xiaomi also needs \"Display pop-up windows while running in the background\" for the warning page to appear over the browser.'**
+  String get permWhyBgPopup;
+
+  /// No description provided for @secWaAlertTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone may be trying to get into your WhatsApp'**
+  String get secWaAlertTitle;
+
+  /// No description provided for @secWaAlertBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} at {time}. Do the two highlighted steps now.'**
+  String secWaAlertBody(String what, String time);
+
+  /// No description provided for @secWaWhatCode.
+  ///
+  /// In en, this message translates to:
+  /// **'A WhatsApp login code you did not ask for'**
+  String get secWaWhatCode;
+
+  /// No description provided for @secWaWhatDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'A new device or session on your WhatsApp'**
+  String get secWaWhatDevice;
+
+  /// No description provided for @secWaClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No suspicious WhatsApp activity found'**
+  String get secWaClearTitle;
+
+  /// No description provided for @secWaClearBody.
+  ///
+  /// In en, this message translates to:
+  /// **'FraudShield watches for new linked devices and login codes. Finish the checklist so nobody can take over.'**
+  String get secWaClearBody;
+
+  /// No description provided for @secWaUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check right now - the checklist below still works.'**
+  String get secWaUnknown;
+
+  /// No description provided for @secChecklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Your safety checklist'**
+  String get secChecklist;
+
+  /// No description provided for @secProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done'**
+  String secProgress(int done, int total);
+
+  /// No description provided for @secOpenWa.
+  ///
+  /// In en, this message translates to:
+  /// **'Open WhatsApp'**
+  String get secOpenWa;
+
+  /// No description provided for @secDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get secDone;
+
+  /// No description provided for @secOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get secOptional;
+
+  /// No description provided for @secDoNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Do this now'**
+  String get secDoNow;
+
+  /// No description provided for @secWaLinkedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out devices you don\'t know'**
+  String get secWaLinkedTitle;
+
+  /// No description provided for @secWaLinkedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp > tap ⋮ (3 dots) > Linked devices > tap any device you don\'t recognise > Log out.'**
+  String get secWaLinkedBody;
+
+  /// No description provided for @secWaPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on two-step verification'**
+  String get secWaPinTitle;
+
+  /// No description provided for @secWaPinBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings > Account > Two-step verification > Turn on > choose a 6-digit PIN only you know.'**
+  String get secWaPinBody;
+
+  /// No description provided for @secWaEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a recovery email'**
+  String get secWaEmailTitle;
+
+  /// No description provided for @secWaEmailBody.
+  ///
+  /// In en, this message translates to:
+  /// **'In two-step verification, add your email address - then only you can reset the PIN.'**
+  String get secWaEmailBody;
+
+  /// No description provided for @secWaNotifTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on security notifications'**
+  String get secWaNotifTitle;
+
+  /// No description provided for @secWaNotifBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings > Account > Security notifications > On. WhatsApp then tells you when something changes.'**
+  String get secWaNotifBody;
+
+  /// No description provided for @secWaPasskeyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a passkey'**
+  String get secWaPasskeyTitle;
+
+  /// No description provided for @secWaPasskeyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings > Account > Passkeys > Create passkey. Your screen lock then protects every login.'**
+  String get secWaPasskeyBody;
+
+  /// No description provided for @secWaReregTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'If someone took your account'**
+  String get secWaReregTitle;
+
+  /// No description provided for @secWaReregBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open WhatsApp and register your number again with the SMS code. The other person is logged out at once. Never share that code with anyone.'**
+  String get secWaReregBody;
+
+  /// No description provided for @secNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp is not installed on this phone'**
+  String get secNotInstalled;
+
+  /// No description provided for @secReviewPerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Review permissions'**
+  String get secReviewPerms;
+
+  /// No description provided for @secSmsAppsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps that can read or send your SMS'**
+  String get secSmsAppsTitle;
+
+  /// No description provided for @secSmsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No app can read your SMS except the system'**
+  String get secSmsNone;
+
+  /// No description provided for @secSmsCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not list the apps right now.'**
+  String get secSmsCheckFailed;
+
+  /// No description provided for @secFwdOperatorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forwarding at your mobile operator'**
+  String get secFwdOperatorTitle;
+
+  /// No description provided for @secFwdOperatorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Call forwarding can be checked and switched off with standard codes - FraudShield opens your dialer, you press call. SMS forwarding services differ by operator: ask customer care (below).'**
+  String get secFwdOperatorBody;
+
+  /// No description provided for @secFwdCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check call forwarding (*#21#)'**
+  String get secFwdCheck;
+
+  /// No description provided for @secFwdCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch off all forwarding (##002#)'**
+  String get secFwdCancel;
+
+  /// No description provided for @authForgot.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get authForgot;
+
+  /// No description provided for @authNotSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-up with email is not switched on yet on our side. Please try again later.'**
+  String get authNotSetUp;
+
+  /// No description provided for @authConfirmPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get authConfirmPassword;
+
+  /// No description provided for @leakPwFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This password appeared in data leaks {n} times - choose another one'**
+  String leakPwFound(int n);
+
+  /// No description provided for @leakTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Has my password leaked?'**
+  String get leakTitle;
+
+  /// No description provided for @leakTileSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Check a password against known data leaks'**
+  String get leakTileSub;
+
+  /// No description provided for @leakIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Criminals try leaked passwords on bank, email and UPI apps. Check yours - the password never leaves your phone.'**
+  String get leakIntro;
+
+  /// No description provided for @leakPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password to check'**
+  String get leakPasswordLabel;
+
+  /// No description provided for @leakCheckButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get leakCheckButton;
+
+  /// No description provided for @leakFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaked {n} times - change it now'**
+  String leakFoundTitle(int n);
+
+  /// No description provided for @leakFoundBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Change this password everywhere you use it, starting with email, bank and UPI apps. Never reuse it.'**
+  String get leakFoundBody;
+
+  /// No description provided for @leakCleanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found in known leaks'**
+  String get leakCleanTitle;
+
+  /// No description provided for @leakCleanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Good. Still use a different password for every important account.'**
+  String get leakCleanBody;
+
+  /// No description provided for @leakUnknownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check right now'**
+  String get leakUnknownTitle;
+
+  /// No description provided for @leakUnknownBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your internet and try again.'**
+  String get leakUnknownBody;
+
+  /// No description provided for @leakPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'How it works: the password is scrambled on your phone and only the first 5 characters of that code are sent to Have I Been Pwned - never the password itself.'**
+  String get leakPrivacy;
+
+  /// No description provided for @authPwMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords match'**
+  String get authPwMatch;
+
+  /// No description provided for @authPwMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match - type the same password twice'**
+  String get authPwMismatch;
+
+  /// No description provided for @authShowPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get authShowPassword;
+
+  /// No description provided for @authHidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get authHidePassword;
+
+  /// No description provided for @authResetSent.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a password reset link to {email}.'**
+  String authResetSent(String email);
+
+  /// No description provided for @authEnterEmailFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email address first'**
+  String get authEnterEmailFirst;
+
+  /// No description provided for @authGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get authGoogle;
+
+  /// No description provided for @authOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get authOr;
+
+  /// No description provided for @authGoogleNotSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in is not available yet. Please use email and password.'**
+  String get authGoogleNotSetUp;
+
+  /// No description provided for @authVerifyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email'**
+  String get authVerifyTitle;
+
+  /// No description provided for @authVerifyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a link to {email}. Open it, then come back and tap \"I\'ve verified\".'**
+  String authVerifyBody(String email);
+
+  /// No description provided for @authCheckSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t find it? Look in Spam or Promotions.'**
+  String get authCheckSpam;
+
+  /// No description provided for @authResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the email again'**
+  String get authResend;
+
+  /// No description provided for @authResent.
+  ///
+  /// In en, this message translates to:
+  /// **'Email sent again.'**
+  String get authResent;
+
+  /// No description provided for @authVerifiedBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve verified'**
+  String get authVerifiedBtn;
+
+  /// No description provided for @authNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not verified yet - open the link in the email first.'**
+  String get authNotYet;
+
+  /// No description provided for @authOtherAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different account'**
+  String get authOtherAccount;
+
+  /// No description provided for @authEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address, like name@example.com'**
+  String get authEmailInvalid;
+
+  /// No description provided for @authPw8.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 8 characters'**
+  String get authPw8;
+
+  /// No description provided for @authPwMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most 72 characters'**
+  String get authPwMax;
+
+  /// No description provided for @authPwMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Use letters and numbers together'**
+  String get authPwMix;
+
+  /// No description provided for @authPwCommon.
+  ///
+  /// In en, this message translates to:
+  /// **'This password is too common - choose another'**
+  String get authPwCommon;
+
+  /// No description provided for @authPwName.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not use your email name in the password'**
+  String get authPwName;
+
+  /// No description provided for @authStrength.
+  ///
+  /// In en, this message translates to:
+  /// **'Password strength: {level}'**
+  String authStrength(String level);
+
+  /// No description provided for @authWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'weak'**
+  String get authWeak;
+
+  /// No description provided for @authFair.
+  ///
+  /// In en, this message translates to:
+  /// **'fair'**
+  String get authFair;
+
+  /// No description provided for @authGood.
+  ///
+  /// In en, this message translates to:
+  /// **'good'**
+  String get authGood;
+
+  /// No description provided for @authStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'strong'**
+  String get authStrong;
+
+  /// No description provided for @authTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please wait a few minutes and try again.'**
+  String get authTooMany;
+
+  /// No description provided for @authFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in did not work. Please try again.'**
+  String get authFailed;
+
+  /// No description provided for @secFwdChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking your network...'**
+  String get secFwdChecking;
+
+  /// No description provided for @secFwdOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Forwarding is ON - calls or SMS go to another number'**
+  String get secFwdOn;
+
+  /// No description provided for @secFwdAllOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Your network says nothing is forwarded'**
+  String get secFwdAllOff;
+
+  /// No description provided for @secFwdUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your network\'s answer could not be read - use the buttons below'**
+  String get secFwdUnreadable;
+
+  /// No description provided for @secFwdRefusedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your network refused the request'**
+  String get secFwdRefusedTitle;
+
+  /// No description provided for @secFwdRefusedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Some networks (often Vi and Jio on 4G) answer \"Unexpected response from network\". Try this:\n1. Turn mobile data ON and try again.\n2. Settings > SIM > Preferred network type: choose one with 2G, then try again.\n3. Still not working? Call your operator (Vi 199, Jio 198, Airtel 121) and say: \"Please turn off all call and SMS forwarding on my number.\"'**
+  String get secFwdRefusedBody;
+
+  /// No description provided for @secFwdForwarded.
+  ///
+  /// In en, this message translates to:
+  /// **'forwarded'**
+  String get secFwdForwarded;
+
+  /// No description provided for @secFwdNotForwarded.
+  ///
+  /// In en, this message translates to:
+  /// **'not forwarded'**
+  String get secFwdNotForwarded;
+
+  /// No description provided for @secFwdRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get secFwdRecheck;
+
+  /// No description provided for @secFwdTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off all forwarding'**
+  String get secFwdTurnOff;
+
+  /// No description provided for @secFwdOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off all forwarding?'**
+  String get secFwdOffTitle;
+
+  /// No description provided for @secFwdOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'FraudShield asks your network to stop ALL call and SMS forwarding. This also removes forwarding to voicemail if you use it - you can set that up again later.'**
+  String get secFwdOffBody;
+
+  /// No description provided for @secFwdOffConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get secFwdOffConfirm;
+
+  /// No description provided for @gaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic alerts for family'**
+  String get gaTitle;
+
+  /// No description provided for @gaIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'When FraudShield stops a scam, your family can get an alert by themselves - only who and when, never the message, link or number.'**
+  String get gaIntro;
+
+  /// No description provided for @gaGetMyAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Let a family member get my alerts'**
+  String get gaGetMyAlerts;
+
+  /// No description provided for @gaGetMyAlertsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a code and give it to them (up to 3 people). They type it into their FraudShield.'**
+  String get gaGetMyAlertsBody;
+
+  /// No description provided for @gaMyName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name, as they will see it'**
+  String get gaMyName;
+
+  /// No description provided for @gaMyNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Papa, Maa, Asha'**
+  String get gaMyNameHint;
+
+  /// No description provided for @gaMakeCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a code'**
+  String get gaMakeCode;
+
+  /// No description provided for @gaCodeIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Code for your family member:'**
+  String get gaCodeIs;
+
+  /// No description provided for @gaCodeValid.
+  ///
+  /// In en, this message translates to:
+  /// **'Works once, for 24 hours'**
+  String get gaCodeValid;
+
+  /// No description provided for @gaShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the code'**
+  String get gaShare;
+
+  /// No description provided for @gaShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Please protect me in FraudShield: open FraudShield > Scam help > Family guardian > Protect a family member, and enter this code: {code}'**
+  String gaShareText(String code);
+
+  /// No description provided for @gaProtectSomeone.
+  ///
+  /// In en, this message translates to:
+  /// **'Protect a family member'**
+  String get gaProtectSomeone;
+
+  /// No description provided for @gaProtectSomeoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code they made. You will get an alert whenever FraudShield stops a scam on their phone.'**
+  String get gaProtectSomeoneBody;
+
+  /// No description provided for @gaEnterCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Their 8-letter code'**
+  String get gaEnterCode;
+
+  /// No description provided for @gaAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Start protecting'**
+  String get gaAccept;
+
+  /// No description provided for @gaYouProtect.
+  ///
+  /// In en, this message translates to:
+  /// **'You protect {name}'**
+  String gaYouProtect(String name);
+
+  /// No description provided for @gaRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this link'**
+  String get gaRemove;
+
+  /// No description provided for @gaCodeNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This code is wrong or has expired - ask them to make a new one.'**
+  String get gaCodeNotFound;
+
+  /// No description provided for @gaLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Already 3 guardians (or already linked)'**
+  String get gaLimit;
+
+  /// No description provided for @gaBadInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check the name or code (you cannot use your own code).'**
+  String get gaBadInput;
+
+  /// No description provided for @permNameCallCut.
+  ///
+  /// In en, this message translates to:
+  /// **'End scam calls automatically'**
+  String get permNameCallCut;
+
+  /// No description provided for @permWhyCallCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets FraudShield hang up a call from an unsaved number when a scam sign appears (an OTP arrives, a screen-sharing app opens). Saved contacts are never cut.'**
+  String get permWhyCallCut;
+
+  /// No description provided for @csTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Call Shield - end scam calls'**
+  String get csTitle;
+
+  /// No description provided for @csIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'FraudShield hangs up for you when a call from an unsaved number turns into a scam. Saved contacts are never cut.'**
+  String get csIntro;
+
+  /// No description provided for @csOtp.
+  ///
+  /// In en, this message translates to:
+  /// **'OTP arrives during the call'**
+  String get csOtp;
+
+  /// No description provided for @csOtpBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A code from your bank arrives while an unsaved number is on the line: the call is ended at once.'**
+  String get csOtpBody;
+
+  /// No description provided for @csRemote.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen-sharing app opened during the call'**
+  String get csRemote;
+
+  /// No description provided for @csRemoteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'AnyDesk, TeamViewer and similar apps opened while an unsaved number is on the line: the call is ended.'**
+  String get csRemoteBody;
+
+  /// No description provided for @csVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline unknown video calls'**
+  String get csVideo;
+
+  /// No description provided for @csVideoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp, Telegram, Signal, Skype, IMO, Botim video calls from unsaved numbers are declined - \"police\" video calls are a scam.'**
+  String get csVideoBody;
+
+  /// No description provided for @csAllVoip.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline ALL unknown internet calls'**
+  String get csAllVoip;
+
+  /// No description provided for @csAllVoipBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every WhatsApp / Telegram / Signal call (voice and video) from an unsaved number is declined. Saved contacts are never declined. Switch off if you expect calls from new numbers (delivery, new contacts).'**
+  String get csAllVoipBody;
+
+  /// No description provided for @csSettingsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut scam calls · warning screen · read aloud'**
+  String get csSettingsSub;
+
+  /// No description provided for @csLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings could not be loaded - tap to try again'**
+  String get csLoadFailed;
+
+  /// No description provided for @csShowWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Show a warning after a scam call is cut'**
+  String get csShowWarning;
+
+  /// No description provided for @csShowWarningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the red STOP screen with what to do next. Off: the call is still cut and saved in Threat history, only a short notification remains.'**
+  String get csShowWarningBody;
+
+  /// No description provided for @csSpeakWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the warning aloud'**
+  String get csSpeakWarning;
+
+  /// No description provided for @csSpeakWarningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone speaks the STOP warning. Off by default - the warning appears silently.'**
+  String get csSpeakWarningBody;
+
+  /// No description provided for @csBankWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Banking app opened during an unknown call: you get a warning, the call is not ended.'**
+  String get csBankWarn;
+
+  /// No description provided for @csBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank or UPI app opened during the call'**
+  String get csBank;
+
+  /// No description provided for @csBankBody.
+  ///
+  /// In en, this message translates to:
+  /// **'PhonePe, Google Pay, Paytm, your bank app ... opened while an unsaved number is on the line (phone or WhatsApp call): the call is ended. Switch off to get only a warning.'**
+  String get csBankBody;
+
+  /// No description provided for @csNeedEndCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow \"End scam calls automatically\" on the Permissions page'**
+  String get csNeedEndCalls;
+
+  /// No description provided for @csNeedContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Contacts and Call log, so saved contacts are recognised (until then no normal call is ended)'**
+  String get csNeedContacts;
+
+  /// No description provided for @csNeedNotif.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notification access (OTPs and chat-app calls)'**
+  String get csNeedNotif;
+
+  /// No description provided for @csNeedUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow usage access (to see a screen-sharing app open)'**
+  String get csNeedUsage;
+
+  /// No description provided for @csHonest.
+  ///
+  /// In en, this message translates to:
+  /// **'FraudShield never listens to calls - no app on Android can. It acts on what the phone can see: codes arriving, apps opening, who is calling.'**
+  String get csHonest;
+
+  /// No description provided for @csEndedHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'FraudShield ended the call to protect you'**
+  String get csEndedHeadline;
+
+  /// No description provided for @csArrestHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Police never arrest anyone on a video call'**
+  String get csArrestHeadline;
+
+  /// No description provided for @csArrestStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Police, CBI, ED or customs never question or arrest anyone on a video call - this is a scam'**
+  String get csArrestStep1;
+
+  /// No description provided for @csArrestStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not pay any fine, deposit or \"verification\" money'**
+  String get csArrestStep2;
+
+  /// No description provided for @csArrestStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not stay on the call or keep the camera on'**
+  String get csArrestStep3;
+
+  /// No description provided for @csOtpStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Never share an OTP - not with your bank, police, or anyone on a call'**
+  String get csOtpStep1;
+
+  /// No description provided for @csRemoteStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the screen-sharing app (AnyDesk, TeamViewer...) and uninstall it'**
+  String get csRemoteStep1;
+
+  /// No description provided for @qrOtherAppTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This QR opens another app or a setting - do not open it'**
+  String get qrOtherAppTitle;
+
+  /// No description provided for @qrOtherAppBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not a payment and not a web page. Codes like this can install apps, call or message numbers, or change Wi-Fi. Do not open it unless you know who made it.'**
+  String get qrOtherAppBody;
+
+  /// No description provided for @qrTooLongTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Too long for a payment - suspicious'**
+  String get qrTooLongTitle;
+
+  /// No description provided for @qrTooLongBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This code is far longer than any real payment QR. Do not pay with it.'**
+  String get qrTooLongBody;
+
+  /// No description provided for @weekSitesAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'At least {n} fake sites blocked (the phone keeps the last 50)'**
+  String weekSitesAtLeast(int n);
+
+  /// No description provided for @weekMalware.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} connections to malware sites blocked'**
+  String weekMalware(int n);
 }
 
 class _AppLocalizationsDelegate

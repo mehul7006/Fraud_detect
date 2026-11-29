@@ -28,7 +28,7 @@ class Phase5IT {
 
     private String token() throws Exception {
         String b = mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
-            .content("{\"email\":\"" + UUID.randomUUID() + "@t.com\",\"password\":\"password123\"}")).andReturn().getResponse().getContentAsString();
+            .content("{\"email\":\"" + UUID.randomUUID() + "@t.com\",\"password\":\"Fraud-Shield-9\"}")).andReturn().getResponse().getContentAsString();
         return "Bearer " + b.replaceAll(".*\"token\":\"([^\"]+)\".*", "$1");
     }
 

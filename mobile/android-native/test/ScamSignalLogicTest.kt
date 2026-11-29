@@ -109,4 +109,27 @@ class ScamSignalLogicTest {
         listOf("Your order 4029-118 has shipped", "OTP verification pending", "Call 18001234 for help",
             "Meeting at 1530 in room 4").forEach { assertFalse(it, ScamSignalLogic.isOtpText(it)) }
     }
+
+    // owner rule 2026-11-26: the WORD is enough for Call Shield - any format, with or without a code
+    @Test fun any_mention_of_otp_counts_for_call_shield() {
+        listOf("He his please share OTP 776678 kms n", "please share otp", "OTP bata do jaldi", "send the O.T.P now",
+            "ओटीपी भेजो", "आपके फोन पर ओ टी पी आया होगा", "tell me the one time password", "what is the verification code",
+            "OTPs aaye kya?").forEach { assertTrue(it, ScamSignalLogic.mentionsOtp(it)) }
+        listOf("Hello, are you coming?", "Hotplate order shipped", "spotpay offer", "photo please")
+            .forEach { assertFalse(it, ScamSignalLogic.mentionsOtp(it)) }
+    }
+
+    @Test fun only_real_login_codes_mean_takeover() {
+        val sms = "com.google.android.apps.messaging"
+        // real codes
+        assertEquals("whatsapp", ScamSignalLogic.loginCodeApp(sms, "VM-WHATSP", "Your WhatsApp code: 482-913. Don't share this code with others", true))
+        assertEquals("telegram", ScamSignalLogic.loginCodeApp(sms, "Telegram", "Telegram code 48291", true))
+        assertEquals("telegram", ScamSignalLogic.loginCodeApp("org.telegram.messenger", "Telegram", "Login code: 48291. Do not give this code to anyone", false))
+        // device finding 2026-11-26: a WhatsApp CHAT asking for an OTP is not a WhatsApp login code
+        assertNull(ScamSignalLogic.loginCodeApp("com.whatsapp", "Rahul", "please share OTP 776678", false))
+        assertNull(ScamSignalLogic.loginCodeApp("com.whatsapp", "Rahul", "send me the code 482913", false))
+        assertNull(ScamSignalLogic.loginCodeApp("org.telegram.messenger", "Friend", "Login code: 48291", false))
+        assertNull(ScamSignalLogic.loginCodeApp(sms, "VM-SBIINB", "Your OTP is 482913", true))          // a bank OTP, not WhatsApp
+        assertNull(ScamSignalLogic.loginCodeApp(sms, "Rahul", "did you get the whatsapp code?", true))   // no code digits
+    }
 }

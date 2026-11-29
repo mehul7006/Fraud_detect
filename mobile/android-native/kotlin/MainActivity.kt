@@ -33,6 +33,8 @@ class MainActivity : FlutterActivity() {
     // 4.8: a link shared from the browser (Share -> FraudShield) arrives as ACTION_SEND text/plain
     private fun captureShare(i: Intent?) {
         LeftoverBridge.captureIntent(i) // 17.2: "X left N files" notification tapped
+        BlockedSite.captureIntent(i) // fake site blocked by the VPN -> full warning page
+        AccessGuard.captureIntent(i) // "X can read your SMS" alert tapped -> who-can-access screen
         CallGuardBridge.captureIntent(i) // 16.9: call notification tapped -> blocked-calls log
         if (i?.action == Intent.ACTION_SEND && i.type == "text/plain") {
             sharedText = i.getStringExtra(Intent.EXTRA_TEXT)
@@ -42,10 +44,40 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         captureShare(intent)
+        try { HealthWatch.schedule(this) } catch (e: Exception) { } // protection checks itself every 15 min from now on
+        try { WeeklyReport.schedule(this) } catch (e: Exception) { } // 20.7 weekly safety report notification
     }
 
     // 7.11: while FraudShield is on screen the Flutter side handles links (in-app alert); otherwise the listener does
-    override fun onResume() { super.onResume(); BackgroundSession.appInForeground = true }
+    override fun onResume() {
+        super.onResume(); BackgroundSession.appInForeground = true
+        FraudVpnService.restartIfWanted(this) // after an update (Xiaomi blocks the automatic restart)
+        // Xiaomi / Redmi / POCO (MIUI, HyperOS): their own "Get installed apps" permission - without it the background
+        // access watch sees no apps (device finding 2026-11-28). Asked once per app version; ignored on other phones.
+        try {
+            val p = getSharedPreferences("fraudshield_access", MODE_PRIVATE)
+            if (Build.MANUFACTURER.equals("Xiaomi", true) && p.getLong("miui_apps_asked_ver", -1) != BuildConfig.VERSION_CODE.toLong() &&
+                checkSelfPermission("com.android.permission.GET_INSTALLED_APPS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                p.edit().putLong("miui_apps_asked_ver", BuildConfig.VERSION_CODE.toLong()).apply()
+                requestPermissions(arrayOf("com.android.permission.GET_INSTALLED_APPS"), 4720)
+            }
+        } catch (_: Exception) { }
+        // call-forwarding watch: PROCESS_OUTGOING_CALLS is in the call-log group, so once the call log is allowed Android
+        // grants it at once without a dialog (older installs got only READ_CALL_LOG). Asked once per app version.
+        try {
+            val p = getSharedPreferences("fraudshield_forwarding", MODE_PRIVATE)
+            if (checkSelfPermission(android.Manifest.permission.READ_CALL_LOG) == android.content.pm.PackageManager.PERMISSION_GRANTED &&
+                checkSelfPermission(android.Manifest.permission.PROCESS_OUTGOING_CALLS) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
+                p.getLong("outgoing_asked_ver", -1) != BuildConfig.VERSION_CODE.toLong()) {
+                p.edit().putLong("outgoing_asked_ver", BuildConfig.VERSION_CODE.toLong()).apply()
+                requestPermissions(arrayOf(android.Manifest.permission.PROCESS_OUTGOING_CALLS), 4719)
+            }
+        } catch (_: Exception) { }
+        try { ForwardingWatch.register(this) } catch (_: Exception) { }
+        // opening FraudShield checks access at once (an app given SMS access a moment ago is found now, not in 15 min)
+        val app = applicationContext
+        Thread({ try { AccessGuard.watch(app) } catch (_: Exception) { } }, "fs-access-open").start()
+    }
     override fun onPause() { BackgroundSession.appInForeground = false; super.onPause() }
 
     override fun onNewIntent(intent: Intent) {
@@ -66,6 +98,12 @@ class MainActivity : FlutterActivity() {
                         else { vpnConsent = result; @Suppress("DEPRECATION") startActivityForResult(consent, VPN_CONSENT) }
                     }
                     "vpnStop" -> { FraudVpnService.stop(this); result.success(true) }
+                    "vpnPause" -> { FraudVpnService.pause(this, call.argument<Int>("minutes") ?: 10); result.success(true) }
+                    "vpnResume" -> { FraudVpnService.resume(this); result.success(true) }
+                    "vpnSetBankBypass" -> { // takes effect at the next VPN start / resume
+                        FraudVpnService.prefs(this).edit().putBoolean(FraudVpnService.KEY_BANK_BYPASS, call.argument<Boolean>("on") ?: true).apply()
+                        result.success(true)
+                    }
                     // ---- Phase 14 message check (on the phone)
                     "classifyMessage" -> Thread {
                         val r = try { MessageClassifier.get(this).classify(call.argument<String>("text") ?: "") } catch (ex: Throwable) { null } // never crash the app (and its VPN)
@@ -84,10 +122,21 @@ class MainActivity : FlutterActivity() {
                     "appFirewallSet" -> { AppFirewall.setBlocked(this, call.argument<String>("package") ?: "", call.argument<Boolean>("block") == true); result.success(true) }
                     "appFirewallList" -> result.success(AppFirewall.blocked(this).toList())
                     "appNetwork" -> Thread {
-                        val n = try { AppNetworkAnalyzer.forApp(this, call.argument<String>("package") ?: "") } catch (ex: Exception) { emptyMap<String, Any?>() }
+                        val n = (try { AppNetworkAnalyzer.forApp(this, call.argument<String>("package") ?: "") } catch (ex: Exception) { emptyMap<String, Any?>() }) +
+                            mapOf("vpnOn" to (FraudVpnService.isRunning() || FraudVpnService.isPaused(this))) // "no data" vs "nothing seen yet"
                         runOnUiThread { result.success(n) }
                     }.start()
                     "appIgnore" -> { WarnScheduler.stop(this, call.argument<String>("package") ?: "", ignore = call.argument<Boolean>("ignore") != false); result.success(true) }
+                    "appWarn" -> { // 13.10: a risky app found by the full check (not only at install) is reminded about too
+                        WarnScheduler.add(this, call.argument<String>("package") ?: "", call.argument<String>("title") ?: "",
+                            call.argument<String>("body") ?: "", fromApp = true); result.success(true)
+                    }
+                    "openCallSettings" -> { // forwarding check without any code: the phone's own call settings
+                        val tries = listOf(android.content.Intent(android.telecom.TelecomManager.ACTION_SHOW_CALL_SETTINGS),
+                            android.content.Intent("android.settings.CALL_SETTINGS"), android.content.Intent(android.provider.Settings.ACTION_SETTINGS))
+                        result.success(tries.any { i -> try { startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (_: Exception) { false } })
+                    }
+                    "netBackAt" -> result.success(NetSync.prefs(this).getLong(NetSync.KEY_BACK_AT, 0L)) // offline-first
                     "appIgnored" -> result.success(WarnScheduler.isIgnored(this, call.argument<String>("package") ?: ""))
                     "appDomains" -> Thread {
                         val d = try { TrafficStore.get(this).domainsOf(call.argument<String>("package") ?: "", call.argument<Int>("days") ?: 7) } catch (ex: Exception) { emptyList() }
@@ -145,7 +194,10 @@ class MainActivity : FlutterActivity() {
                         else CallForwardChecker.run(this, code) { result.success(it) }
                     }
                     "forwardingIndicator" -> CallForwardIndicator.read(this) { result.success(it) }
-                    "disableCallForwarding" ->CallForwardChecker.run(this, "##002#") { result.success(it) }
+                    // passive watch status for the tile (no USSD): Android's flag + what ForwardingWatch found
+                    "forwardingWatchStatus" -> CallForwardIndicator.read(this) { flag ->
+                        result.success(ForwardingWatch.status(this) + mapOf("flag" to flag)) }
+                    "disableCallForwarding" -> CallForwardChecker.run(this, "##002#") { ForwardingWatch.markOff(this); result.success(it) }
                     "dialCode" -> {
                         val code = call.argument<String>("code") ?: ""
                         if (!allowedUssd(code)) { result.error("BAD_CODE", "USSD code not allowed", null) }
@@ -180,6 +232,15 @@ class MainActivity : FlutterActivity() {
                     }
                     "clearBackgroundSession" -> { BackgroundSession.clear(this); result.success(true) }
                     "takeSharedText" ->{ val t = sharedText; sharedText = null; result.success(t) }
+                    "takeBlockedSite" -> result.success(BlockedSite.take())
+                    "takeOpenRequest" -> result.success(AccessGuard.takeOpenRequest())
+                    "callShieldStatus" -> result.success(CallShield.status(this)) // 19.3
+                    "callShieldSet" -> { CallShield.setSetting(this, call.argument<String>("key") ?: "", call.argument<Boolean>("on") ?: false); result.success(CallShield.status(this)) }
+                    "accessScan" -> Thread {
+                        val r = try { AccessGuard.scan(this).values.toList() } catch (e: Exception) { null }
+                        runOnUiThread { if (r != null) result.success(r) else result.error("SCAN", "could not read apps", null) }
+                    }.start()
+                    "accessOpenFix" -> { AccessGuard.openFix(this, call.argument<String>("package") ?: "", call.argument<String>("kind") ?: ""); result.success(true) }
                     "takePendingEvents" -> result.success(AdNotificationListener.takePending(this))
                     "scanNewFiles" -> Thread {
                         // hashing big files must not block the UI thread (5.4.3)

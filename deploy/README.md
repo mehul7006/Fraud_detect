@@ -32,6 +32,8 @@ phone ──HTTPS──► Caddy :443 ──► api :8080 (Spring Boot, not publ
    Allow connections only from the server's IP. (Or use `--profile localdb` and back it up yourself.)
 4. The secrets listed in `.env.prod.example` (meaning of each: `docs/SECRETS.md`). New ones for production:
    `JWT_SECRET` (`openssl rand -base64 48`), `DB_PASSWORD`. **Rotate** every key that was ever pasted in a chat.
+   Keep `AUTH_PASSWORD_LOGIN=false` (only verified Firebase sign-in) and `FIREBASE_PROJECT_ID`; Firebase console
+   steps: `docs/FIREBASE-AUTH-SETUP.md`.
 5. Optional: an S3-compatible bucket for off-site backups; a Slack webhook or Telegram bot for alerts.
 
 ## 2. First deploy
@@ -43,11 +45,14 @@ sudo ufw allow OpenSSH && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sud
 sudo git clone <repo> /opt/fraudshield && cd /opt/fraudshield
 
 cp deploy/.env.prod.example deploy/.env.prod && chmod 600 deploy/.env.prod && nano deploy/.env.prod
-mkdir -p deploy/keys deploy/blocklists
+mkdir -p deploy/keys deploy/blocklists deploy/models
 # copy (scp) the secret files into deploy/keys/: blocklist-signing-key.pem, firebase-service-account.json
 sudo chown -R 10001:10001 deploy/keys && chmod 600 deploy/keys/*        # readable by the api user only
 # Phase 18 lists: build on your PC (python ml/blocklists/build_blocklists.py) and copy
 # blocklists-play.bin, blocklists-web.bin, manifest.json into deploy/blocklists/
+# 14.3 message model update (optional): retrain (ml/messages/train_msg.sh), rename the output to msg-v<N>.bin with
+# N higher than the last one (the app ships v1) and copy it into deploy/models/ - phones take it within 6 hours.
+# Phones refuse a lower N, so never reuse a number.
 
 docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.prod up -d --build
 #   (Postgres on this server instead: add --profile localdb and set DB_URL=jdbc:postgresql://db:5432/fraudshield)
@@ -58,6 +63,23 @@ curl -s https://$DOMAIN/actuator/health                                         
 - The first start creates all tables (Flyway V1…V17) and loads the seed data; it takes ~1 minute.
 - Then **register the admin account** in the app with the e-mail in `ADMIN_EMAIL` and restart the api once
   (it promotes that account at start-up).
+
+### Admin dashboard (20.8)
+Open **`https://$DOMAIN/admin`** in a browser and sign in with the admin account. It covers: community reports
+(confirm / clear), link feedback (block / allow / dismiss), clearing a wrongly reported phone number, the block list
+(add / remove), app labels (GOOD / BAD) and which block-list / model versions phones download.
+
+- **Who is admin:** only the account whose e-mail is in `ADMIN_EMAIL` (promoted at start-up, see above). Without it
+  every admin call answers 403, whatever the page shows. More than one admin, or no restart possible:
+  `docker compose -f deploy/docker-compose.prod.yml exec db psql -U fraudshield -c "UPDATE users SET role='ADMIN' WHERE email='second@example.com';"`
+  (managed Postgres: run the same `UPDATE` there). The admin must sign in again afterwards (the role is in the token).
+- **Sign-in:** production turns the old password login off, so the page uses Firebase email + password. Put the
+  project's **public web API key** in `.env.prod` as `FIREBASE_WEB_API_KEY=` (Firebase console > Project settings >
+  General > Web API key). The admin's e-mail must be verified in Firebase. Without that key the page shows
+  "No sign-in is enabled".
+- **Security:** the page itself holds no data; every action goes through `/api/v1/admin/**` (ADMIN role checked on
+  the server). It runs under its own strict Content-Security-Policy (scripts only from this server, no inline code;
+  calls only to this server and Google's sign-in API), and user-reported text is never rendered as HTML.
 - Building on a 2 GB server works (Maven runs once per release). Alternative: build the image on CI / your PC,
   push it to a registry and set `API_IMAGE=<registry>/fraudshield-api:<version>`; then `up -d` without `--build`.
 

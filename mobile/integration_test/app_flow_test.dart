@@ -1,7 +1,10 @@
 // End-to-end journey on a real phone / emulator, driven from inside the app (works on MIUI, which blocks taps
 // injected from a PC). Uses the real native code and the real dev server (API_BASE dart-define).
 //
-//   flutter test integration_test/app_flow_test.dart -d <device> --dart-define=API_BASE=http://127.0.0.1:18080/api/v1
+//   flutter test integration_test/app_flow_test.dart -d <device> --no-uninstall \n//       --dart-define=API_BASE=http://127.0.0.1:18080/api/v1 --dart-define=FS_DEV_PASSWORD_LOGIN=true
+//
+// FS_DEV_PASSWORD_LOGIN (debug builds only) keeps the direct password sign-in: the real app requires a verified
+// email (Firebase), which an automated run cannot click. The Firebase flow itself is covered by widget tests.
 //
 // It logs out, creates a fresh test account, and walks every main screen. Every step is logged as
 // "E2E PASS <step>" / "E2E FAIL <step>: <reason>"; the test keeps going after a failed step and fails at the end.
@@ -18,7 +21,7 @@ void main() {
   testWidgets('FraudShield: login to the last screen', (t) async {
     final failures = <String>[];
     final email = 'e2e-${DateTime.now().millisecondsSinceEpoch}@test.local';
-    const password = 'password123';
+    const password = 'Fraud-Shield-9'; // passes the sign-up rules (letters + digits, not a common password)
 
     // pump until a finder shows (the app has timers and spinners, so pumpAndSettle would never settle)
     Future<bool> waitFor(Finder f, {int seconds = 25}) async {

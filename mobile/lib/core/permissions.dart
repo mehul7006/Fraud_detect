@@ -8,8 +8,11 @@ import 'native_bridge.dart';
 class PermItem {
   final String id;
   final bool granted, required, unknown;
+  /// on because the user confirmed it (phone makers like Xiaomi keep battery / autostart choices private)
+  final bool confirmed;
   final String kind; // dialog | page | screen
-  const PermItem(this.id, {required this.granted, required this.required, required this.kind, this.unknown = false});
+  const PermItem(this.id, {required this.granted, required this.required, required this.kind, this.unknown = false,
+      this.confirmed = false});
 
   IconData get icon => switch (id) {
         'notifications' => Icons.notifications_active_rounded,
@@ -24,6 +27,9 @@ class PermItem {
         'usage' => Icons.query_stats_rounded,
         'battery' => Icons.battery_charging_full_rounded,
         'autostart' => Icons.restart_alt_rounded,
+        'overlay' => Icons.web_asset_off_rounded,
+        'callCut' => Icons.phone_disabled_rounded,
+        'bgPopup' => Icons.open_in_new_rounded,
         _ => Icons.verified_user_rounded,
       };
 
@@ -31,8 +37,8 @@ class PermItem {
         'notifications' || 'fullScreen' => Feature.scam,
         'notificationAccess' => Feature.message,
         'allFiles' => Feature.files,
-        'phone' || 'callScreening' || 'contacts' || 'callLog' => Feature.call,
-        'vpn' => Feature.web,
+        'phone' || 'callScreening' || 'contacts' || 'callLog' || 'callCut' => Feature.call,
+        'vpn' || 'overlay' || 'bgPopup' => Feature.web,
         'usage' => Feature.apps,
         _ => Feature.device,
       };
@@ -42,7 +48,7 @@ class PermItem {
         'notificationAccess' => l.permNameNotifAccess, 'allFiles' => l.permNameFiles, 'phone' => l.permNamePhone,
         'vpn' => l.permNameVpn, 'callScreening' => l.permNameCallScreening, 'contacts' => l.permNameContacts,
         'callLog' => l.permNameCallLog, 'usage' => l.permNameUsage, 'battery' => l.permNameBattery,
-        'autostart' => l.permNameAutostart, _ => id,
+        'autostart' => l.permNameAutostart, 'overlay' => l.permNameOverlay, 'callCut' => l.permNameCallCut, 'bgPopup' => l.permNameBgPopup, _ => id,
       };
 
   String why(AppLocalizations l) => switch (id) {
@@ -50,7 +56,7 @@ class PermItem {
         'notificationAccess' => l.permWhyNotifAccess, 'allFiles' => l.permWhyFiles, 'phone' => l.permWhyPhone,
         'vpn' => l.permWhyVpn, 'callScreening' => l.permWhyCallScreening, 'contacts' => l.permWhyContacts,
         'callLog' => l.permWhyCallLog, 'usage' => l.permWhyUsage, 'battery' => l.permWhyBattery,
-        'autostart' => l.permWhyAutostart, _ => '',
+        'autostart' => l.permWhyAutostart, 'overlay' => l.permWhyOverlay, 'callCut' => l.permWhyCallCut, 'bgPopup' => l.permWhyBgPopup, _ => '',
       };
 }
 
@@ -62,7 +68,8 @@ class Permissions {
       for (final e in raw.entries)
         PermItem(e.key,
             granted: e.value['granted'] == true, required: e.value['required'] == true,
-            kind: (e.value['kind'] ?? 'page') as String, unknown: e.value['unknown'] == true),
+            kind: (e.value['kind'] ?? 'page') as String, unknown: e.value['unknown'] == true,
+            confirmed: e.value['confirmed'] == true),
     ];
   }
 

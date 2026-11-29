@@ -93,12 +93,18 @@ void main() {
 
   group('3.8 SMS forwarding guidance', () {
     testWidgets('shows the three checks and the honest limitation', (t) async {
+      t.view.physicalSize = const Size(1080, 6000); // the screen now also lists apps and the operator codes
+      t.view.devicePixelRatio = 2.5;
+      addTearDown(t.view.reset);
+      final native = FakeNative()..install(); // the app list is loaded from the phone now
+      addTearDown(native.remove);
       await t.pumpWidget(const MaterialApp(home: SmsForwardingScreen()));
+      await t.pumpAndSettle();
       expect(find.textContaining('cannot see whether your carrier forwards'), findsOneWidget);
       expect(find.text('Remove apps that can read your SMS'), findsOneWidget);
       expect(find.text('Ask your carrier'), findsOneWidget);
       expect(find.text('Watch for a SIM swap'), findsOneWidget);
-      expect(find.textContaining('customer care'), findsOneWidget);
+      expect(find.textContaining('customer care'), findsWidgets);
     });
 
     testWidgets('the first step opens the SMS audit screen', (t) async {

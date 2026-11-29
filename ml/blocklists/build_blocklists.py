@@ -66,6 +66,10 @@ NEVER_BLOCK = {
     "whatsapp.net", "whatsapp.com", "npci.org.in", "upi.npci.org.in", "apple.com", "icloud.com",
     "microsoft.com", "windowsupdate.com", "github.com", "githubusercontent.com", "cloudflare.com",
     "akamaihd.net", "akamaized.net", "fastly.net", "cloudfront.net", "amazonaws.com", "azureedge.net",
+    # device finding 2026-11-26 (POCO M6 Pro): public ad lists carry these, but they are phone FUNCTIONS, not ads -
+    # Xiaomi push messages (all notifications on MIUI) and Mi Cloud sync / backup
+    "mb.resolver.msg.global.xiaomi.net", "resolver.msg.global.xiaomi.net", "resolver.msg.xiaomi.net",
+    "statusapi.micloud.xiaomi.net", "in.statusapi.micloud.xiaomi.net",
 }
 
 TRACKER_LABEL = re.compile(r"(^|[.-])(analytic\w*|metrics?|telemetry|tracking|tracker|track|stats?|statistics|"
@@ -198,6 +202,17 @@ def main():
     for n in curated:
         kinds.setdefault(n, set()).add("curated")
         srcs.setdefault(n, []).append("fraudshield-curated")
+    # own hand-checked in-app ad SDK servers (inapp-ads.txt): ads only, and exempt from the brand rule below because
+    # each one was checked to serve nothing but ads (an.facebook.com = Audience Network, not the Facebook app)
+    own_ads_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "inapp-ads.txt")
+    own_ads = set()
+    with open(own_ads_file, encoding="utf-8") as fh:
+        own_ads = {l.strip().lower() for l in fh if l.strip() and not l.startswith("#")}
+    manifest_src.append({"file": "ml/blocklists/inapp-ads.txt", "url": "own list", "licence": "own", "kind": "ads",
+                         "sha256": sha256_file(own_ads_file), "domains": len(own_ads)})
+    for n in own_ads:
+        kinds.setdefault(n, set()).add("ads")
+        srcs.setdefault(n, []).append("fraudshield-inapp-ads")
     for f, url, lic, kind in SOURCES:
         p = os.path.join(a.raw, f)
         if not os.path.exists(p):
@@ -227,7 +242,7 @@ def main():
             dropped["never_block"] += 1
             continue
         brand_dom = next((p for p in parents(n) if p in brand_of), None)
-        if brand_dom and n != brand_dom:
+        if brand_dom and n != brand_dom and n not in own_ads:
             below = n[: -len(brand_dom) - 1]  # the labels in front of the brand's own domain
             if not (TRACKER_LABEL.search(below) or AD_LABEL.search(below)):
                 dropped["brand_functional"] += 1

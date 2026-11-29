@@ -21,8 +21,28 @@ object SelfLaunchRule {
 
     const val TOUCH_WINDOW_MS = 5_000L
 
+    /**
+     * System screens an app passes through when the USER opens it or answers a system dialog: launchers, the app drawer
+     * search, the permission dialog, the installer, Settings' app info. Device finding 2026-11-28 (Xiaomi): opening an
+     * app from the app-drawer search and returning from the "Allow SMS?" dialog were both counted as "opened itself".
+     */
+    private val SYSTEM_SCREEN = Regex("""launcher|\.home\b|appfinder|permissioncontroller|packageinstaller|systemui|^android$|com\.android\.settings|securitycenter""")
+
+    fun isSystemScreen(pkg: String) = SYSTEM_SCREEN.containsMatchIn(pkg)
+
+    /**
+     * Some phones (Xiaomi / HyperOS: 7 touch events for 244 app switches in a day) hardly report USER_INTERACTION.
+     * There "no touch before" means nothing, so only the strong signal is used: an app coming up while the screen is off.
+     */
+    fun touchesReliable(events: List<Ev>): Boolean {
+        val resumes = events.count { it.kind == Kind.RESUMED }
+        val touches = events.count { it.kind == Kind.USER_INTERACTION }
+        return resumes < 20 || touches * 4 >= resumes
+    }
+
     fun count(events: List<Ev>, neutral: Set<String>): Map<String, Int> {
         val out = mutableMapOf<String, Int>()
+        val useTouches = touchesReliable(events)
         var interactive = true
         var lastFg: String? = null
         var lastTouch = Long.MIN_VALUE / 2
@@ -33,9 +53,9 @@ object SelfLaunchRule {
                 Kind.USER_INTERACTION -> lastTouch = e.time
                 Kind.RESUMED -> {
                     if (e.pkg == lastFg) continue
-                    val fromApp = lastFg != null && lastFg !in neutral
+                    val fromApp = lastFg != null && lastFg !in neutral && !isSystemScreen(lastFg!!)
                     val noTouch = e.time - lastTouch > TOUCH_WINDOW_MS
-                    if (e.pkg !in neutral && (!interactive || (fromApp && noTouch))) {
+                    if (e.pkg !in neutral && !isSystemScreen(e.pkg) && (!interactive || (useTouches && fromApp && noTouch))) {
                         out[e.pkg] = (out[e.pkg] ?: 0) + 1
                     }
                     lastFg = e.pkg

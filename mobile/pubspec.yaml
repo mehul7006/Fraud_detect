@@ -17,8 +17,16 @@ dependencies:
   firebase_messaging: 17.0.1
   firebase_crashlytics: 6.0.1
   http: ^1.2.2
+  # 20.6 leak check: SHA-1 for Pwned Passwords k-anonymity (BSD-3-Clause, Dart team; was already in the lock file)
+  crypto: 3.0.8
   flutter_secure_storage: ^9.2.2
   shared_preferences: ^2.3.2
+  firebase_auth: ^7.1.0
+  google_sign_in: ^7.2.0
+  # 20.5 QR scanner (BSD-3-Clause). Pinned: 7.5.0 published 2026-11-01. Android uses Google ML Kit barcode
+  # scanning (free of charge, closed source); the UNBUNDLED variant (model from Play services, ~2.4 MB smaller APK)
+  # is selected in android/gradle.properties by tool/setup_android.sh.
+  mobile_scanner: 7.5.0
 
 dev_dependencies:
   flutter_test:

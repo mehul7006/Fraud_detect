@@ -56,6 +56,15 @@ public final class LookalikeMatcher {
             "azureedge.net", "azurefd.net", "trafficmanager.net", "cdn77.org", "b-cdn.net", "llnwd.net", "edgecastcdn.net",
             "cdn.cloudflare.net", "gvt1.com", "gvt2.com", "1e100.net");
 
+    /**
+     * Public-suffix-list entries where only the owner creates the first name (Google's own API / campaign hosts).
+     * There the name is the owner's service, not a scammer's choice: youtubei.googleapis.com is the YouTube app's real
+     * API (device finding 2026-11-28: blocked as "fake YouTube", alert every minute, YouTube broke). Names IN FRONT
+     * (sbi-kyc.storage.googleapis.com = a customer's bucket) are still checked. Suffixes where anyone picks the name
+     * (web.app, appspot.com, blogspot.com, translate.goog) are NOT here.
+     */
+    static final Set<String> OWNER_ONLY_SUFFIXES = Set.of("googleapis.com", "withgoogle.com", "withyoutube.com");
+
     /** True for a host inside a CDN edge zone. */
     public static boolean cdnZone(NormalizedDomain d) {
         if (d == null) return false;
@@ -92,10 +101,11 @@ public final class LookalikeMatcher {
         if (d == null || d.ip() || d.label().isEmpty()) return Optional.empty();
         if (registry.officialBrand(d.registrable()).isPresent() || restricted(d.publicSuffix()) || cdnZone(d)) return Optional.empty();
         boolean isPopular = popular.contains(d.registrable()) || popular.contains(d.host());
+        boolean ownerName = OWNER_ONLY_SUFFIXES.contains(d.publicSuffix());
         Match best = null;
 
         // 1. the domain name itself
-        if (!isPopular) {
+        if (!isPopular && !ownerName) {
             String label = d.label();
             String whole = label.replaceAll("[-_]", "");
             String wholeSkel = skeleton(whole);
@@ -142,7 +152,7 @@ public final class LookalikeMatcher {
         // 3. weak: the brand name only in the path of an unknown site - or in a short link's alias, which the
         //    scammer chose ("tinyurl.com/indiapost-hold")
         boolean shortener = SHORTENERS.contains(d.registrable());
-        if (best == null && (!isPopular || shortener) && path != null && !path.isBlank()) {
+        if (best == null && !ownerName && (!isPopular || shortener) && path != null && !path.isBlank()) {
             Set<String> segs = new HashSet<>(Arrays.asList(path.toLowerCase(Locale.ROOT).split("[/\\-_.?=&#+%]")));
             for (Token t : tokens)
                 if (t.text.length() >= 4 && segs.contains(t.text)) {

@@ -9,11 +9,26 @@ import 'recovery_kit_screen.dart';
 
 /// 15.3: full-screen STOP warning (live scam in progress). Plain words, big buttons, read aloud in the app's language.
 /// 15.8: if a guardian is set, one tap calls or messages them (the user taps Send - nothing goes automatically).
+/// 21.10: which trick the STOP screen speaks to, and whether FraudShield already ended the call.
+enum StopVariant { general, otp, remoteApp, digitalArrest, media }
+
 class ScamStopScreen extends StatefulWidget {
   final bool critical;
   final bool speakOnOpen;
   final SettingsStore? settings;
-  const ScamStopScreen({super.key, this.critical = true, this.speakOnOpen = true, this.settings});
+  final StopVariant variant;
+  final bool callEnded; // 21.10: Call Shield already ended / declined the call
+  const ScamStopScreen({super.key, this.critical = true, this.speakOnOpen = true, this.settings,
+      this.variant = StopVariant.general, this.callEnded = false});
+
+  /// From the Call Shield event reason (CallCutLogic.Reason name).
+  static StopVariant variantFor(String? reason) => switch (reason) {
+        'OTP' => StopVariant.otp,
+        'REMOTE_APP' => StopVariant.remoteApp,
+        'MEDIA_ACCESS' => StopVariant.media, // Gallery / Files opened during the call
+        'DIGITAL_ARREST' || 'DIGITAL_ARREST_MESSAGE' || 'UNKNOWN_VIDEO_CALL' => StopVariant.digitalArrest,
+        _ => StopVariant.general,
+      };
 
   @override
   State<ScamStopScreen> createState() => _ScamStopScreenState();
@@ -37,10 +52,38 @@ class _ScamStopScreenState extends State<ScamStopScreen> {
     } catch (_) {/* a failed read never blocks the warning */}
   }
 
-  String _spoken(BuildContext c) {
+  String _headline(BuildContext c) {
     final l = c.l10n;
-    return [widget.critical ? l.safeStopHeadline : l.safeStopWarnHeadline, l.safeStopStep1, l.safeStopStep2, l.safeStopStep3, l.safeStopStep4].join(' ');
+    if (widget.callEnded) return l.csEndedHeadline;
+    if (widget.variant == StopVariant.digitalArrest) return l.csArrestHeadline;
+    return widget.critical ? l.safeStopHeadline : l.safeStopWarnHeadline;
   }
+
+  /// 21.10: the variant replaces the steps that matter for that trick; the rest stay the general advice.
+  /// The opening sentence matches the situation (was the bank-scam sentence for every kind - device 2026-11-29).
+  String _body(BuildContext context) {
+    final l = context.l10n;
+    return switch (widget.variant) {
+      StopVariant.digitalArrest => l.stopArrestBody,
+      StopVariant.otp => l.stopOtpBody,
+      StopVariant.remoteApp => l.stopRemoteBody,
+      StopVariant.media => l.stopMediaBody,
+      StopVariant.general => l.safeStopBody,
+    };
+  }
+
+  List<String> _steps(BuildContext c) {
+    final l = c.l10n;
+    return switch (widget.variant) {
+      StopVariant.digitalArrest => [l.csArrestStep1, l.csArrestStep2, l.csArrestStep3, l.safeStopStep4],
+      StopVariant.otp => [l.csOtpStep1, l.safeStopStep2, l.safeStopStep3, l.safeStopStep4],
+      StopVariant.remoteApp => [l.csRemoteStep1, l.safeStopStep2, l.safeStopStep3, l.safeStopStep4],
+      StopVariant.media => [l.stopMediaStep1, l.safeStopStep2, l.safeStopStep3, l.safeStopStep4],
+      StopVariant.general => [l.safeStopStep1, l.safeStopStep2, l.safeStopStep3, l.safeStopStep4],
+    };
+  }
+
+  String _spoken(BuildContext c) => [_headline(c), ..._steps(c)].join(' ');
 
   Future<void> _speak() async {
     if (!mounted) return;
@@ -89,7 +132,8 @@ class _ScamStopScreenState extends State<ScamStopScreen> {
     return PopScope(
       canPop: true,
       child: Scaffold(
-        body: ListView(padding: EdgeInsets.zero, children: [
+        // the red header may sit under the status bar, the scrolled text must not (device 2026-11-29: text over the clock)
+        body: SafeArea(top: true, bottom: false, child: ListView(padding: EdgeInsets.zero, children: [
           // unmistakable, calm: deep red hero, huge STOP
           Container(
             padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 20, 20, 28),
@@ -107,7 +151,7 @@ class _ScamStopScreenState extends State<ScamStopScreen> {
               Text(l.safeStopTitle, key: const Key('stop-title'), textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 52, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: 2, height: 1.1)),
               const SizedBox(height: 6),
-              Text(widget.critical ? l.safeStopHeadline : l.safeStopWarnHeadline, textAlign: TextAlign.center,
+              Text(_headline(context), key: const Key('stop-headline'), textAlign: TextAlign.center,
                   style: t.textTheme.titleLarge?.copyWith(color: Colors.white)),
             ]),
           ),
@@ -118,12 +162,9 @@ class _ScamStopScreenState extends State<ScamStopScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(l.safeStopBody, style: t.textTheme.bodyLarge),
+                    Text(_body(context), style: t.textTheme.bodyLarge),
                     const SizedBox(height: 16),
-                    step(l.safeStopStep1),
-                    step(l.safeStopStep2),
-                    step(l.safeStopStep3),
-                    step(l.safeStopStep4),
+                    for (final s in _steps(context)) step(s),
                     if (_noVoice)
                       Text(l.safeNoVoice, key: const Key('stop-novoice'),
                           style: t.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: t.colorScheme.onSurfaceVariant)),
@@ -165,7 +206,7 @@ class _ScamStopScreenState extends State<ScamStopScreen> {
               TextButton(key: const Key('stop-close'), onPressed: () => Navigator.pop(context), child: Text(l.safeImSafe)),
             ]),
           ),
-        ]),
+        ])),
       ),
     );
   }

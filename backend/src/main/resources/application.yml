@@ -31,6 +31,16 @@ server:
     include-stacktrace: never
     include-message: never
 fraudshield:
+  # Sign-in. password-login: the old direct email+password endpoints (dev / tests / E2E); production sets
+  # AUTH_PASSWORD_LOGIN=false so only verified Firebase sign-in (email link or Google) is accepted.
+  auth:
+    password-login: ${AUTH_PASSWORD_LOGIN:true}
+  # Firebase Authentication ID tokens are checked against this project (not a secret: it is in the app too).
+  firebase:
+    project-id: ${FIREBASE_PROJECT_ID:fraudshield-e6d90}
+    # 20.8 admin dashboard sign-in with Firebase email+password: the project's PUBLIC web API key (Firebase console >
+    # Project settings > General). Empty = the dashboard offers only the dev password login (when that is on).
+    web-api-key: ${FIREBASE_WEB_API_KEY:}
   jwt:
     ttl-minutes: ${JWT_TTL_MINUTES:15}        # 8.2: short access token; the app renews it with the refresh token
     refresh-ttl-days: ${JWT_REFRESH_TTL_DAYS:30}

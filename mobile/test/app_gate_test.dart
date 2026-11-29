@@ -66,10 +66,11 @@ void main() {
     await store.write('token.of.deleted.account');
     final api = apiWith((r) async => jsonResponse(401, {'status': 401, 'message': 'Authentication required'}), store: store);
     await pumpApp(t, api);
-    expect(find.text('Call forwarding'), findsOneWidget);
-    await expectLater(api.threats(), throwsA(isA<ApiException>()));
+    // the home screen's own first server call (open-threat count) already gets the 401: back to login by itself,
+    // without waiting for the user to open anything
     await t.pumpAndSettle();
     expect(find.text('Login'), findsOneWidget);
+    await expectLater(api.threats(), throwsA(isA<ApiException>()), reason: 'no token any more');
     expect(api.hasToken, isFalse);
     expect(await store.read(), isNull);
     expect(native.count('clearBackgroundSession'), 1);

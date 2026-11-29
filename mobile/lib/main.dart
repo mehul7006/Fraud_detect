@@ -4,6 +4,7 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'core/push.dart';
+import 'core/auth_service.dart';
 import 'core/settings_store.dart';
 import 'l10n/l10n.dart';
 import 'core/protection_engine.dart';
@@ -21,6 +22,9 @@ Future<void> main() async {
   appLocale.value = localeFromSetting(await SettingsStore().language()); // 8.11: the user's language choice
   // 7.3 push + 9.6 crash reports. Without Firebase configured the app runs normally, just without both.
   final firebase = await FirebasePushClient.init();
+  // verified sign-in (email link / Google) whenever Firebase is set up; the debug-only device-test build keeps the
+  // old direct password sign-in (FS_DEV_PASSWORD_LOGIN=true, never in release)
+  if (firebase && !kDevPasswordLogin) appAuth = FirebaseAuthBackend();
   if (firebase) {
     try {
       await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(kReleaseMode); // release builds only

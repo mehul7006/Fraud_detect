@@ -123,7 +123,7 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
         ]),
         section(l.appDetailTalksTo, sub: l.appDetailTalksToBody, [
           if (net == null) const LinearProgressIndicator()
-          else if (domains.isEmpty) Text(l.appDetailNoNetwork)
+          else if (domains.isEmpty) Text(net['vpnOn'] == true ? l.appDetailNoNetworkYet : l.appDetailNoNetwork) // protection on: simply nothing seen
           else ...[
             if (((net['malware'] as num?) ?? 0) > 0)
               Padding(padding: const EdgeInsets.only(bottom: 8), child: Pill(l.appDetailMalware, tone: Tone.danger, icon: Icons.dangerous_rounded)),
@@ -148,19 +148,18 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
         FilledButton.icon(key: const Key('app-block'), onPressed: _toggleBlock, icon: Icon(_blocked ? Icons.wifi_rounded : Icons.wifi_off_rounded),
             label: Text(_blocked ? l.appUnblockInternet : l.appBlockInternet)),
         const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: OutlinedButton.icon(key: const Key('app-revoke'), onPressed: () => NativeBridge.openAppPermissions(a.packageName),
-              icon: const Icon(Icons.admin_panel_settings_outlined), label: Text(l.appRevoke))),
-          const SizedBox(width: 10),
-          Expanded(child: OutlinedButton.icon(key: const Key('app-uninstall'),
-              style: OutlinedButton.styleFrom(foregroundColor: Tone.danger.fg(context)),
-              onPressed: () => widget.engine.uninstall(a.packageName),
-              icon: const Icon(Icons.delete_outline_rounded), label: Text(l.uninstall))),
-        ]),
+        // full-width, one below the other: side by side "Remove permissions" broke into 3 lines (device finding
+        // 2026-11-28, large font) - and Hindi labels are longer still
+        OutlinedButton.icon(key: const Key('app-revoke'), onPressed: () => NativeBridge.openAppPermissions(a.packageName),
+            icon: const Icon(Icons.admin_panel_settings_outlined), label: Text(l.appRevoke)),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(key: const Key('app-uninstall'),
+            style: OutlinedButton.styleFrom(foregroundColor: Tone.danger.fg(context)),
+            onPressed: () => widget.engine.uninstall(a.packageName),
+            icon: const Icon(Icons.delete_outline_rounded), label: Text(l.uninstall)),
         const SizedBox(height: 4),
         TextButton(key: const Key('app-ignore'), onPressed: () async {
-          await widget.engine.ignoreApp(a);
-          await NativeBridge.appIgnore(a.packageName);
+          await widget.engine.ignoreApp(a); // also stops the reminders (NativeBridge.appIgnore)
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.appIgnored)));
             Navigator.pop(context);

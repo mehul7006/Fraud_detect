@@ -40,7 +40,14 @@ public class SecurityConfig {
                 new org.springframework.security.web.util.matcher.OrRequestMatcher(
                         new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/swagger-ui/**"),
                         new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/swagger-ui.html"),
-                        new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/v3/api-docs/**")));
+                        new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/v3/api-docs/**"),
+                        new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/admin"),
+                        new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/admin/**")));
+        // 20.8 admin dashboard: its own strict CSP - scripts / styles only from this server (no inline code), data only
+        // from this server + Google's Identity Toolkit (Firebase email sign-in), no frames, no plugins
+        var adminPages = new org.springframework.security.web.util.matcher.OrRequestMatcher(
+                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/admin"),
+                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/admin/**"));
         http.headers(h -> h
                 .contentTypeOptions(org.springframework.security.config.Customizer.withDefaults())
                 .frameOptions(f -> f.deny())
@@ -50,7 +57,12 @@ public class SecurityConfig {
                         "Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"))
                 .addHeaderWriter(new org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter(notDocs,
                         new org.springframework.security.web.header.writers.StaticHeadersWriter(
-                                "Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"))));
+                                "Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")))
+                .addHeaderWriter(new org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter(adminPages,
+                        new org.springframework.security.web.header.writers.StaticHeadersWriter("Content-Security-Policy",
+                                "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+                                + "connect-src 'self' https://identitytoolkit.googleapis.com; form-action 'self'; "
+                                + "base-uri 'none'; frame-ancestors 'none'"))));
         // 8.3: CORS closed unless web origins are named (the Android app sends no Origin, so it is unaffected)
         http.cors(c -> c.configurationSource(req -> {
             var cfg = new org.springframework.web.cors.CorsConfiguration();
@@ -68,6 +80,10 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health", "/error").permitAll()
                 .requestMatchers(HttpMethod.GET, "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                // 20.8: the admin PAGE (static HTML/JS/CSS + which sign-in to offer) holds no data - public; its data
+                // comes from /api/v1/admin/** above
+                .requestMatchers(HttpMethod.GET, "/admin", "/admin/", "/admin/index.html", "/admin/admin.js",
+                        "/admin/admin.css", "/admin/login-config.json").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((req, res, ex) -> com.fraudshield.error.ErrorBody.write(
@@ -88,7 +104,9 @@ public class SecurityConfig {
                                 || acc.issuedAt().isAfter(user.getTokensValidAfter()));
                         if (ok) {
                             Long uid = acc.userId();
-                            String role = acc.role();
+                            // review 20.8: the role comes from the account NOW, not from the token - removing someone's
+                            // ADMIN role takes effect at once instead of when their token expires
+                            String role = user.getRole();
                             var authorities = "ADMIN".equals(role)
                                 ? List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN"))
                                 : List.<org.springframework.security.core.authority.SimpleGrantedAuthority>of();

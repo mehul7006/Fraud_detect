@@ -92,7 +92,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('report-cyber')));
     await t.pumpAndSettle();
-    expect(native.calls.where((c) => c.method == 'openUrl').single.arguments, {'url': 'https://cybercrime.gov.in/'});
+    expect(native.calls.where((c) => c.method == 'openUrl').single.arguments, {'url': 'https://www.cybercrime.gov.in/'});
 
     await t.tap(find.byKey(const Key('close')));
     await t.pumpAndSettle();

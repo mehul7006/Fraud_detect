@@ -101,7 +101,7 @@ void main() {
       await t.tap(find.byKey(const Key('rec-1930')));
       expect((calls('dialNumber').single.arguments as Map)['number'], '1930');
       await t.tap(find.byKey(const Key('rec-portal')));
-      expect((calls('openUrl').single.arguments as Map)['url'], 'https://cybercrime.gov.in/');
+      expect((calls('openUrl').single.arguments as Map)['url'], 'https://www.cybercrime.gov.in/');
       await t.ensureVisible(find.byKey(const Key('rec-step-bank')));
       await t.tap(find.byKey(const Key('rec-step-bank')));
       await t.pumpAndSettle();
@@ -190,6 +190,7 @@ void main() {
   });
 
   group('15.5 / 15.7 UPI check + report', () {
+    var reportStatus = 'UNVERIFIED'; // what POST /reports answers
     ApiClient api() => apiWith((r) async {
           requests.add(Req(r.url.path, r.method == 'POST' ? jsonDecode(r.body) as Map : const {}));
           if (r.url.path.endsWith('/scan/upi')) {
@@ -200,7 +201,7 @@ void main() {
                     'payee': {'vpa': 'refund.desk@ybl', 'name': 'Refund'}}
                 : {'verdict': 'SAFE', 'score': 0, 'kind': 'VPA', 'reasonCodes': [], 'reasons': [], 'payee': {'vpa': b['vpa']}});
           }
-          if (r.url.path.endsWith('/reports')) return jsonResponse(202, {'counted': true, 'status': 'UNVERIFIED'});
+          if (r.url.path.endsWith('/reports')) return jsonResponse(202, {'counted': true, 'status': reportStatus});
           return jsonResponse(200, {});
         });
 
@@ -217,6 +218,19 @@ void main() {
       expect(requests.last.path, endsWith('/reports'));
       expect(requests.last.body, {'type': 'UPI', 'value': 'refund.desk@ybl'});
       expect(find.byKey(const Key('upi-reported')), findsOneWidget);
+      expect(find.byKey(const Key('upi-community')), findsNothing, reason: 'only this report so far');
+    });
+
+    testWidgets('others reported it too: the answer says so (status from the report reply itself)', (t) async {
+      reportStatus = 'SUSPICIOUS';
+      addTearDown(() => reportStatus = 'UNVERIFIED');
+      await pump(t, UpiCheckScreen(api: api()));
+      await t.enterText(find.byKey(const Key('upi-input')), 'upi://pay?pa=refund.desk@ybl&pn=Refund&am=4999&mode=collect');
+      await t.tap(find.byKey(const Key('upi-check')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('upi-report')));
+      await t.pumpAndSettle();
+      expect(find.text('Others reported it too - marked suspicious'), findsOneWidget);
     });
 
     testWidgets('plain UPI ID is sent as vpa; safe has no report button', (t) async {

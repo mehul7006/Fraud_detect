@@ -1,0 +1,27 @@
+# FraudShield's own list (website build only): servers that deliver IN-APP ADS through the common ad SDKs.
+# Hand-picked 2026-11-25 after a device test showed these were missing from the public lists we build from.
+# Rule: a host is listed only if it serves ads/ad config ONLY - never app content, login or payments.
+# Blocking a domain here also blocks the names below it.
+# Facebook Audience Network (ads inside other apps; the Facebook app itself uses graph./www./static. - untouched)
+an.facebook.com
+# Unity Ads (games)
+unityads.unity3d.com
+ads.unity3d.com
+# ironSource / Supersonic
+supersonicads.com
+# Vungle / Liftoff
+api.vungle.com
+ads.api.vungle.com
+# Chartboost
+live.chartboost.com
+da.chartboost.com
+# Start.io (StartApp)
+startappservice.com
+# Mintegral
+rayjump.com
+# Pangle (ByteDance)
+pangle.io
+# AdSurge (seen in a game on the test phone 2026-11-26)
+adsurge.com
+# Yandex mobile ads
+mobile.yandexadexchange.net

@@ -1,3 +1,4 @@
+import 'package:fraudshield/core/auth_service.dart';
 import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +18,16 @@ class FakeNative {
 
   bool notifAccess = false, filesAccess = false, phone = false, notifPermission = true, usageAccess = true, fullScreen = true;
   bool permContacts = false, permCallLog = false, permBattery = false, permAutostartRow = true;
+  /// a Xiaomi / Oppo / Vivo phone: battery "No restrictions" cannot be read, the user confirms it
+  bool vendorPhone = false;
+  /// "Display over other apps" (warning page over the browser for a blocked fake site)
+  bool permOverlay = true;
+  /// a site the VPN just blocked (BlockedSite.kt), taken once by the dashboard
+  Map<String, String>? blockedSite;
+  final permConfirmed = <String>{};
+  Map<String, dynamic> vendorItem(String id) => permConfirmed.contains(id)
+      ? {'granted': true, 'required': false, 'kind': 'page', 'confirmed': true}
+      : {'granted': false, 'required': false, 'kind': 'page', 'unknown': true};
   /// 12.x VPN: what vpnStatus returns; vpnStart flips running (as Android does after the prompt).
   Map<String, dynamic> vpn = {'running': false, 'prepared': false, 'state': 'OFF', 'blockDoh': true, 'localOnly': false,
     'upstream': 'system', 'blocklistSize': 0, 'queries': 0, 'blocked': 0, 'recentBlocks': '[]'};
@@ -115,9 +126,19 @@ class FakeNative {
             'contacts': e(permContacts, false, 'dialog'),
             'callLog': e(permCallLog, false, 'dialog'),
             'usage': e(usageAccess, false, 'page'),
-            'battery': e(permBattery, false, 'page'),
-            if (permAutostartRow) 'autostart': {'granted': false, 'required': false, 'kind': 'page', 'unknown': true},
+            // Xiaomi & co keep battery / autostart private: unknown until the user confirms (same as PermissionsChannel.kt)
+            'battery': permBattery ? e(true, false, 'page') : vendorPhone ? vendorItem('battery') : e(false, false, 'page'),
+            if (permAutostartRow) 'autostart': vendorItem('autostart'),
+            'overlay': e(permOverlay, true, 'page'),
           };
+        case 'takeBlockedSite':
+          final s = blockedSite;
+          blockedSite = null;
+          return s;
+        case 'permConfirm':
+          final a = call.arguments as Map;
+          if ((a['on'] as bool?) ?? true) { permConfirmed.add(a['id'] as String); } else { permConfirmed.remove(a['id']); }
+          return null;
         case 'permOpen':
           return 'page';
         case 'hasNotificationAccess':
@@ -244,4 +265,21 @@ class FakeNative {
 
   void remove() =>
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+}
+
+/// Firebase sign-in stand-in for widget tests (login + verify-email screens).
+class FakeAuth implements AuthBackend {
+  bool verified = false;
+  AuthError? fail;
+  final calls = <String>[];
+  @override String? currentEmail;
+  Future<T> _r<T>(String c, T v) async { calls.add(c); if (fail != null) throw fail!; return v; }
+  @override Future<AuthUser> signIn(String e, String p) => _r('signIn', AuthUser(currentEmail = e, verified));
+  @override Future<AuthUser> signUp(String e, String p) => _r('signUp', AuthUser(currentEmail = e, false));
+  @override Future<void> sendVerification() => _r('resend', null);
+  @override Future<bool> reloadVerified() => _r('reload', verified);
+  @override Future<String> idToken() => _r('idToken', 'fake-id-token');
+  @override Future<void> resetPassword(String e) => _r('reset:$e', null);
+  @override Future<AuthUser> google() => _r('google', const AuthUser('g@example.com', true));
+  @override Future<void> signOut() => _r('signOut', null);
 }

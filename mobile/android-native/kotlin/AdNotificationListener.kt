@@ -16,7 +16,12 @@ import org.json.JSONObject
 class AdNotificationListener : NotificationListenerService() {
 
     override fun onListenerConnected() { // 13.10 / 13.11: this service runs all the time - a good host
+        instance = this
         InstallWatcher.register(this)
+        NetSync.register(this) // offline-first: catch up the moment internet is back
+        if (simReceiver == null) simReceiver = SimSwapWatch.register(this) // 20.1: catch a short SIM out-and-back-in
+        try { ForwardingWatch.register(this) } catch (_: Exception) { } // live: forwarding flag + forwarding codes dialled
+        ForwardingWatch.startFiveMinuteCheck(this) // extra re-check every 5 min (the health job's minimum is 15 min)
         // off the main thread: WarnScheduler walks the installed apps; on a slow / busy phone this used to take
         // long enough for Android to report "FraudShield isn't responding" (seen on the emulator, 2026-11-24)
         Thread({
@@ -28,6 +33,25 @@ class AdNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val pkg = sbn.packageName
         if (pkg == packageName) return
+        // 19.3 Call Shield: chat-app call notifications are "ongoing" too - handled before the noise filter below
+        if (BuildConfig.DEBUG && (pkg in CallCutLogic.VOIP_APPS || pkg in CallCutLogic.VIDEO_ONLY_APPS)) {
+            val n = sbn.notification
+            val acts = n.actions.orEmpty().map { it.title?.toString() ?: "" }
+            android.util.Log.i("FraudShieldCall", "voip-notif pkg=$pkg isCall=${CallShield.isCallNotification(sbn)} category=${n.category} " +
+                "template=${n.extras.getString(android.app.Notification.EXTRA_TEMPLATE)?.substringAfterLast('$')} ongoing=${sbn.isOngoing} " +
+                "actions=$acts answer=${acts.any { CallCutLogic.isAnswerAction(it) }} decline=${acts.any { CallCutLogic.isDeclineAction(it) }} " +
+                "titleIsNumber=${CallCutLogic.looksLikeNumber(n.extras.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString())}")
+        }
+        if ((pkg in CallCutLogic.VOIP_APPS || pkg in CallCutLogic.VIDEO_ONLY_APPS) && CallShield.isCallNotification(sbn)) {
+            try { CallShield.onVoipNotification(this, sbn) } catch (_: Exception) { }
+            return
+        }
+        // the phone app's "call forwarding is on" sign is an ongoing notification -> checked before the noise filter
+        try {
+            val ex = sbn.notification.extras
+            ForwardingWatch.onPhoneNotification(this, pkg, ex.getCharSequence("android.title")?.toString(),
+                listOfNotNull(ex.getCharSequence("android.text"), ex.getCharSequence("android.bigText")).joinToString(" "))
+        } catch (_: Exception) { }
         // noise: ongoing (music, downloads, navigation) and group summaries repeat the same text
         if (sbn.isOngoing || (sbn.notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY) != 0) return
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
@@ -44,8 +68,47 @@ class AdNotificationListener : NotificationListenerService() {
             extras.getCharSequence("android.bigText")).joinToString(" ")
 
         // 15.2 / 15.4: a one-time code arrived - only the FACT is passed on, never the text or the code
-        if (ScamSignalLogic.isOtpText(text) && firstSeenRecently("otp:$pkg:${text.hashCode()}", now)) {
-            try { ScamSignalCollector.onOtp(this) } catch (_: Exception) { }
+        // Android 15+ HIDES the text of OTP notifications from apps like FraudShield ("sensitive notification content"),
+        // so the code can't be seen - but Android flags such a notification as sensitive: that flag IS the OTP signal
+        // (device finding, POCO M6 Pro Android 15, 2026-11-26: an OTP SMS during a scam call was not recognised)
+        val sensitive = hasSensitiveContent(sbn)
+        // a code arrived (hidden by Android or visible), OR the word "OTP" is merely mentioned (owner rule: wording, not format)
+        val otpLike = sensitive || ScamSignalLogic.isOtpText(text) || ScamSignalLogic.mentionsOtp(text)
+        if (BuildConfig.DEBUG && otpLike) android.util.Log.i("FraudShieldCall", "otp-like notification from $pkg (sensitive=$sensitive, text never logged)")
+        // hidden OTPs all carry the same placeholder text: tell them apart by the notification itself, not by the text
+        val otpKey = if (sensitive) "otp:${sbn.key}:${sbn.notification.`when`}" else "otp:$pkg:${text.hashCode()}"
+        if (otpLike && firstSeenRecently(otpKey, now)) {
+            // the live-scam statistics (15.2) only count a real code; Call Shield also acts on a mere mention
+            if (sensitive || ScamSignalLogic.isOtpText(text)) try { ScamSignalCollector.onOtp(this) } catch (_: Exception) { }
+            try { CallShield.onEvent(this, CallCutLogic.Event.OTP_ARRIVED) } catch (_: Exception) { } // 19.3: cut the scam call
+        }
+
+        // 20.3 digital-arrest words in a chat / SMS MESSAGE: a warning at most (never a cut - news forwards exist), only when
+        // the sender is a phone number (not a saved name or a group); once per message body per 24 h
+        if (pkg in CallCutLogic.VOIP_APPS || pkg in CallCutLogic.VIDEO_ONLY_APPS || isSmsApp(pkg)) {
+            val title = extras.getCharSequence("android.title")?.toString()
+            val body = listOfNotNull(extras.getCharSequence("android.text"), extras.getCharSequence("android.bigText")).joinToString(" ")
+            if (CallCutLogic.messageAction(title, body) == CallCutLogic.Action.WARN && firstAlertToday(this, "arrest:${body.hashCode()}")) {
+                try {
+                    CallShield.warn(this, CallCutLogic.Reason.DIGITAL_ARREST_MESSAGE)
+                    reportThreat("DIGITAL_ARREST", "HIGH", "\"Digital arrest\" scam message", "Police / CBI / arrest words from ${CallCutLogic.mask(title)}")
+                } catch (_: Exception) { }
+            }
+        }
+        // 20.4 a "bank / UPI / KYC / OTP" SMS from an ordinary mobile number = spoofed (real ones use a registered header)
+        if (isSmsApp(pkg)) {
+            val sender = extras.getCharSequence("android.title")?.toString()
+            val body = listOfNotNull(extras.getCharSequence("android.text"), extras.getCharSequence("android.bigText")).joinToString(" ")
+            try { ForwardingWatch.onOperatorSms(this, sender, body) } catch (_: Exception) { } // operator: "call forwarding activated"
+            if (FakeSenderRules.isFake(sender, body) && firstAlertToday(this, "fakesender:${body.hashCode()}")) {
+                val hi = java.util.Locale.getDefault().language == "hi"
+                AlertNotifier.show(this,
+                    if (hi) "यह \"बैंक\" SMS एक आम मोबाइल नंबर से आया है" else "This \"bank\" SMS came from an ordinary mobile number",
+                    if (hi) "असली बैंक, UPI और OTP SMS हमेशा रजिस्टर्ड नाम (जैसे VM-SBIINB) से आते हैं। इसके लिंक न खोलें, कोई कोड या जानकारी न दें।"
+                    else "Real bank, UPI and OTP messages always come from a registered sender name (like VM-SBIINB). Do not open its link or share any code or details.",
+                    "fakesender:${body.hashCode()}".hashCode())
+                reportThreat("FAKE_SENDER_SMS", "HIGH", "Fake bank SMS from a mobile number", "Sender ${CallCutLogic.mask(sender)}")
+            }
         }
 
         // 2. URLs in any notification (WhatsApp, Telegram, SMS, mail...)
@@ -61,9 +124,13 @@ class AdNotificationListener : NotificationListenerService() {
         // SMS / chat apps re-post old notifications when their group updates ("3 new messages"): the same notice must
         // not alert again. Key = app + kind + hash of the text, kept in memory only (the code is never stored).
         val noticeKey = { kind: String -> "notice:$kind:$pkg:${text.hashCode()}" }
-        if (mentionsApp && (low.contains("code") || low.contains("otp")) && firstSeenRecently(noticeKey("code"), now)) {
-            val app = if (low.contains("telegram") || pkg.contains("telegram")) "telegram" else "whatsapp"
-            addEvent(prefs, JSONObject().put("kind", "LOGIN_CODE").put("pkg", pkg).put("app", app))
+        // only a REAL login code (SMS naming WhatsApp/Telegram, or the official "Telegram" account) - never a chat
+        // message that merely says "code"/"OTP" (device finding 2026-11-26)
+        val loginApp = ScamSignalLogic.loginCodeApp(pkg, extras.getCharSequence("android.title")?.toString(), text, isSmsApp(pkg))
+        if (loginApp != null && firstSeenRecently(noticeKey("code"), now)) {
+            val app = loginApp
+            // app closed: alert at once from here (like new-device notices); app open: the app shows its own alert
+            if (!BackgroundScanner.onLoginCode(this, app, queue)) addEvent(prefs, JSONObject().put("kind", "LOGIN_CODE").put("pkg", pkg).put("app", app))
         }
         // 4. new device / linked device notices
         if (mentionsApp && (low.contains("new login") || low.contains("new device") || low.contains("linked device")
@@ -73,6 +140,30 @@ class AdNotificationListener : NotificationListenerService() {
         }
     }
 
+    override fun onNotificationRemoved(sbn: StatusBarNotification) { CallShield.onNotificationRemoved(sbn) } // 21.x call over
+
+    override fun onListenerDisconnected() { if (instance === this) instance = null; super.onListenerDisconnected() }
+
+    /** Default SMS app or a known SMS app (sender name in the notification title). */
+    private fun isSmsApp(pkg: String): Boolean = pkg in FakeSenderRules.SMS_APPS ||
+        pkg == (try { android.provider.Telephony.Sms.getDefaultSmsPackage(this) } catch (_: Exception) { null })
+
+    /** Threat history (never the message text or the full number). Offline / signed out: skipped. */
+    private fun reportThreat(type: String, severity: String, title: String, detail: String) {
+        Thread { try { BackgroundScanner.request(this, "/threats", JSONObject().put("type", type).put("severity", severity)
+            .put("title", title).put("detail", detail).put("sourceApp", "notification")) } catch (_: Exception) { } }.start()
+    }
+
+    /** Android 15+ replaces the text of notifications with one-time codes by a fixed system sentence ("Sensitive
+     *  notification content hidden", in the phone's language) for apps like FraudShield. That sentence = an OTP arrived.
+     *  Read from Android's own resources, never hard-coded, so every language works. */
+    private fun hasSensitiveContent(sbn: StatusBarNotification): Boolean {
+        val marker = redactedMarker ?: return false
+        val e = sbn.notification.extras
+        return listOfNotNull(e.getCharSequence("android.text"), e.getCharSequence("android.bigText"))
+            .any { it.toString().contains(marker) }
+    }
+
     @Synchronized
     private fun addEvent(prefs: android.content.SharedPreferences, e: JSONObject) {
         val arr = JSONArray(prefs.getString(EVENTS, "[]"))
@@ -80,6 +171,8 @@ class AdNotificationListener : NotificationListenerService() {
         arr.put(e)
         prefs.edit().putString(EVENTS, arr.toString()).apply()
     }
+
+    private var simReceiver: android.content.BroadcastReceiver? = null
 
     companion object {
         const val PREFS = "fraudshield_events"
@@ -99,6 +192,40 @@ class AdNotificationListener : NotificationListenerService() {
         }
 
         private val LOCK = Any()
+
+        /** Android's own "content hidden" sentence (Android 15+), or null where the system has none. */
+        val redactedMarker: String? by lazy {
+            try {
+                val r = android.content.res.Resources.getSystem()
+                val id = r.getIdentifier("redacted_notification_message", "string", "android")
+                if (id != 0) r.getString(id).trim().takeIf { it.length >= 8 } else null
+            } catch (_: Throwable) { null }
+        }
+
+        @Volatile var instance: AdNotificationListener? = null
+
+        /** Keys of the notifications showing now; null = the listener is not connected (cannot tell). */
+        fun activeKeys(): Set<String>? = try { instance?.activeNotifications?.map { it.key }?.toSet() } catch (_: Exception) { null }
+
+        /** 21.x: is this chat-app call notification still there in the same phase (still ringing / still in a call)? */
+        fun callNotificationStillRinging(key: String, ringing: Boolean): Boolean = try {
+            val n = instance?.activeNotifications?.firstOrNull { it.key == key }?.notification
+            n != null && n.actions.orEmpty().any { if (ringing) CallCutLogic.isAnswerAction(it.title?.toString()) else CallCutLogic.isDeclineAction(it.title?.toString()) }
+        } catch (_: Exception) { false }
+
+        /** Message-based alerts: once per body per 24 h, remembered across restarts (max 300 entries). */
+        @Synchronized fun firstAlertToday(ctx: Context, key: String): Boolean {
+            val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            val o = try { JSONObject(p.getString("alerted", "{}")) } catch (_: Exception) { JSONObject() }
+            val last = o.optLong(key, 0)
+            if (now - last < 24 * 3600_000L) return false
+            val keep = JSONObject()
+            o.keys().asSequence().filter { now - o.optLong(it) < 24 * 3600_000L }.toList().takeLast(299).forEach { keep.put(it, o.optLong(it)) }
+            keep.put(key, now)
+            p.edit().putString("alerted", keep.toString()).apply()
+            return true
+        }
 
         /** 15.2: other parts (live scam guard) hand events to the app through the same queue. */
         @Synchronized

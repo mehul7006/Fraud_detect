@@ -58,14 +58,28 @@ void main() {
     await t.tap(find.byKey(const Key('app-block')));
     await t.pumpAndSettle();
     expect(native.firewall, isEmpty);
+    await t.ensureVisible(find.byKey(const Key('app-revoke')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('app-revoke')));
     await t.pump();
     expect(native.calls.where((c) => c.method == 'openAppPermissions').single.arguments, {'package': 'com.phonepe.reward.app'});
+    await t.ensureVisible(find.byKey(const Key('app-uninstall')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('app-uninstall')));
     await t.pump();
     expect(native.count('uninstallApp'), 1);
+    await t.ensureVisible(find.byKey(const Key('app-ignore')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('app-ignore')));
     await t.pumpAndSettle();
     expect(native.calls.where((c) => c.method == 'appIgnore').single.arguments, {'package': 'com.phonepe.reward.app', 'ignore': true});
+  });
+
+  /// Device finding 2026-11-28: "turn on fake-website protection" was shown while it WAS on.
+  testWidgets('protection on but no traffic yet: says nothing was seen, not "turn it on"', (t) async {
+    native.appNetwork = {'domains': [], 'vpnOn': true};
+    await pump(t);
+    expect(find.textContaining('Nothing seen in the last 7 days'), findsOneWidget);
+    expect(find.text('No data - turn on fake-website protection to see this.'), findsNothing);
   });
 }

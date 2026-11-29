@@ -90,4 +90,40 @@ class SettingsStore {
   }
 
   Future<void> removeQueued(String url) async => _saveQueue((await queuedLinks()).where((e) => e['url'] != url).toList());
+
+  // ---- last server answers, shown while offline instead of an error (offline-first) ----
+  Future<void> saveCache(String name, Map<String, dynamic> value) async => (await _p)
+      .setString('cache_$name', jsonEncode({'at': DateTime.now().millisecondsSinceEpoch, 'v': value}));
+
+  /// The saved answer and when it was saved, or null.
+  Future<({Map<String, dynamic> value, DateTime at})?> cache(String name) async {
+    final raw = (await _p).getString('cache_$name');
+    if (raw == null) return null;
+    try {
+      final m = jsonDecode(raw) as Map<String, dynamic>;
+      return (value: Map<String, dynamic>.from(m['v'] as Map), at: DateTime.fromMillisecondsSinceEpoch((m['at'] as num).toInt()));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ---- files found while the server could not be reached: checked when it answers again (offline-first) ----
+  static const _fileQueue = 'offline_file_queue';
+  static const maxFileQueue = 50;
+
+  Future<List<Map<String, dynamic>>> queuedFiles() async {
+    final raw = (await _p).getString(_fileQueue);
+    if (raw == null) return [];
+    return (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<void> _saveFiles(List<Map<String, dynamic>> l) async => (await _p).setString(_fileQueue, jsonEncode(l));
+
+  Future<void> enqueueFile(Map<String, dynamic> f) async {
+    final l = (await queuedFiles()).where((e) => e['path'] != f['path']).toList()..add(f);
+    await _saveFiles(l.length > maxFileQueue ? l.sublist(l.length - maxFileQueue) : l);
+  }
+
+  Future<void> removeQueuedFile(String path) async =>
+      _saveFiles((await queuedFiles()).where((e) => e['path'] != path).toList());
 }

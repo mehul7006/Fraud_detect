@@ -30,8 +30,16 @@ takeover. This policy explains exactly what the app reads on your phone, what it
 - **VirusTotal** (Google) receives only the file fingerprint (2.5) – never the file.
 - **Firebase Cloud Messaging** (Google) delivers our warnings to your phone. It receives a push token for your app
   install and the short warning title (e.g. "Account takeover in progress") – no links, numbers or account details.
+- **Firebase Authentication** (Google) handles sign-in: your email address and password (stored by Firebase as a
+  one-way hash, never seen by FraudShield), or your Google account's name, email and picture if you choose
+  "Continue with Google". Firebase sends the email-verification and password-reset emails. FraudShield's server
+  only receives a signed proof that you are signed in and your verified email address.
 - **Firebase Crashlytics** (Google), release builds only: when the app crashes, a crash report (technical stack
   trace, phone model, Android version, app version) so we can fix the bug. No messages, contacts or account data.
+- **Have I Been Pwned – Pwned Passwords** (leak check, 20.6): when you create an account or use "Has my password
+  leaked?", the password is turned into a one-way code (SHA-1) **on your phone** and only the **first 5 characters**
+  of that code are sent. The service answers with a list of codes, and your phone compares the rest itself. Your
+  password and its full code never leave the phone.
 - **No advertising, no analytics SDKs, no selling or sharing of data** with anyone else.
 - Our hosting provider stores the data on our behalf in [region], encrypted in transit (HTTPS) and at rest.
 

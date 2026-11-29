@@ -40,6 +40,12 @@ public class ThreatEvent {
     public Long getUserId() { return userId; }
     public ThreatType getType() { return type; }
     public Severity getSeverity() { return severity; }
+    /** 20.1 review: an OPEN one-at-a-time threat is upgraded when a more severe report of the same type arrives. */
+    public void upgrade(Severity s, String newTitle, String newDetail) {
+        this.severity = s;
+        if (newTitle != null && !newTitle.isBlank()) this.title = newTitle;
+        if (newDetail != null && !newDetail.isBlank()) this.detail = newDetail;
+    }
     public String getTitle() { return title; }
     public String getDetail() { return detail; }
     public String getExplanationEn() { return explanationEn; }

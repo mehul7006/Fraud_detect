@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>FraudShield Admin</title>
+  <link rel="stylesheet" href="admin.css">
+  <script src="admin.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <h1>FraudShield Admin</h1>
+    <button id="logout" type="button" class="ghost" hidden>Log out</button>
+  </header>
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <main id="main">
+    <!-- sign in (admins only: the API answers 403 for everyone else) -->
+    <section id="login" class="card" aria-labelledby="login-h">
+      <h2 id="login-h">Sign in</h2>
+      <p class="muted">Use an account that has the ADMIN role (deploy/README.md: ADMIN_EMAIL).</p>
+      <form id="login-form" novalidate>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="username" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <fieldset id="method-box" hidden>
+          <legend>Sign in with</legend>
+          <label class="inline"><input type="radio" name="method" value="firebase" checked> Firebase account</label>
+          <label class="inline"><input type="radio" name="method" value="password"> Server password (dev)</label>
+        </fieldset>
+        <button type="submit">Sign in</button>
+      </form>
+      <p id="no-login" class="warn" hidden>No sign-in is enabled on this server: set FIREBASE_WEB_API_KEY, or turn on the dev password login.</p>
+    </section>
+
+    <div id="app" hidden>
+      <nav class="tabs" role="tablist" aria-label="Admin sections">
+        <button role="tab" id="tab-reports" aria-controls="panel-reports" aria-selected="true">Reports</button>
+        <button role="tab" id="tab-feedback" aria-controls="panel-feedback" aria-selected="false">Feedback</button>
+        <button role="tab" id="tab-numbers" aria-controls="panel-numbers" aria-selected="false">Numbers</button>
+        <button role="tab" id="tab-blocklist" aria-controls="panel-blocklist" aria-selected="false">Block list</button>
+        <button role="tab" id="tab-apps" aria-controls="panel-apps" aria-selected="false">App labels</button>
+        <button role="tab" id="tab-versions" aria-controls="panel-versions" aria-selected="false">Versions</button>
+      </nav>
+
+      <section id="panel-reports" role="tabpanel" aria-labelledby="tab-reports" class="card">
+        <h2>Community reports waiting for review</h2>
+        <p class="muted">Links and UPI IDs reported by users. Confirm = it is a scam (a website also goes on the block list); Clear = not a scam (the reporters' trust goes down).</p>
+        <button type="button" class="ghost" data-reload="reports">Reload</button>
+        <div id="reports-list" class="list"></div>
+      </section>
+
+      <section id="panel-feedback" role="tabpanel" aria-labelledby="tab-feedback" class="card" hidden>
+        <h2>Link feedback</h2>
+        <p class="muted">Users said a verdict was wrong. Only the website's host is stored.</p>
+        <button type="button" class="ghost" data-reload="feedback">Reload</button>
+        <div id="feedback-list" class="list"></div>
+      </section>
+
+      <section id="panel-numbers" role="tabpanel" aria-labelledby="tab-numbers" class="card" hidden>
+        <h2>Clear a wrongly reported number</h2>
+        <p class="muted">The number is hashed on the server, exactly like the reports; it is never stored in plain text.</p>
+        <form id="number-form" novalidate>
+          <label for="number">Phone number</label>
+          <input id="number" type="tel" inputmode="tel" placeholder="+91 98765 43210" required>
+          <button type="submit">Clear this number</button>
+        </form>
+      </section>
+
+      <section id="panel-blocklist" role="tabpanel" aria-labelledby="tab-blocklist" class="card" hidden>
+        <h2>Block list</h2>
+        <form id="block-form" novalidate class="row-form">
+          <div>
+            <label for="block-kind">Kind</label>
+            <select id="block-kind"><option value="DOMAIN">Website (domain)</option><option value="SHA256">File (SHA-256)</option></select>
+          </div>
+          <div class="grow">
+            <label for="block-value">Value</label>
+            <input id="block-value" required placeholder="fake-bank-kyc.top">
+          </div>
+          <div class="grow">
+            <label for="block-reason">Reason</label>
+            <input id="block-reason" maxlength="200" placeholder="Phishing, confirmed">
+          </div>
+          <button type="submit">Add</button>
+        </form>
+        <label for="block-filter">Filter</label>
+        <input id="block-filter" type="search" placeholder="Type to filter">
+        <div id="blocklist-list" class="list"></div>
+      </section>
+
+      <section id="panel-apps" role="tabpanel" aria-labelledby="tab-apps" class="card" hidden>
+        <h2>App labels</h2>
+        <p class="muted">BAD = always flagged on phones; GOOD = never flagged.</p>
+        <form id="app-form" novalidate class="row-form">
+          <div class="grow"><label for="app-pkg">Package name</label><input id="app-pkg" required placeholder="com.example.app"></div>
+          <div class="grow"><label for="app-label">Name</label><input id="app-label" maxlength="120"></div>
+          <div><label for="app-verdict">Verdict</label>
+            <select id="app-verdict"><option>BAD</option><option>GOOD</option></select></div>
+          <div class="grow"><label for="app-cert">Signing cert SHA-256 (optional)</label><input id="app-cert" maxlength="400"></div>
+          <button type="submit">Save</button>
+        </form>
+        <label for="app-show">Show</label>
+        <select id="app-show"><option>BAD</option><option>GOOD</option></select>
+        <div id="apps-list" class="list"></div>
+      </section>
+
+      <section id="panel-versions" role="tabpanel" aria-labelledby="tab-versions" class="card" hidden>
+        <h2>What phones download</h2>
+        <button type="button" class="ghost" data-reload="versions">Reload</button>
+        <dl id="versions-list" class="facts"></dl>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

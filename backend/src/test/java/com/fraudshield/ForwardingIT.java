@@ -42,7 +42,7 @@ class ForwardingIT {
     // ---------- helpers ----------
     private String token() throws Exception {
         String body = mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"" + UUID.randomUUID() + "@t.com\",\"password\":\"password123\"}"))
+                .content("{\"email\":\"" + UUID.randomUUID() + "@t.com\",\"password\":\"Fraud-Shield-9\"}"))
                 .andReturn().getResponse().getContentAsString();
         return body.replaceAll(".*\"token\":\"([^\"]+)\".*", "$1");
     }

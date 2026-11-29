@@ -35,7 +35,7 @@ class RateLimitIT {
     private ResultActions register(String ip) throws Exception {
         return mvc.perform(post("/api/v1/auth/register").with(r -> { r.setRemoteAddr(ip); return r; })
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"" + UUID.randomUUID() + "@t.com\",\"password\":\"password123\"}"));
+                .content("{\"email\":\"" + UUID.randomUUID() + "@t.com\",\"password\":\"Fraud-Shield-9\"}"));
     }
 
     private String token(ResultActions r) throws Exception {

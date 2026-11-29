@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/api_client.dart';
 import '../core/native_bridge.dart';
+import 'call_guard_settings_screen.dart';
 import 'consent_screen.dart';
 import 'states.dart';
 import '../core/protection_engine.dart';
@@ -144,6 +145,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
+                // Call Shield (auto-cut, warning screen, read aloud) is also reachable from Settings - owners looked here
+                FeatureTile(
+                  tileKey: const Key('settings-call-shield'),
+                  icon: Icons.phone_disabled_rounded, feature: Feature.call,
+                  title: context.l10n.csTitle, status: context.l10n.csSettingsSub, tone: Tone.info,
+                  trailingIcon: Icons.chevron_right_rounded,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CallGuardSettingsScreen())),
+                ),
                 _group(context, Icons.translate_rounded, Feature.message, context.l10n.language, null, [
                   RadioGroup<String>(
                     groupValue: _language,

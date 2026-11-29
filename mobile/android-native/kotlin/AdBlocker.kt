@@ -156,7 +156,9 @@ object AdBlocker {
         if (code != 200 || body == null) return false
         val m = JSONObject(body)
         val version = m.optLong("version"); val count = m.optInt("count"); val sha = m.optString("sha256")
-        if (count == 0 || version == policy.list.version) return true
+        // same version AND same file: nothing to do. Version alone is not enough - the Play and website lists share
+        // version numbers, so after switching builds the phone kept the Play list (no ads) - device finding 2026-11-25.
+        if (count == 0 || (version == policy.list.version && sha == prefs(ctx).getString("list_sha", null))) return true
         if (!DomainGuard.verify(BlockList.canonical(variant, version, count, sha), m.optString("signature"), DomainGuard.BLOCKLIST_PUBLIC_KEY)) {
             android.util.Log.w("FraudShield", "block list signature invalid - ignored"); return false
         }
@@ -170,11 +172,12 @@ object AdBlocker {
         tmp.writeBytes(bytes)
         if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
         policy.list = list
-        prefs(ctx).edit().putLong("list_synced", System.currentTimeMillis()).apply()
+        prefs(ctx).edit().putLong("list_synced", System.currentTimeMillis()).putString("list_sha", sha).apply()
         return true
     }
 
-    private fun download(ctx: Context, path: String): ByteArray? = try {
+    /** Authenticated binary GET (block list 18.2, message model 14.3), max 64 MB. */
+    internal fun download(ctx: Context, path: String): ByteArray? = try {
         val s = BackgroundSession.load(ctx) ?: return null
         val c = URL(s.apiBase.trimEnd('/') + path).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000; c.readTimeout = 60_000

@@ -102,10 +102,12 @@ public class AppPrivacyService {
             f.add(new Finding(Math.min(50, perm), "PERMISSION_NOT_NEEDED",
                     (cat == Category.UNKNOWN ? "Asks for" : "A " + label(cat) + " app asks for") + ": " + String.join(", ", extra)));
 
-        if (sideloaded) f.add(new Finding(15, "SIDELOADED", "Installed from outside the app store"));
-        if (sideloaded && requested.contains(Group.SMS) && (requested.contains(Group.OVERLAY) || requested.contains(Group.ACCESSIBILITY)))
-            f.add(new Finding(60, "BANKING_TROJAN_PATTERN",
+        // the trojan pattern already says "installed from outside the app store": one sentence, same total score (15 + 60)
+        boolean trojan = sideloaded && requested.contains(Group.SMS) && (requested.contains(Group.OVERLAY) || requested.contains(Group.ACCESSIBILITY));
+        if (trojan)
+            f.add(new Finding(75, "BANKING_TROJAN_PATTERN",
                     "Installed from outside the app store and can read your SMS and control the screen - how banking trojans steal OTPs"));
+        else if (sideloaded) f.add(new Finding(15, "SIDELOADED", "Installed from outside the app store"));
         if (cat == Category.LOAN && (requested.contains(Group.CONTACTS) || requested.contains(Group.SMS) || requested.contains(Group.CALL_LOG)))
             f.add(new Finding(40, "LOAN_APP_DATA_GRAB", "Loan app that wants your contacts / SMS / call history - used to harass borrowers"));
         if (a.targetSdk() != null && a.targetSdk() > 0 && a.targetSdk() < 23)
@@ -136,7 +138,13 @@ public class AppPrivacyService {
     /** Known-good or official app that is provably the real one (Play-installed, or certificate matches). */
     private boolean trustedGenuine(AppInfo a) {
         var off = official.byPackage(a.packageName());
-        if (off.isPresent() && AppTrust.check(off.get().certSha256(), a.certSha256(), a.installer()) == AppTrust.Result.GENUINE) return true;
+        if (off.isPresent()) {
+            var t = AppTrust.check(off.get().certSha256(), a.certSha256(), a.installer());
+            if (t == AppTrust.Result.GENUINE) return true;
+            // the official certificate is on record (V19) and this app is signed with another key: never "genuine" via
+            // the known-good list below either
+            if (t == AppTrust.Result.FAKE) return false;
+        }
         if (reputation == null) return false;
         return reputation.findByPackageName(a.packageName())
                 .filter(r -> "GOOD".equals(r.getVerdict()))

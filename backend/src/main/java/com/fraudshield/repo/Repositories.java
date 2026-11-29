@@ -12,11 +12,16 @@ public final class Repositories {
     @Repository
     public interface UserRepository extends JpaRepository<User, Long> {
         Optional<User> findByEmail(String email);
+        Optional<User> findByFirebaseUid(String firebaseUid);
     }
 
     @Repository
     public interface RefreshTokenRepository extends JpaRepository<com.fraudshield.domain.RefreshToken, Long> {
         Optional<com.fraudshield.domain.RefreshToken> findByTokenHash(String tokenHash);
+        /** Row lock: two refreshes of the same token wait for each other instead of both rotating it. */
+        @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+        @org.springframework.data.jpa.repository.Query("select t from RefreshToken t where t.tokenHash = :h")
+        Optional<com.fraudshield.domain.RefreshToken> lockByTokenHash(@org.springframework.data.repository.query.Param("h") String tokenHash);
         List<com.fraudshield.domain.RefreshToken> findByFamily(String family);
         List<com.fraudshield.domain.RefreshToken> findByUserIdAndRevokedAtIsNull(Long userId);
     }

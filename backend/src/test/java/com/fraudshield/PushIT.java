@@ -89,7 +89,7 @@ class PushIT {
 
     private String user() throws Exception {
         String body = mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"" + UUID.randomUUID() + "@t.com\",\"password\":\"password123\"}")).andReturn().getResponse().getContentAsString();
+                .content("{\"email\":\"" + UUID.randomUUID() + "@t.com\",\"password\":\"Fraud-Shield-9\"}")).andReturn().getResponse().getContentAsString();
         return new ObjectMapper().readTree(body).get("token").asText();
     }
 

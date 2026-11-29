@@ -38,7 +38,9 @@ class DomainGuard(private val now: () -> Long = System::currentTimeMillis) {
         if (h.isNotEmpty() && parents.any { sha256(it) in h }) return Action.BLOCK_LIST
         for (p in parents) {
             val v = verdicts[p] ?: continue
-            if (now() - v.at > VERDICT_MS) { verdicts.remove(p); continue }
+            // a "not malicious" answer is trusted only briefly: one soft / mistaken answer must never hide a fake site
+            // for a whole day (device finding 2026-11-26: a known fake bank site stayed open for hours)
+            if (now() - v.at > (if (v.malicious) VERDICT_MS else SAFE_VERDICT_MS)) { verdicts.remove(p); continue }
             if (v.malicious) return Action.BLOCK_VERDICT
             return Action.ALLOW
         }
@@ -73,6 +75,7 @@ class DomainGuard(private val now: () -> Long = System::currentTimeMillis) {
 
     companion object {
         const val VERDICT_MS = 24 * 3600_000L
+        const val SAFE_VERDICT_MS = 30 * 60_000L
 
         /** Public DNS-over-HTTPS servers: an app using one would bypass the VPN's DNS check. */
         val DOH_HOSTS = setOf(

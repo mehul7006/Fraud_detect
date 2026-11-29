@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../core/api_client.dart';
 import '../core/native_bridge.dart';
 import '../core/settings_store.dart';
 import '../l10n/l10n.dart';
 import '../ui/screen_kit.dart';
 import '../ui/theme.dart';
+import 'guardian_auto.dart';
 
 /// 15.8 (extends 7.4): one family member, saved on this phone only (same storage as the 7.4 emergency contact).
 /// The STOP screen and every CRITICAL alert offer one tap to call / message them; the user always taps Send, nothing
 /// goes automatically and no message content is ever included. Removing the guardian switches it off at once.
 class GuardianScreen extends StatefulWidget {
   final SettingsStore? settings;
-  const GuardianScreen({super.key, this.settings});
+  final ApiClient? api; // 19.2 automatic alerts through the server
+  const GuardianScreen({super.key, this.settings, this.api});
   @override
   State<GuardianScreen> createState() => _GuardianScreenState();
 }
@@ -88,6 +91,8 @@ class _GuardianScreenState extends State<GuardianScreen> {
               ]),
             ),
           ),
+        const SizedBox(height: 8),
+        GuardianAutoSection(api: widget.api), // 19.2
       ]),
     );
   }

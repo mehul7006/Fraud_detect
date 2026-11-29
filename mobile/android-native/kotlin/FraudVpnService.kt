@@ -36,16 +36,20 @@ class FraudVpnService : VpnService() {
     private var tun: ParcelFileDescriptor? = null
     @Volatile private var running = false
     private var reader: Thread? = null
-    private val pool = Executors.newFixedThreadPool(8)
-    private val checks = Executors.newFixedThreadPool(3)
+    // 16: a lookup of an unknown site now waits (max CHECK_HOLD_MS) for the server's verdict before it is answered
+    private val pool = Executors.newFixedThreadPool(16)
+    private val checks = Executors.newFixedThreadPool(6)
+    /** one server check per name; parallel lookups of the same name (A + AAAA + HTTPS) share it */
+    private val pendingChecks = ConcurrentHashMap<String, java.util.concurrent.Future<DomainGuard.Verdict?>>()
     private val sched = Executors.newSingleThreadScheduledExecutor()
-    private val inFlight = ConcurrentHashMap.newKeySet<String>()
     private val lastAlert = ConcurrentHashMap<String, Long>()
     private lateinit var out: FileOutputStream
     private lateinit var traffic: TrafficStore
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) { stopVpn(userStopped = true); return START_NOT_STICKY }
+        if (intent?.action == ACTION_PAUSE) { pauseVpn(intent.getIntExtra("minutes", 10)); return START_STICKY }
+        if (intent?.action == ACTION_RESUME) { resumeVpn(); return START_STICKY }
         if (!running) startVpn()
         return START_STICKY // also covers Always-on VPN and restarts by the system (12.9)
     }
@@ -63,30 +67,72 @@ class FraudVpnService : VpnService() {
         loadBlocklist(this)
         AdBlocker.init(this, BuildConfig.FS_FLAVOUR) // 18.3: ad / tracker / malware list (Play build: no ads)
         guard.neverCheck = BackgroundSession.load(this)?.apiBase?.let { setOfNotNull(android.net.Uri.parse(it).host) } ?: emptySet()
+        if (!establishTun()) { stopSelf(); return }
+        startedAt = System.currentTimeMillis()
+        prefs(this).edit().putBoolean(KEY_ENABLED, true).remove(KEY_LAST_STOP).remove(KEY_PAUSED_UNTIL).apply()
+        foreground()
+        startSchedules()
+    }
+
+    /** Opens the VPN interface (start, and again after a pause). Bank / UPI apps are left outside it (VpnBypass). */
+    private fun establishTun(): Boolean {
         val b = Builder().setSession("FraudShield")
             .addAddress(VPN_ADDR4, 32).addDnsServer(DNS4).addRoute(DNS4, 32)
             .addAddress(VPN_ADDR6, 128).addDnsServer(DNS6).addRoute(DNS6, 128)
             .setMtu(1500).setBlocking(true)
             .setConfigureIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
         try { b.addDisallowedApplication(packageName) } catch (_: Exception) { }
+        // bank / UPI apps that refuse to open while a VPN is on: they stay outside FraudShield's VPN and see the normal
+        // network (default on; the VPN only checks site names, and a bank app talks to its own bank)
+        if (prefs(this).getBoolean(KEY_BANK_BYPASS, true)) for (pkg in VpnBypass.installedBankApps(this)) {
+            try { b.addDisallowedApplication(pkg) } catch (_: Exception) { }
+        }
         if (Build.VERSION.SDK_INT >= 29) b.setMetered(false)
         val fd = try { b.establish() } catch (e: Exception) { null }
         if (fd == null) { // not allowed (no consent) or another always-on VPN
             prefs(this).edit().putString(KEY_LAST_STOP, "NOT_ALLOWED").apply()
-            stopSelf(); return
+            return false
         }
         tun = fd
         out = FileOutputStream(fd.fileDescriptor)
         running = true
         instance = this
-        startedAt = System.currentTimeMillis()
-        prefs(this).edit().putBoolean(KEY_ENABLED, true).remove(KEY_LAST_STOP).apply()
-        foreground()
         reader = Thread({ readLoop(FileInputStream(fd.fileDescriptor)) }, "fs-vpn-reader").apply { start() }
+        return true
+    }
+
+    /**
+     * "Pause for N minutes" - for a bank app that still refuses (it looks for ANY VPN on the phone). The service stays
+     * (notification "paused - back on at hh:mm" + Resume button) and switches protection back on by itself.
+     * Not possible with Android's "Block connections without VPN" (the phone would lose internet) -> refused.
+     */
+    private fun pauseVpn(minutes: Int) {
+        if (!running) return
+        if (Build.VERSION.SDK_INT >= 29 && isLockdownEnabled) { prefs(this).edit().putString("pause_refused", "LOCKDOWN").apply(); return }
+        val until = System.currentTimeMillis() + minutes.coerceIn(1, 60) * 60_000L
+        prefs(this).edit().putLong(KEY_PAUSED_UNTIL, until).remove("pause_refused").apply()
+        running = false
+        try { tun?.close() } catch (_: Exception) { }
+        tun = null; reader?.interrupt()
+        try { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification()) } catch (_: Exception) { }
+        sched.schedule({ if (prefs(this).getLong(KEY_PAUSED_UNTIL, 0) == until) resumeVpn() }, until - System.currentTimeMillis(), TimeUnit.MILLISECONDS)
+        android.util.Log.i("FraudShieldVpn", "paused for $minutes min")
+    }
+
+    private fun resumeVpn() {
+        prefs(this).edit().remove(KEY_PAUSED_UNTIL).apply()
+        if (running) return
+        if (!establishTun()) { stopVpn(userStopped = false); return }
+        updateNotification()
+        android.util.Log.i("FraudShieldVpn", "resumed after pause")
+    }
+
+    private fun startSchedules() {
         // each sync on its own: one failing must not stop the others (an exception here used to skip the 18.x list)
         sched.scheduleWithFixedDelay({
             try { syncBlocklist(this) } catch (e: Throwable) { android.util.Log.w("FraudShieldVpn", "blocklist sync failed: ${e.javaClass.simpleName}") }
             try { AppNetworkAnalyzer.sync(this) } catch (e: Throwable) { android.util.Log.w("FraudShieldVpn", "domain categories sync failed: ${e.javaClass.simpleName}") }
+            try { ModelUpdater.sync(this) } catch (e: Throwable) { android.util.Log.w("FraudShieldVpn", "message model sync failed: ${e.javaClass.simpleName}") } // 14.3
             // 17.1: files an app saved into shared folders without its own name (DCIM/Camera, Pictures) are only known
             // through the index - refresh it every 6 h, not once a day (device run: photos taken after the daily refresh)
             try { LeftoverIndex.get(this).refreshIfStale(this, 6L * 3600 * 1000) } catch (e: Throwable) { android.util.Log.w("FraudShieldVpn", "leftover index refresh failed: ${e.javaClass.simpleName}") }
@@ -97,7 +143,10 @@ class FraudVpnService : VpnService() {
         }, 0, 6, TimeUnit.HOURS)
         AppFirewall.refresh(this)
         InstallWatcher.register(this)                                                       // 13.11
+        NetSync.register(this)                                                              // offline-first catch-up
         sched.scheduleWithFixedDelay({ try { WarnScheduler.tick(this) } catch (_: Exception) { }
+            // who can read SMS / control the screen: access gained since last time -> alert (+ internet cut for SMS/screen)
+            try { AccessGuard.watch(this) } catch (e: Throwable) { android.util.Log.w("FraudShieldVpn", "access watch failed: ${e.javaClass.simpleName}") }
             // 18.3: no list yet (no session at start, server down): retry every 15 min instead of waiting 6 h
             if (AdBlocker.policy.list.size == 0) try {
                 android.util.Log.i("FraudShieldVpn", "ad/tracker list retry ok=${AdBlocker.sync(this)} size=${AdBlocker.policy.list.size}")
@@ -151,13 +200,23 @@ class FraudVpnService : VpnService() {
         }
         val cached = cache.get(q.name, q.qtype, q.id)
         if (cached != null) { write(DnsPacket.reply(q, cached)); overhead(t0, 0); return }
+        // CHECK FIRST, ANSWER AFTER (device finding 2026-11-25: a never-seen fake link from WhatsApp could open on the
+        // FIRST tap, because the answer went out before the server's verdict). An unknown site now waits up to
+        // CHECK_HOLD_MS for the verdict; MALICIOUS = never answered + warning. Server slow / offline = answered as
+        // before (never breaks the internet) and the late verdict still blocks + warns.
+        var heldNs = 0L
+        if (action == DomainGuard.Action.CHECK && q.qtype in CHECK_TYPES) {
+            val tHold = System.nanoTime()
+            val v = try { check(q.name, uid).get(CHECK_HOLD_MS, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (e: Exception) { null }
+            heldNs = System.nanoTime() - tHold
+            if (v?.malicious == true) { write(DnsPacket.reply(q, DnsPacket.nxdomain(q))); return } // check() warned already
+        }
         val tUp = System.nanoTime()
         val answer = forward(q.payload) ?: return // no answer: the app retries
-        val upstreamNs = System.nanoTime() - tUp
+        val upstreamNs = System.nanoTime() - tUp + heldNs // the server wait is not our own overhead (12.3)
         cache.put(q.name, q.qtype, answer, ttlCap = if (action == DomainGuard.Action.CHECK) 30 else 3600)
         write(DnsPacket.reply(q, answer))
         overhead(t0, upstreamNs)
-        if (action == DomainGuard.Action.CHECK && q.qtype in CHECK_TYPES) check(q.name, uid)
     }
 
     /** 12.3: our own time per lookup (total minus the upstream server's answer time). */
@@ -186,29 +245,46 @@ class FraudVpnService : VpnService() {
     }
 
     /** 12.4 / 12.6: background server check of one unknown name (domain only, nothing else). */
-    private fun check(name: String, uid: Int) {
-        if (!inFlight.add(name)) return
-        serverChecks.incrementAndGet()
-        checks.execute {
-            try {
-                val (code, body) = BackgroundScanner.request(this, "/scan/domain", JSONObject().put("domain", name))
-                if (code == 200 && body != null) {
-                    val j = JSONObject(body)
-                    val bad = j.optString("verdict") == "MALICIOUS"
-                    val v = DomainGuard.Verdict(bad, j.optString("impersonatedBrand").ifBlank { null },
-                        j.optString("officialUrl").ifBlank { null }, System.currentTimeMillis())
-                    guard.remember(name, v)
-                    if (bad) { cache.clear(); onBlocked(name, uid, v) }
-                }
-            } finally { inFlight.remove(name) }
+    /** Server verdict for one unknown name (domain only). Shared by parallel lookups; null = no answer (offline...).
+     *  A MALICIOUS verdict is remembered and warned about here, also when it arrives after the hold time. */
+    private fun check(name: String, uid: Int): java.util.concurrent.Future<DomainGuard.Verdict?> =
+        pendingChecks.computeIfAbsent(name.lowercase().trimEnd('.')) { key ->
+            serverChecks.incrementAndGet()
+            checks.submit(java.util.concurrent.Callable {
+                try {
+                    val (code, body) = BackgroundScanner.request(this, "/scan/domain", JSONObject().put("domain", key))
+                    if (code == 200 && body != null) {
+                        val j = JSONObject(body)
+                        // a SUSPICIOUS site that imitates a brand (fake bank / UPI / shop) is blocked with the warning too
+                        val bad = j.optString("verdict") == "MALICIOUS" ||
+                            (j.optString("verdict") == "SUSPICIOUS" && j.optString("impersonatedBrand").isNotBlank())
+                        val v = DomainGuard.Verdict(bad, j.optString("impersonatedBrand").ifBlank { null },
+                            j.optString("officialUrl").ifBlank { null }, System.currentTimeMillis())
+                        guard.remember(key, v)
+                        if (bad) { cache.clear(); onBlocked(key, uid, v) }
+                        v
+                    } else null
+                } catch (e: Exception) { null } finally { pendingChecks.remove(key) }
+            })
         }
-    }
 
     private fun onBlocked(name: String, uid: Int, v: DomainGuard.Verdict?) {
         blocked.incrementAndGet()
         val now = System.currentTimeMillis()
-        if ((lastAlert[name] ?: 0) > now - 60_000) return // one alert per site per minute
+        // Apps look the same name up again and again (every few seconds while open). The block always applies; the
+        // alert does not repeat: notification + threat record once per site per day, the warning page at most every
+        // 30 min. Saved, so a VPN restart does not reset it (device finding 2026-11-28: alert every minute).
+        if ((lastAlert[name] ?: 0) > now - PAGE_EVERY_MS) return
         lastAlert[name] = now
+        val ap = getSharedPreferences(ALERT_PREFS, MODE_PRIVATE)
+        val pageAt = ap.getLong("page_$name", 0)
+        val noteAt = ap.getLong("note_$name", 0)
+        if (pageAt > now - PAGE_EVERY_MS) return
+        val notify = noteAt <= now - NOTE_EVERY_MS
+        val ed = ap.edit().putLong("page_$name", now)
+        if (notify) ed.putLong("note_$name", now)
+        ed.apply()
+        if (ap.all.size > 400) trimAlertPrefs(ap, now)
         val app = UidResolver.label(this, uid)
         val title = if (v?.brand != null) "Blocked fake ${v.brand} site" else "Blocked dangerous site"
         val body = buildString {
@@ -218,8 +294,23 @@ class FraudVpnService : VpnService() {
             if (v?.officialUrl != null) append(" Real site: ${v.officialUrl}")
             if (app != null) append("\nOpened by: $app")
         }
-        AlertNotifier.show(this, title, body, name.hashCode())
-        recordBlocked(this, name, v, app)
+        val site = mapOf(BlockedSite.DOMAIN to name, BlockedSite.BRAND to (v?.brand ?: ""), BlockedSite.OFFICIAL to (v?.officialUrl ?: ""),
+            BlockedSite.APP to (app ?: ""))
+        if (notify) {
+            AlertNotifier.show(this, title, body, name.hashCode(), site) // tap = the full warning page
+            recordBlocked(this, name, v, app)
+        }
+        // The browser itself can only say "Address not found" (HTTPS pages cannot be replaced). So FraudShield puts its
+        // own warning page ON TOP of the browser - Android allows that with "Display over other apps" (device finding
+        // 2026-11-25: a notification alone looked like "the site was not blocked").
+        BlockedSite.showNow(this, site)
+    }
+
+    /** Keeps the alert log small: drops entries older than a day. */
+    private fun trimAlertPrefs(ap: android.content.SharedPreferences, now: Long) {
+        val e = ap.edit()
+        for ((k, v) in ap.all) if ((v as? Long ?: 0L) < now - NOTE_EVERY_MS) e.remove(k)
+        e.apply()
     }
 
     private fun foreground() {
@@ -235,14 +326,28 @@ class FraudVpnService : VpnService() {
         }
     }
 
-    private fun notification(): Notification = NotificationCompat.Builder(this, CH)
-        .setSmallIcon(android.R.drawable.ic_lock_lock)
-        .setContentTitle("Fake-website protection is on")
-        .setContentText(if (blocked.get() == 0L) "Checks the sites your apps open. Sees site names only."
-                        else "${blocked.get()} fake site(s) blocked")
-        .setOngoing(true).setPriority(NotificationCompat.PRIORITY_LOW)
-        .setContentIntent(PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
-        .build()
+    private fun notification(): Notification {
+        val hi = CallNotifier.hindi()
+        val until = prefs(this).getLong(KEY_PAUSED_UNTIL, 0)
+        fun action(a: String, req: Int) = PendingIntent.getService(this, req,
+            Intent(this, FraudVpnService::class.java).setAction(a).putExtra("minutes", 10), PendingIntent.FLAG_IMMUTABLE)
+        val b = NotificationCompat.Builder(this, CH)
+            .setSmallIcon(android.R.drawable.ic_lock_lock)
+            .setOngoing(true).setPriority(NotificationCompat.PRIORITY_LOW)
+            .setContentIntent(PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+        if (until > System.currentTimeMillis()) {
+            val at = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(until))
+            b.setContentTitle(if (hi) "वेबसाइट सुरक्षा रुकी है - $at पर अपने आप चालू" else "Website protection paused - back on at $at")
+                .setContentText(if (hi) "बैंक ऐप के लिए रोका गया। कॉल, SMS और ऐप की जाँच चालू है।" else "Paused for a bank app. Call, SMS and app checks keep running.")
+                .addAction(0, if (hi) "अभी चालू करें" else "Resume now", action(ACTION_RESUME, 31))
+        } else {
+            b.setContentTitle("Fake-website protection is on")
+                .setContentText(if (blocked.get() == 0L) "Checks the sites your apps open. Sees site names only."
+                                else "${blocked.get()} fake site(s) blocked")
+                .addAction(0, if (hi) "बैंक ऐप नहीं खुल रहा? 10 मिनट रोकें" else "Bank app won't open? Pause 10 min", action(ACTION_PAUSE, 30))
+        }
+        return b.build()
+    }
 
     /** Counters only - never a domain or an app name. */
     private fun logStats() {
@@ -260,6 +365,13 @@ class FraudVpnService : VpnService() {
     companion object {
         const val ACTION_START = "com.fraudshield.app.VPN_START"
         const val ACTION_STOP = "com.fraudshield.app.VPN_STOP"
+        const val ALERT_PREFS = "fraudshield_vpn_alerts"
+        const val PAGE_EVERY_MS = 30 * 60_000L
+        const val NOTE_EVERY_MS = 24 * 3600_000L
+        const val ACTION_PAUSE = "com.fraudshield.app.VPN_PAUSE"
+        const val ACTION_RESUME = "com.fraudshield.app.VPN_RESUME"
+        const val KEY_PAUSED_UNTIL = "paused_until"
+        const val KEY_BANK_BYPASS = "bank_bypass"
         const val VPN_ADDR4 = "10.111.222.2"
         const val DNS4 = "10.111.222.1"
         const val VPN_ADDR6 = "fdfd:fdfd::2"
@@ -270,6 +382,8 @@ class FraudVpnService : VpnService() {
         const val KEY_ENABLED = "enabled"
         const val KEY_LAST_STOP = "last_stop"
         private val CHECK_TYPES = setOf(DnsPacket.TYPE_A, DnsPacket.TYPE_AAAA, DnsPacket.TYPE_HTTPS)
+        /** longest wait for the server's verdict on an unknown site before it is answered anyway (server ~100-300 ms) */
+        const val CHECK_HOLD_MS = 1500L
 
         val guard = DomainGuard()
         val cache = DnsCache()
@@ -281,6 +395,10 @@ class FraudVpnService : VpnService() {
 
         fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         fun isRunning() = instance?.running == true
+        /** Paused on purpose by the user (bank app) - not "broken"; it comes back by itself. */
+        fun isPaused(ctx: Context) = instance != null && prefs(ctx).getLong(KEY_PAUSED_UNTIL, 0) > System.currentTimeMillis()
+        fun pause(ctx: Context, minutes: Int) { ctx.startService(Intent(ctx, FraudVpnService::class.java).setAction(ACTION_PAUSE).putExtra("minutes", minutes)) }
+        fun resume(ctx: Context) { ctx.startService(Intent(ctx, FraudVpnService::class.java).setAction(ACTION_RESUME)) }
 
         fun start(ctx: Context) {
             val i = Intent(ctx, FraudVpnService::class.java).setAction(ACTION_START)
@@ -288,6 +406,24 @@ class FraudVpnService : VpnService() {
         }
 
         fun stop(ctx: Context) { ctx.startService(Intent(ctx, FraudVpnService::class.java).setAction(ACTION_STOP)) }
+
+        /**
+         * The user wants web protection on, Android's VPN consent is still there, but it is not running - e.g. killed by
+         * an app update on Xiaomi / Oppo / Vivo, which block the "app updated" restart unless Autostart is allowed
+         * (device finding 2026-11-28: protection silently off after an update). Restarts it; false = could not.
+         */
+        fun restartIfWanted(ctx: Context): Boolean {
+            if (!prefs(ctx).getBoolean(KEY_ENABLED, false) || isRunning() || isPaused(ctx)) return true
+            if (prefs(ctx).getString(KEY_LAST_STOP, null) != null) return true // stopped on purpose / another VPN took over: never fight it
+            return try {
+                if (VpnService.prepare(ctx) != null) return false // consent gone: only the user can give it again
+                start(ctx)
+                android.util.Log.i("FraudShieldVpn", "restarted (wanted on, was not running)")
+                true
+            } catch (e: Exception) { // e.g. Android 12+ refusing a start from the background
+                android.util.Log.w("FraudShieldVpn", "restart not allowed now: ${e.javaClass.simpleName}"); false
+            }
+        }
 
         /** 12.7 options: local-only mode, DoH handling, upstream DNS ("system", "cloudflare", "google", "quad9"). */
         fun applyOptions(ctx: Context) {
@@ -350,7 +486,8 @@ class FraudVpnService : VpnService() {
             val p = prefs(ctx)
             val n = overheadCount.get()
             return mapOf(
-                "running" to isRunning(), "prepared" to (prepare(ctx) == null), "enabled" to p.getBoolean(KEY_ENABLED, false),
+                "running" to isRunning(), "pausedUntil" to (if (isPaused(ctx)) p.getLong(KEY_PAUSED_UNTIL, 0) else 0L),
+                "bankBypass" to p.getBoolean(KEY_BANK_BYPASS, true), "pauseRefused" to p.getString("pause_refused", null), "prepared" to (prepare(ctx) == null), "enabled" to p.getBoolean(KEY_ENABLED, false),
                 "lastStop" to p.getString(KEY_LAST_STOP, null), "localOnly" to guard.localOnly, "blockDoh" to guard.blockDoh,
                 "upstream" to p.getString("upstream", "system"), "blocklistSize" to guard.blocklistSize(),
                 "blocklistVersion" to guard.version, "blocklistSynced" to p.getLong("blocklist_synced", 0),
@@ -358,6 +495,9 @@ class FraudVpnService : VpnService() {
                 "cacheHits" to cache.hits, "avgOverheadMs" to if (n == 0L) 0.0 else overheadMicros.get() / 1000.0 / n,
                 "upstreamErrors" to upstreamErrors.get(), "since" to startedAt, "serverChecks" to serverChecks.get(), "firewallBlocked" to firewallBlocked.get(),
                 "adBlocked" to BlockStats.total.get(), // 18.5
+                // Always-on VPN (phone settings): Android restarts the VPN at once if it stops, so "Turn off" in the app
+                // cannot work - the app explains this instead (device finding, POCO M6 Pro 2026-11-25)
+                "alwaysOn" to (Build.VERSION.SDK_INT >= 29 && instance?.isAlwaysOn == true),
 
                 "recentBlocks" to p.getString("recent_blocks", "[]"),
             ) + VpnState.check(ctx)

@@ -23,7 +23,17 @@ class CallGuardService : CallScreeningService() {
     override fun onScreenCall(details: Call.Details) {
         val t0 = SystemClock.elapsedRealtime()
         if (Build.VERSION.SDK_INT >= 29 && details.callDirection != Call.Details.DIRECTION_INCOMING) {
-            respondToCall(details, CallResponse.Builder().build()); return
+            respondToCall(details, CallResponse.Builder().build()) // outgoing: never blocked
+            // Device finding 2026-11-26 (OnePlus, Jio): a dialled forwarding code ("*401*number", "**21*number#") is
+            // handled as a network code - it never reaches the call log and Jio does not raise the forwarding flag.
+            // Android does show it to us here, the moment it is dialled -> alert at once.
+            val dialled = details.handle?.schemeSpecificPart
+            android.util.Log.i("FraudShieldCall", "outgoing screened forwardingCode=${ForwardingCodes.classify(dialled)}")
+            if (ForwardingCodes.classify(dialled) != null || ForwardingCodes.isOffCode(dialled)) {
+                val app = applicationContext
+                Thread({ try { ForwardingWatch.onOutgoing(app, dialled, "screening") } catch (_: Exception) { } }, "fs-fwd-dial").start()
+            }
+            return
         }
         worker.execute {
             var responded = false
@@ -34,7 +44,7 @@ class CallGuardService : CallScreeningService() {
                 val lists = CallGuardStore.lists(ctx)
                 val canonical = CallNumbers.canonical(raw)
                 val contact = if (raw != null) contactOf(ctx, raw) else null
-                val recent = canonical != null && recentlyCalled(ctx, canonical)
+                val recent = false // owner rule 2026-11-26: only saved contacts are "known" (dialled numbers are not)
                 val d = CallGuardEngine.decide(CallGuardEngine.Input(raw, contact != null, contact?.second == true, recent), lists)
                 val b = CallResponse.Builder()
                 when (d.action) {

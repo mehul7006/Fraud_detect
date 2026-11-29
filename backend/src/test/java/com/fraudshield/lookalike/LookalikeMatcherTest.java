@@ -31,6 +31,21 @@ class LookalikeMatcherTest {
         assertTrue(R.officialBrand("fleepkart.com").isEmpty());
     }
 
+    /** Device finding 2026-11-28: googleapis.com is a public suffix, so "youtubei" looked like a different site. */
+    @ParameterizedTest
+    @ValueSource(strings = {"youtubei.googleapis.com", "youtubeandroidplayer.googleapis.com", "android.googleapis.com",
+            "paytm.withgoogle.com", "youtube.withyoutube.com"})
+    void google_owned_api_hosts_are_not_fakes(String host) {
+        assertTrue(check(host).isEmpty(), host + " flagged: " + check(host));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"sbi-kyc.storage.googleapis.com", "flipkart.storage.googleapis.com", "flipkart-sale.web.app",
+            "sbi-kyc.appspot.com"})
+    void fakes_on_google_hosting_still_flagged(String host) {
+        assertTrue(check(host).isPresent(), "not flagged: " + host);
+    }
+
     /** The roadmap's examples: each is "fake Flipkart" with score >= 80. */
     @ParameterizedTest
     @ValueSource(strings = {"fleepkart.com", "flipkarrt.com", "f1ipkart.com", "flipkart-sale.xyz", "https://flipkart.shop/",

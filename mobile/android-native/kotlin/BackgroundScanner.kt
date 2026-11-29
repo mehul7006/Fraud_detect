@@ -45,12 +45,12 @@ object BackgroundScanner {
     }
 
     /** New-device / linked-device notice while the app is closed: alert now and tell the server (feeds 7.2). */
-    fun onNewDevice(ctx: Context, app: String, fallbackQueue: (JSONObject) -> Unit): Boolean {
+    fun onNewDevice(ctx: Context, app: String, fallbackQueue: (JSONObject) -> Unit, alert: Boolean = true): Boolean {
         appContext = ctx.applicationContext
         if (BackgroundSession.appInForeground) return false
         val s = BackgroundSession.load(ctx) ?: return false
         val name = if (app == "telegram") "Telegram" else "WhatsApp"
-        AlertNotifier.show(ctx, "$name: new device activity",
+        if (alert) AlertNotifier.show(ctx, "$name: new device activity",
             "A new-device or linked-device notice appeared. Open $name and log out all other devices now.", 77)
         worker.execute {
             val (status, _) = post(s, "/threats", JSONObject()
@@ -58,6 +58,26 @@ object BackgroundScanner {
                 .put("severity", "CRITICAL").put("title", "$name new device / session notice")
                 .put("detail", "Seen while FraudShield was closed").put("sourceApp", app))
             if (BackgroundPolicy.queueOnFailure(status)) fallbackQueue(JSONObject().put("kind", "NEW_DEVICE").put("app", app))
+        }
+        return true
+    }
+
+    /** Unrequested WhatsApp / Telegram login code while the app is closed: someone is trying to register / log in
+     *  with this number. Alert NOW (it cannot wait until the user opens FraudShield) and tell the server.
+     *  The code itself is never read into the alert, stored or sent. */
+    fun onLoginCode(ctx: Context, app: String, fallbackQueue: (JSONObject) -> Unit, alert: Boolean = true): Boolean {
+        appContext = ctx.applicationContext
+        if (BackgroundSession.appInForeground) return false
+        val s = BackgroundSession.load(ctx) ?: return false
+        val name = if (app == "telegram") "Telegram" else "WhatsApp"
+        if (alert) AlertNotifier.show(ctx, "$name login code you did not ask for?",
+            "Someone may be trying to log in to your $name. Never share this code. Open FraudShield > Secure $name now.", 78)
+        worker.execute {
+            val (status, _) = post(s, "/threats", JSONObject()
+                .put("type", if (app == "telegram") "TELEGRAM_TAKEOVER" else "WHATSAPP_TAKEOVER")
+                .put("severity", "HIGH").put("title", "$name takeover attempt")
+                .put("detail", "Unrequested login code (seen while FraudShield was closed)").put("sourceApp", app))
+            if (BackgroundPolicy.queueOnFailure(status)) fallbackQueue(JSONObject().put("kind", "LOGIN_CODE").put("app", app))
         }
         return true
     }
@@ -74,17 +94,26 @@ object BackgroundScanner {
         val first = send(s.apiBase, path, json, s.token)
         if (first.first != 401 || s.refresh == null) return first
         val ctx = appContext ?: return first
-        val (code, body) = send(s.apiBase, "/auth/refresh", JSONObject().put("refreshToken", s.refresh), null)
-        if (code != 200 || body == null) {
-            if (code == 401) BackgroundSession.clear(ctx) // refused: wait for the app to hand over a new session
-            return first
+        // One renewal at a time: the VPN asks about many sites at once, and each 401 used to renew with the same refresh
+        // token (device finding 2026-11-28: 3 parallel renewals). A request that waited here uses the fresh token.
+        val token = synchronized(renewLock) {
+            val now = BackgroundSession.load(ctx) ?: return first
+            if (now.token != s.token) now.token // another request renewed meanwhile
+            else {
+                val rt = now.refresh ?: return first
+                val (code, body) = send(s.apiBase, "/auth/refresh", JSONObject().put("refreshToken", rt), null)
+                if (code != 200 || body == null) {
+                    if (code == 401) BackgroundSession.clear(ctx) // refused: wait for the app to hand over a new session
+                    return first
+                }
+                val j = JSONObject(body)
+                j.getString("token").also { BackgroundSession.updateTokens(ctx, it, j.optString("refreshToken").ifBlank { null }) }
+            }
         }
-        val j = JSONObject(body)
-        val token = j.getString("token")
-        BackgroundSession.updateTokens(ctx, token, j.optString("refreshToken").ifBlank { null })
         return send(s.apiBase, path, json, token)
     }
 
+    private val renewLock = Any()
     @Volatile private var appContext: Context? = null
 
     private fun send(apiBase: String, path: String, json: JSONObject?, token: String?): Pair<Int, String?> = try {
@@ -99,6 +128,7 @@ object BackgroundScanner {
         val code = c.responseCode
         val body = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() }
         c.disconnect()
+        if (code in 200..499) appContext?.let { HealthWatch.serverReached(it) } // reachable (self-check, HealthWatch)
         code to body
     } catch (e: Exception) {
         android.util.Log.w("FraudShield", "background request failed: ${e.javaClass.simpleName}")

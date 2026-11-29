@@ -69,6 +69,16 @@ class AppLocalizationsHi extends AppLocalizations {
       'लिंक और फ़ाइल की जाँच सहेज ली जाती है और अपने-आप दोबारा की जाएगी। दोबारा कोशिश के लिए किसी टाइल पर टैप करें।';
 
   @override
+  String threatsSaved(String time) {
+    return 'यह $time की सहेजी गई सूची है। इंटरनेट आते ही अपने-आप अपडेट होगी।';
+  }
+
+  @override
+  String offlineSavedBody(String time) {
+    return 'पिछले नतीजे दिख रहे हैं ($time के)। कॉल, SMS और ऐप-एक्सेस सुरक्षा फ़ोन पर चालू रहती है; बाकी सब इंटरनेट आते ही अपने-आप अपडेट होगा।';
+  }
+
+  @override
   String get couldntCheck => 'अभी जाँच नहीं हो सकी - दोबारा के लिए टैप करें';
 
   @override
@@ -111,6 +121,43 @@ class AppLocalizationsHi extends AppLocalizations {
       'उपलब्ध नहीं - ऐप से आपके ऑपरेटर से जाँच नहीं हो सकती';
 
   @override
+  String get vpnBankTitle => 'बैंक ऐप कह रहा है \"VPN बंद करें\"?';
+
+  @override
+  String get vpnBankBypass => 'बैंक और UPI ऐप को वेब सुरक्षा से बाहर रखें';
+
+  @override
+  String get vpnBankBypassSub =>
+      'ज़्यादातर बैंक ऐप फिर सामान्य रूप से खुलते हैं। कॉल, SMS और ऐप की जाँच चालू रहती है।';
+
+  @override
+  String get vpnPauseBody =>
+      'फिर भी नहीं खुल रहा? वेब सुरक्षा 10 मिनट के लिए रोकें - यह अपने आप फिर चालू हो जाएगी।';
+
+  @override
+  String get vpnPause10 => '10 मिनट रोकें';
+
+  @override
+  String vpnPausedUntil(String time) {
+    return 'वेब सुरक्षा रुकी है। $time पर अपने आप चालू होगी।';
+  }
+
+  @override
+  String get vpnResumeNow => 'अभी चालू करें';
+
+  @override
+  String get vpnPauseLockdown =>
+      'रोक नहीं सकते: फ़ोन की \"VPN के बिना कनेक्शन ब्लॉक करें\" सेटिंग इंटरनेट बंद कर देगी।';
+
+  @override
+  String get fwdWatching =>
+      'अपने आप निगरानी - चालू होते ही आपको चेतावनी मिलेगी';
+
+  @override
+  String get fwdFoundOnPhone =>
+      'इसी फ़ोन पर मिला: फ़ॉरवर्डिंग कोड डायल हुआ या फ़ोन बता रहा है कि फ़ॉरवर्डिंग चालू है।';
+
+  @override
   String get fwdUnknown => 'अज्ञात - ऑपरेटर का जवाब समझ नहीं आया';
 
   @override
@@ -120,6 +167,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get checkManually => 'खुद जाँचें';
+
+  @override
+  String get fwdCheckInSettings => 'फ़ोन सेटिंग में देखें';
 
   @override
   String get carrierReplies => 'ऑपरेटर के जवाब';
@@ -134,6 +184,21 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get close => 'बंद करें';
+
+  @override
+  String get notNow => 'अभी नहीं';
+
+  @override
+  String ignoredAppsTitle(int n) {
+    return '$n अनदेखे ऐप';
+  }
+
+  @override
+  String get ignoredAppsBody =>
+      'आपने इनके बारे में चेतावनी बंद की है। गलती से किया हो तो \"फिर से चेतावनी दें\" दबाएँ।';
+
+  @override
+  String get unignore => 'फिर से चेतावनी दें';
 
   @override
   String get accountSecurity => 'खाते की सुरक्षा';
@@ -689,6 +754,18 @@ class AppLocalizationsHi extends AppLocalizations {
       'Android 14 और नए में केवल अलार्म और कॉलिंग ऐप पूरी स्क्रीन पर आ सकते हैं। इसकी अनुमति दें ताकि गंभीर चेतावनी (कॉल फ़ॉरवर्डिंग चालू, खाता हथियाना) लॉक स्क्रीन पर भी दिखे। इसके बिना भी आपको सूचना मिलती रहेगी।';
 
   @override
+  String get blockedSiteTitle => 'FraudShield ने एक खतरनाक साइट रोकी';
+
+  @override
+  String get blockedSiteReason =>
+      'FraudShield ने यह साइट खुलने से रोक दी। आपका ब्राउज़र सिर्फ़ \"Address not found\" दिखा सकता है - यह FraudShield की रोक है, खराब लिंक नहीं। यह साइट फिर दिखे तो कोई जानकारी न डालें।';
+
+  @override
+  String blockedSiteFrom(String app) {
+    return 'यहाँ से खोला गया: $app';
+  }
+
+  @override
   String fakeSiteTitle(String brand) {
     return 'यह $brand जैसा दिखता है, पर $brand नहीं है';
   }
@@ -745,6 +822,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get vpnTileOn => 'चालू - हर ऐप जो साइट खोलता है उसकी जाँच';
 
   @override
+  String get vpnTilePrivateDns =>
+      'काम नहीं कर रहा - फ़ोन सेटिंग में \"Private DNS\" चालू है। ठीक करने के लिए दबाएँ';
+
+  @override
   String get vpnTileOff => 'बंद - हर ऐप में नकली साइट रोकने के लिए टैप करें';
 
   @override
@@ -786,6 +867,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get vpnTurnOff => 'बंद करें';
 
   @override
+  String get vpnTurnOffProtection => 'FraudShield सुरक्षा बंद करें';
+
+  @override
   String get vpnNotNow => 'अभी नहीं';
 
   @override
@@ -821,6 +905,16 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get vpnOpenVpnSettings => 'VPN सेटिंग खोलें';
+
+  @override
+  String get vpnAlwaysOnTitle => 'Always-on VPN चालू है';
+
+  @override
+  String get vpnAlwaysOnBody =>
+      'आपका फ़ोन FraudShield की सुरक्षा हमेशा चालू रखने के लिए सेट है, इसलिए Android इसे तुरंत फिर से चालू कर देता है। यही सबसे सुरक्षित सेटिंग है।\n\nफिर भी बंद करना हो तो: VPN सेटिंग खोलें, FraudShield के पास गियर दबाएँ और \"Always-on VPN\" बंद करें। फिर यहाँ सुरक्षा बंद कर सकते हैं।';
+
+  @override
+  String get vpnAlwaysOnKeep => 'चालू रखें';
 
   @override
   String get vpnOpenDnsSettings => 'नेटवर्क सेटिंग खोलें';
@@ -917,6 +1011,10 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get appDetailNoNetwork =>
       'कोई डेटा नहीं - इसे देखने के लिए नकली-वेबसाइट सुरक्षा चालू करें।';
+
+  @override
+  String get appDetailNoNetworkYet =>
+      'पिछले 7 दिनों में कुछ नहीं दिखा - सुरक्षा चालू होने के बाद इस ऐप ने किसी साइट से कनेक्ट नहीं किया।';
 
   @override
   String appDetailAdServers(int n) {
@@ -1307,7 +1405,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get callMode4Sub =>
-      'सिर्फ़ कॉन्टैक्ट, जिन्हें आपने कॉल किया, और आपकी अनुमति सूची ही बज सकती है';
+      'सिर्फ़ सेव किए कॉन्टैक्ट और जिन्हें आपने \"स्पैम नहीं\" बताया, वही बज सकते हैं';
 
   @override
   String get callMode4WarnTitle => 'हर अनजान कॉल काटें?';
@@ -1327,7 +1425,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get callContactsBody =>
-      'FraudShield को आपके कॉन्टैक्ट और आपके किए गए नंबर इसी फ़ोन पर जाँचने दें। कुछ भी अपलोड नहीं होता।';
+      'FraudShield को कॉल करने वालों को आपके सेव किए कॉन्टैक्ट से इसी फ़ोन पर मिलाने दें। कुछ भी अपलोड नहीं होता।';
 
   @override
   String get callContactsButton => 'कॉन्टैक्ट और कॉल इतिहास की अनुमति दें';
@@ -1603,7 +1701,13 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String blockStatsDays(int count) {
-    return 'पिछले $count दिन';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'पिछले $count दिन',
+      one: 'पिछले 24 घंटे',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1718,7 +1822,34 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get safeStopBody =>
-      'अनजान कॉलर, स्क्रीन-शेयरिंग ऐप और बैंक ऐप एक साथ - बैंक ठगी ठीक ऐसे ही होती है।';
+      'कॉल करने वाला, स्क्रीन-शेयरिंग ऐप और बैंक ऐप एक साथ - बैंक ठगी ठीक ऐसे ही होती है।';
+
+  @override
+  String get stopMediaBody =>
+      'कॉल चलते समय आपकी फ़ोटो, कैमरा या फ़ाइलें खोली गईं। ठग आपका खाता खाली करने के लिए आधार, PAN, बैंक कार्ड या चेक की फ़ोटो माँगते हैं।';
+
+  @override
+  String get stopMediaStep1 =>
+      'आधार, PAN, बैंक कार्ड या चेक की फ़ोटो कॉल करने वाले को कभी न भेजें';
+
+  @override
+  String get csMedia => 'कॉल के दौरान गैलरी, कैमरा या फ़ाइलें खुलीं';
+
+  @override
+  String get csMediaBody =>
+      'अनसेव नंबर से बात करते समय (फ़ोन या WhatsApp कॉल) फ़ोटो, कैमरा या फ़ाइल मैनेजर खुले: कॉल कट जाएगी - ठग आधार / PAN / कार्ड / चेक की फ़ोटो माँगते हैं। सेव संपर्क: सिर्फ़ चेतावनी।';
+
+  @override
+  String get stopArrestBody =>
+      'कोई खुद को पुलिस, CBI, ED या कस्टम बताकर कॉल या वीडियो कॉल पर आपसे पूछताछ कर रहा है। असली अधिकारी ऐसा कभी नहीं करते - यह \"डिजिटल अरेस्ट\" ठगी है।';
+
+  @override
+  String get stopOtpBody =>
+      'अनजान कॉल और उसी समय एक OTP - कॉल करने वाला आपका कोड लेकर आपका पैसा या खाता लेना चाहता है।';
+
+  @override
+  String get stopRemoteBody =>
+      'अनजान कॉलर ने स्क्रीन-शेयरिंग ऐप खोलने को कहा - इससे वह आपका फ़ोन देख और चला सकता है, आपका बैंक ऐप भी।';
 
   @override
   String get safeStopStep1 => 'अभी कॉल काटें।';
@@ -1903,6 +2034,18 @@ class AppLocalizationsHi extends AppLocalizations {
   String get safeReport => 'धोखे के रूप में रिपोर्ट करें';
 
   @override
+  String threatHistoryOpen(int n) {
+    return 'खतरों का इतिहास - $n खुले';
+  }
+
+  @override
+  String get safeCommunitySuspicious =>
+      'दूसरों ने भी इसकी शिकायत की - संदिग्ध माना गया';
+
+  @override
+  String get safeCommunityConfirmed => 'FraudShield ने स्कैम की पुष्टि की';
+
+  @override
   String get safeReported => 'रिपोर्ट हो गई - धन्यवाद';
 
   @override
@@ -1964,6 +2107,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get homeProtected => 'आप सुरक्षित हैं';
+
+  @override
+  String homeRingLabel(int on, int total) {
+    return '$total में से $on सुरक्षा चालू';
+  }
 
   @override
   String homeNeedsAttention(int n) {
@@ -2063,6 +2211,16 @@ class AppLocalizationsHi extends AppLocalizations {
   String get permOpen => 'खोलें';
 
   @override
+  String get permConfirmHint =>
+      'आपका फ़ोन यह सेटिंग निजी रखता है, इसलिए FraudShield इसे नहीं देख सकता। खोलें दबाएँ, \"No restrictions\" (कोई प्रतिबंध नहीं) चुनें या अनुमति दें, फिर \"मैंने कर दिया\" दबाएँ।';
+
+  @override
+  String get permConfirmDone => 'मैंने कर दिया';
+
+  @override
+  String get permConfirmedByYou => 'चालू (आपने पुष्टि की)';
+
+  @override
   String get permOn => 'चालू';
 
   @override
@@ -2121,7 +2279,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get permNameCallLog => 'कॉल इतिहास';
 
   @override
-  String get permWhyCallLog => 'जिन्हें आपने कॉल किया वे कभी नहीं रोके जाते।';
+  String get permWhyCallLog =>
+      'FraudShield कॉल करने वाले का नंबर देख सके ताकि उसे आपके कॉन्टैक्ट से मिला सके।';
 
   @override
   String get permNameUsage => 'उपयोग की जानकारी';
@@ -2141,4 +2300,730 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get permWhyAutostart =>
       'रीस्टार्ट के बाद सुरक्षा फिर चालू हो। Android यह हमें नहीं दिखाता - कृपया खुद जाँचें।';
+
+  @override
+  String get qrTitle => 'पैसे देने से पहले QR स्कैन करें';
+
+  @override
+  String get qrIntro =>
+      'कैमरा QR कोड पर रखें। FraudShield पहले जाँचता है - यहाँ से कोई पैसा नहीं जाता और कुछ नहीं खुलता।';
+
+  @override
+  String get qrScanButton => 'कैमरे से QR स्कैन करें';
+
+  @override
+  String get qrCameraLabel => 'QR कोड स्कैन करने के लिए कैमरा';
+
+  @override
+  String get qrNoCamera =>
+      'FraudShield को कैमरा सिर्फ़ QR कोड पढ़ने के लिए चाहिए। सेटिंग में कैमरा की अनुमति दें, फिर कोशिश करें।';
+
+  @override
+  String get qrCameraError =>
+      'कैमरा चालू नहीं हो सका। दूसरे कैमरा ऐप बंद करके फिर कोशिश करें।';
+
+  @override
+  String get qrOpenSettings => 'सेटिंग खोलें';
+
+  @override
+  String get qrFound => 'QR कोड पढ़ लिया';
+
+  @override
+  String get qrPlainTitle => 'इस QR में न पेमेंट है न वेबसाइट';
+
+  @override
+  String get qrPlainBody =>
+      'इस QR में सिर्फ़ लिखा हुआ है, इसलिए यहाँ देने या खोलने को कुछ नहीं है। पैसे पाने के लिए भेजे गए QR से कभी पेमेंट न करें।';
+
+  @override
+  String get qrLinkBad => 'खतरनाक वेबसाइट - इसे न खोलें';
+
+  @override
+  String get qrLinkSusp => 'संदिग्ध वेबसाइट - सावधान रहें';
+
+  @override
+  String get qrLinkSafe => 'इस वेबसाइट में कोई चेतावनी नहीं मिली';
+
+  @override
+  String qrLinkFakeBrand(String brand, String url) {
+    return '$brand जैसी दिखती है, पर है नहीं। असली साइट: $url';
+  }
+
+  @override
+  String get qrAgain => 'दूसरा QR स्कैन करें';
+
+  @override
+  String get weekTitle => 'FraudShield के साथ आपका हफ़्ता';
+
+  @override
+  String get weekTileSub => 'पिछले 7 दिनों में क्या रोका गया';
+
+  @override
+  String get weekIntro =>
+      'इस फ़ोन के पिछले 7 दिन: FraudShield ने क्या रोका और किस पर अभी आपका ध्यान चाहिए।';
+
+  @override
+  String get weekQuiet => 'शांत हफ़्ता - कोई खतरा आप तक नहीं पहुँचा।';
+
+  @override
+  String weekStopped(int n) {
+    return 'इस हफ़्ते $n खतरनाक साइटें और कॉल रोकी गईं';
+  }
+
+  @override
+  String weekSites(int n) {
+    return '$n नकली या स्कैम वेबसाइटें रोकी गईं';
+  }
+
+  @override
+  String weekCalls(int n) {
+    return '$n स्कैम या स्पैम कॉल रोकी या चुप की गईं';
+  }
+
+  @override
+  String weekTrackers(int n) {
+    return '$n ट्रैकर और विज्ञापन अनुरोध रोके गए';
+  }
+
+  @override
+  String weekThreats(int n, int open) {
+    return 'इस हफ़्ते $n नए खतरे · $open अभी खुले';
+  }
+
+  @override
+  String get weekThreatsOffline =>
+      'खतरों का इतिहास लोड नहीं हुआ (इंटरनेट नहीं)';
+
+  @override
+  String weekPermsTitle(int n) {
+    return '$n सुरक्षा बंद हैं';
+  }
+
+  @override
+  String get weekPermsBody =>
+      'कुछ सुरक्षा तब तक काम नहीं करती जब तक आप अनुमति न दें। एक मिनट लगेगा।';
+
+  @override
+  String get weekPermsFix => 'अभी ठीक करें';
+
+  @override
+  String get weekAllOn => 'हर सुरक्षा चालू है।';
+
+  @override
+  String get accTitle => 'मेरे फ़ोन तक किसकी पहुँच है';
+
+  @override
+  String get accTileSub =>
+      'SMS / OTP पढ़ने या स्क्रीन चलाने वाले ऐप - उन्हें रोकें';
+
+  @override
+  String get accIntro =>
+      'वे ऐप जो आपके SMS और OTP पढ़ सकते हैं, स्क्रीन देख या चला सकते हैं, या किसी और को अंदर आने देते हैं। जो आपने अनुमति नहीं दी, उसे रोकें।';
+
+  @override
+  String accSummary(int high, int total) {
+    return '$high पर ध्यान दें · $total ऐप';
+  }
+
+  @override
+  String get accHigh => 'OTP चुरा सकते हैं या फ़ोन चला सकते हैं';
+
+  @override
+  String get accMedium => 'जाँच लें';
+
+  @override
+  String get accNone =>
+      'कोई ऐप आपके SMS नहीं पढ़ सकता, स्क्रीन नहीं चला सकता और फ़ोन रिमोट से नहीं चला सकता।';
+
+  @override
+  String get accFailed =>
+      'ऐप की सूची पढ़ी नहीं जा सकी। फिर कोशिश करने के लिए नीचे खींचें।';
+
+  @override
+  String get accKindScreen => 'स्क्रीन देखता और चलाता है';
+
+  @override
+  String get accKindRemote => 'रिमोट कंट्रोल ऐप';
+
+  @override
+  String get accKindSms => 'SMS और OTP पढ़ता है';
+
+  @override
+  String get accKindNotif => 'नोटिफ़िकेशन पढ़ता है';
+
+  @override
+  String get accKindOverlay => 'दूसरे ऐप के ऊपर दिखता है';
+
+  @override
+  String get accKindAdmin => 'डिवाइस एडमिन';
+
+  @override
+  String get accKindAds => 'बहुत विज्ञापन';
+
+  @override
+  String get accBlockInternet => 'अभी इसका इंटरनेट बंद करें';
+
+  @override
+  String get accAllowInternet => 'इंटरनेट फिर चालू करें';
+
+  @override
+  String get accNetBlocked => 'इंटरनेट बंद';
+
+  @override
+  String get accAutoBlocked => 'FraudShield ने रोका';
+
+  @override
+  String get accNotFromPlay => 'Google Play से इंस्टॉल नहीं हुआ';
+
+  @override
+  String accRemove(String what) {
+    return 'हटाएँ: $what';
+  }
+
+  @override
+  String get accLimit =>
+      'इंटरनेट बंद करने से ऐप आपके OTP या स्क्रीन कहीं नहीं भेज सकता। Android किसी ऐप को दूसरा ऐप बंद करने नहीं देता - पहुँच हमेशा के लिए हटाने को हटाएँ या अनइंस्टॉल इस्तेमाल करें।';
+
+  @override
+  String get permNameOverlay => 'दूसरे ऐप के ऊपर चेतावनी दिखाएँ';
+
+  @override
+  String get permWhyOverlay =>
+      'नकली या स्कैम लिंक दबाने पर FraudShield उसे रोकता है और अपना लाल चेतावनी पेज सीधे ब्राउज़र के ऊपर दिखाता है - सिर्फ़ नोटिफ़िकेशन नहीं।';
+
+  @override
+  String get permNameBgPopup => 'बैकग्राउंड में पॉप-अप विंडो (Xiaomi)';
+
+  @override
+  String get permWhyBgPopup =>
+      'चेतावनी पेज ब्राउज़र के ऊपर दिखे, इसके लिए Xiaomi में \"Display pop-up windows while running in the background\" भी चालू करना होता है।';
+
+  @override
+  String get secWaAlertTitle =>
+      'कोई आपके WhatsApp में घुसने की कोशिश कर रहा हो सकता है';
+
+  @override
+  String secWaAlertBody(String what, String time) {
+    return '$time पर: $what। ऊपर दिखाए दो कदम अभी करें।';
+  }
+
+  @override
+  String get secWaWhatCode => 'WhatsApp का लॉगिन कोड जो आपने नहीं माँगा';
+
+  @override
+  String get secWaWhatDevice => 'आपके WhatsApp पर नया डिवाइस या सेशन';
+
+  @override
+  String get secWaClearTitle => 'WhatsApp पर कोई संदिग्ध गतिविधि नहीं मिली';
+
+  @override
+  String get secWaClearBody =>
+      'FraudShield नए जुड़े डिवाइस और लॉगिन कोड पर नज़र रखता है। चेकलिस्ट पूरी करें ताकि कोई खाता न छीन सके।';
+
+  @override
+  String get secWaUnknown =>
+      'अभी जाँच नहीं हो सकी - नीचे की चेकलिस्ट फिर भी काम करती है।';
+
+  @override
+  String get secChecklist => 'आपकी सुरक्षा चेकलिस्ट';
+
+  @override
+  String secProgress(int done, int total) {
+    return '$total में से $done पूरे';
+  }
+
+  @override
+  String get secOpenWa => 'WhatsApp खोलें';
+
+  @override
+  String get secDone => 'हो गया';
+
+  @override
+  String get secOptional => 'वैकल्पिक';
+
+  @override
+  String get secDoNow => 'यह अभी करें';
+
+  @override
+  String get secWaLinkedTitle => 'अनजान डिवाइस लॉग आउट करें';
+
+  @override
+  String get secWaLinkedBody =>
+      'WhatsApp > ⋮ (3 बिंदु) दबाएँ > Linked devices > जो डिवाइस आप नहीं पहचानते उसे दबाएँ > Log out।';
+
+  @override
+  String get secWaPinTitle => 'टू-स्टेप वेरिफ़िकेशन चालू करें';
+
+  @override
+  String get secWaPinBody =>
+      'Settings > Account > Two-step verification > Turn on > 6 अंकों का PIN चुनें जो सिर्फ़ आप जानें।';
+
+  @override
+  String get secWaEmailTitle => 'रिकवरी ईमेल जोड़ें';
+
+  @override
+  String get secWaEmailBody =>
+      'टू-स्टेप वेरिफ़िकेशन में अपना ईमेल जोड़ें - तब सिर्फ़ आप ही PIN बदल सकेंगे।';
+
+  @override
+  String get secWaNotifTitle => 'सुरक्षा सूचनाएँ चालू करें';
+
+  @override
+  String get secWaNotifBody =>
+      'Settings > Account > Security notifications > On। कुछ बदलने पर WhatsApp आपको बताएगा।';
+
+  @override
+  String get secWaPasskeyTitle => 'पासकी जोड़ें';
+
+  @override
+  String get secWaPasskeyBody =>
+      'Settings > Account > Passkeys > Create passkey। तब हर लॉगिन आपके स्क्रीन लॉक से सुरक्षित रहेगा।';
+
+  @override
+  String get secWaReregTitle => 'अगर किसी ने आपका खाता ले लिया';
+
+  @override
+  String get secWaReregBody =>
+      'WhatsApp खोलें और SMS कोड से अपना नंबर फिर से रजिस्टर करें। दूसरा व्यक्ति तुरंत बाहर हो जाएगा। वह कोड किसी को न बताएँ।';
+
+  @override
+  String get secNotInstalled => 'इस फ़ोन पर WhatsApp इंस्टॉल नहीं है';
+
+  @override
+  String get secReviewPerms => 'अनुमतियाँ देखें';
+
+  @override
+  String get secSmsAppsTitle => 'ऐप जो आपके SMS पढ़ या भेज सकते हैं';
+
+  @override
+  String get secSmsNone => 'सिस्टम के अलावा कोई ऐप आपके SMS नहीं पढ़ सकता';
+
+  @override
+  String get secSmsCheckFailed => 'अभी ऐप की सूची नहीं बन सकी।';
+
+  @override
+  String get secFwdOperatorTitle => 'मोबाइल ऑपरेटर पर फ़ॉरवर्डिंग';
+
+  @override
+  String get secFwdOperatorBody =>
+      'कॉल फ़ॉरवर्डिंग को मानक कोड से जाँचा और बंद किया जा सकता है - FraudShield डायलर खोलता है, कॉल आप दबाते हैं। SMS फ़ॉरवर्डिंग सेवा हर ऑपरेटर की अलग होती है: कस्टमर केयर से पूछें (नीचे)।';
+
+  @override
+  String get secFwdCheck => 'कॉल फ़ॉरवर्डिंग जाँचें (*#21#)';
+
+  @override
+  String get secFwdCancel => 'सारी फ़ॉरवर्डिंग बंद करें (##002#)';
+
+  @override
+  String get authForgot => 'पासवर्ड भूल गए?';
+
+  @override
+  String get authNotSetUp =>
+      'ईमेल से साइन-अप अभी हमारी तरफ़ से चालू नहीं है। कृपया बाद में कोशिश करें।';
+
+  @override
+  String get authConfirmPassword => 'पासवर्ड दोबारा लिखें';
+
+  @override
+  String leakPwFound(int n) {
+    return 'यह पासवर्ड डेटा लीक में $n बार मिला है - कोई दूसरा चुनें';
+  }
+
+  @override
+  String get leakTitle => 'क्या मेरा पासवर्ड लीक हुआ?';
+
+  @override
+  String get leakTileSub => 'पासवर्ड को जाने-माने डेटा लीक से जाँचें';
+
+  @override
+  String get leakIntro =>
+      'अपराधी लीक हुए पासवर्ड बैंक, ईमेल और UPI ऐप पर आज़माते हैं। अपना जाँचें - पासवर्ड आपके फ़ोन से बाहर नहीं जाता।';
+
+  @override
+  String get leakPasswordLabel => 'जाँचने वाला पासवर्ड';
+
+  @override
+  String get leakCheckButton => 'जाँचें';
+
+  @override
+  String leakFoundTitle(int n) {
+    return '$n बार लीक हुआ - अभी बदलें';
+  }
+
+  @override
+  String get leakFoundBody =>
+      'यह पासवर्ड हर जगह बदलें जहाँ आप इसे इस्तेमाल करते हैं - पहले ईमेल, बैंक और UPI ऐप। इसे दोबारा कभी न इस्तेमाल करें।';
+
+  @override
+  String get leakCleanTitle => 'जाने-माने लीक में नहीं मिला';
+
+  @override
+  String get leakCleanBody =>
+      'अच्छा है। फिर भी हर ज़रूरी खाते के लिए अलग पासवर्ड रखें।';
+
+  @override
+  String get leakUnknownTitle => 'अभी जाँच नहीं हो सकी';
+
+  @override
+  String get leakUnknownBody => 'इंटरनेट जाँचें और फिर कोशिश करें।';
+
+  @override
+  String get leakPrivacy =>
+      'कैसे काम करता है: पासवर्ड आपके फ़ोन पर ही एक कोड में बदला जाता है और उस कोड के सिर्फ़ पहले 5 अक्षर Have I Been Pwned को भेजे जाते हैं - पासवर्ड कभी नहीं।';
+
+  @override
+  String get authPwMatch => 'दोनों पासवर्ड एक जैसे हैं';
+
+  @override
+  String get authPwMismatch =>
+      'पासवर्ड मेल नहीं खाते - एक ही पासवर्ड दो बार लिखें';
+
+  @override
+  String get authShowPassword => 'पासवर्ड दिखाएँ';
+
+  @override
+  String get authHidePassword => 'पासवर्ड छिपाएँ';
+
+  @override
+  String authResetSent(String email) {
+    return 'हमने $email पर पासवर्ड बदलने का लिंक भेजा है।';
+  }
+
+  @override
+  String get authEnterEmailFirst => 'पहले अपना ईमेल पता लिखें';
+
+  @override
+  String get authGoogle => 'Google से आगे बढ़ें';
+
+  @override
+  String get authOr => 'या';
+
+  @override
+  String get authGoogleNotSetUp =>
+      'Google से लॉगिन अभी उपलब्ध नहीं है। कृपया ईमेल और पासवर्ड से लॉगिन करें।';
+
+  @override
+  String get authVerifyTitle => 'अपना ईमेल पक्का करें';
+
+  @override
+  String authVerifyBody(String email) {
+    return 'हमने $email पर एक लिंक भेजा है। उसे खोलें, फिर वापस आकर \"मैंने पक्का कर दिया\" दबाएँ।';
+  }
+
+  @override
+  String get authCheckSpam => 'नहीं मिला? स्पैम या प्रमोशन फ़ोल्डर देखें।';
+
+  @override
+  String get authResend => 'ईमेल फिर से भेजें';
+
+  @override
+  String get authResent => 'ईमेल फिर से भेज दिया।';
+
+  @override
+  String get authVerifiedBtn => 'मैंने पक्का कर दिया';
+
+  @override
+  String get authNotYet => 'अभी पक्का नहीं हुआ - पहले ईमेल का लिंक खोलें।';
+
+  @override
+  String get authOtherAccount => 'दूसरा खाता इस्तेमाल करें';
+
+  @override
+  String get authEmailInvalid => 'सही ईमेल पता लिखें, जैसे name@example.com';
+
+  @override
+  String get authPw8 => 'कम से कम 8 अक्षर रखें';
+
+  @override
+  String get authPwMax => 'ज़्यादा से ज़्यादा 72 अक्षर रखें';
+
+  @override
+  String get authPwMix => 'अक्षर और अंक दोनों रखें';
+
+  @override
+  String get authPwCommon => 'यह पासवर्ड बहुत आम है - कोई दूसरा चुनें';
+
+  @override
+  String get authPwName => 'पासवर्ड में अपने ईमेल का नाम न रखें';
+
+  @override
+  String authStrength(String level) {
+    return 'पासवर्ड की मज़बूती: $level';
+  }
+
+  @override
+  String get authWeak => 'कमज़ोर';
+
+  @override
+  String get authFair => 'ठीक';
+
+  @override
+  String get authGood => 'अच्छा';
+
+  @override
+  String get authStrong => 'मज़बूत';
+
+  @override
+  String get authTooMany =>
+      'बहुत ज़्यादा कोशिशें। कुछ मिनट रुककर फिर कोशिश करें।';
+
+  @override
+  String get authFailed => 'लॉगिन नहीं हुआ। कृपया फिर कोशिश करें।';
+
+  @override
+  String get secFwdChecking => 'आपके नेटवर्क से पूछ रहे हैं...';
+
+  @override
+  String get secFwdOn =>
+      'फ़ॉरवर्डिंग चालू है - कॉल या SMS किसी और नंबर पर जा रहे हैं';
+
+  @override
+  String get secFwdAllOff =>
+      'आपका नेटवर्क बताता है कि कुछ भी फ़ॉरवर्ड नहीं हो रहा';
+
+  @override
+  String get secFwdUnreadable =>
+      'नेटवर्क का जवाब पढ़ा नहीं जा सका - नीचे के बटन इस्तेमाल करें';
+
+  @override
+  String get secFwdRefusedTitle => 'आपके नेटवर्क ने यह अनुरोध मना कर दिया';
+
+  @override
+  String get secFwdRefusedBody =>
+      'कुछ नेटवर्क (अक्सर 4G पर Vi और Jio) \"Unexpected response from network\" जवाब देते हैं। यह करें:\n1. मोबाइल डेटा चालू करें और फिर कोशिश करें।\n2. सेटिंग > SIM > Preferred network type: 2G वाला विकल्प चुनें, फिर कोशिश करें।\n3. फिर भी न हो तो अपने ऑपरेटर को कॉल करें (Vi 199, Jio 198, Airtel 121) और कहें: \"मेरे नंबर पर सारी कॉल और SMS फ़ॉरवर्डिंग बंद कर दीजिए।\"';
+
+  @override
+  String get secFwdForwarded => 'फ़ॉरवर्ड';
+
+  @override
+  String get secFwdNotForwarded => 'फ़ॉरवर्ड नहीं';
+
+  @override
+  String get secFwdRecheck => 'फिर जाँचें';
+
+  @override
+  String get secFwdTurnOff => 'सारी फ़ॉरवर्डिंग बंद करें';
+
+  @override
+  String get secFwdOffTitle => 'सारी फ़ॉरवर्डिंग बंद करें?';
+
+  @override
+  String get secFwdOffBody =>
+      'FraudShield आपके नेटवर्क से सारी कॉल और SMS फ़ॉरवर्डिंग बंद करने को कहेगा। इससे वॉइसमेल की फ़ॉरवर्डिंग भी हट जाएगी (अगर आप इस्तेमाल करते हैं) - बाद में फिर चालू कर सकते हैं।';
+
+  @override
+  String get secFwdOffConfirm => 'बंद करें';
+
+  @override
+  String get gaTitle => 'परिवार के लिए अपने-आप अलर्ट';
+
+  @override
+  String get gaIntro =>
+      'जब FraudShield कोई स्कैम रोकता है, तो आपके परिवार को अपने-आप अलर्ट मिल सकता है - सिर्फ़ कौन और कब, कभी मैसेज, लिंक या नंबर नहीं।';
+
+  @override
+  String get gaGetMyAlerts => 'परिवार के सदस्य को मेरे अलर्ट मिलें';
+
+  @override
+  String get gaGetMyAlertsBody =>
+      'एक कोड बनाएँ और उन्हें दें (3 लोग तक)। वे इसे अपने FraudShield में डालें।';
+
+  @override
+  String get gaMyName => 'आपका नाम, जैसा उन्हें दिखेगा';
+
+  @override
+  String get gaMyNameHint => 'जैसे पापा, माँ, आशा';
+
+  @override
+  String get gaMakeCode => 'कोड बनाएँ';
+
+  @override
+  String get gaCodeIs => 'परिवार के सदस्य के लिए कोड:';
+
+  @override
+  String get gaCodeValid => 'एक बार, 24 घंटे तक चलता है';
+
+  @override
+  String get gaShare => 'कोड भेजें';
+
+  @override
+  String gaShareText(String code) {
+    return 'कृपया FraudShield में मेरी सुरक्षा करें: FraudShield > स्कैम सहायता > परिवार गार्डियन > परिवार के सदस्य की सुरक्षा करें खोलें और यह कोड डालें: $code';
+  }
+
+  @override
+  String get gaProtectSomeone => 'परिवार के सदस्य की सुरक्षा करें';
+
+  @override
+  String get gaProtectSomeoneBody =>
+      'उनका बनाया कोड डालें। जब भी FraudShield उनके फ़ोन पर स्कैम रोकेगा, आपको अलर्ट मिलेगा।';
+
+  @override
+  String get gaEnterCode => 'उनका 8 अक्षर का कोड';
+
+  @override
+  String get gaAccept => 'सुरक्षा शुरू करें';
+
+  @override
+  String gaYouProtect(String name) {
+    return 'आप $name की सुरक्षा करते हैं';
+  }
+
+  @override
+  String get gaRemove => 'यह जुड़ाव हटाएँ';
+
+  @override
+  String get gaCodeNotFound =>
+      'यह कोड गलत है या इसकी समय-सीमा खत्म हो गई - उनसे नया बनवाएँ।';
+
+  @override
+  String get gaLimit => 'पहले से 3 गार्डियन हैं (या पहले से जुड़े हैं)';
+
+  @override
+  String get gaBadInput =>
+      'कृपया नाम या कोड जाँचें (आप अपना कोड इस्तेमाल नहीं कर सकते)।';
+
+  @override
+  String get permNameCallCut => 'स्कैम कॉल अपने-आप काटें';
+
+  @override
+  String get permWhyCallCut =>
+      'अनसेव नंबर की कॉल में स्कैम का संकेत दिखे (OTP आए, स्क्रीन-शेयरिंग ऐप खुले) तो FraudShield कॉल काट सकता है। सेव संपर्क कभी नहीं कटते।';
+
+  @override
+  String get csTitle => 'कॉल शील्ड - स्कैम कॉल काटें';
+
+  @override
+  String get csIntro =>
+      'अनसेव नंबर की कॉल स्कैम बनने लगे तो FraudShield आपके लिए कॉल काट देता है। सेव संपर्क कभी नहीं कटते।';
+
+  @override
+  String get csOtp => 'कॉल के दौरान OTP आए';
+
+  @override
+  String get csOtpBody =>
+      'अनसेव नंबर से बात करते समय बैंक का कोड आए: कॉल तुरंत कट जाएगी।';
+
+  @override
+  String get csRemote => 'कॉल के दौरान स्क्रीन-शेयरिंग ऐप खुले';
+
+  @override
+  String get csRemoteBody =>
+      'अनसेव नंबर से बात करते समय AnyDesk, TeamViewer जैसे ऐप खुलें: कॉल कट जाएगी।';
+
+  @override
+  String get csVideo => 'अनजान वीडियो कॉल मना करें';
+
+  @override
+  String get csVideoBody =>
+      'अनसेव नंबर से WhatsApp, Telegram, Signal, Skype, IMO, Botim वीडियो कॉल मना होंगी - \"पुलिस\" वीडियो कॉल स्कैम होती है।';
+
+  @override
+  String get csAllVoip => 'सभी अनजान इंटरनेट कॉल मना करें';
+
+  @override
+  String get csAllVoipBody =>
+      'अनसेव नंबर की हर WhatsApp / Telegram / Signal कॉल (वॉइस और वीडियो) मना होगी। सेव किए संपर्क कभी नहीं। नए नंबरों से कॉल की उम्मीद हो (डिलीवरी, नए संपर्क) तो बंद करें।';
+
+  @override
+  String get csSettingsSub =>
+      'स्कैम कॉल काटें · चेतावनी स्क्रीन · बोलकर सुनाएँ';
+
+  @override
+  String get csLoadFailed =>
+      'सेटिंग लोड नहीं हो सकी - फिर कोशिश करने के लिए दबाएँ';
+
+  @override
+  String get csShowWarning => 'स्कैम कॉल कटने के बाद चेतावनी दिखाएँ';
+
+  @override
+  String get csShowWarningBody =>
+      'लाल STOP स्क्रीन खुलेगी और आगे क्या करें बताएगी। बंद: कॉल फिर भी कटेगी और खतरों के इतिहास में सेव होगी, सिर्फ़ छोटा नोटिफ़िकेशन रहेगा।';
+
+  @override
+  String get csSpeakWarning => 'चेतावनी बोलकर सुनाएँ';
+
+  @override
+  String get csSpeakWarningBody =>
+      'फ़ोन STOP चेतावनी बोलकर सुनाएगा। शुरू में बंद - चेतावनी चुपचाप दिखेगी।';
+
+  @override
+  String get csBankWarn =>
+      'अनजान कॉल के दौरान बैंक ऐप खुले: आपको चेतावनी मिलेगी, कॉल नहीं कटेगी।';
+
+  @override
+  String get csBank => 'कॉल के दौरान बैंक या UPI ऐप खुले';
+
+  @override
+  String get csBankBody =>
+      'अनसेव नंबर से बात करते समय (फ़ोन या WhatsApp कॉल) PhonePe, Google Pay, Paytm, आपका बैंक ऐप ... खुले: कॉल कट जाएगी। सिर्फ़ चेतावनी चाहिए तो बंद करें।';
+
+  @override
+  String get csNeedEndCalls =>
+      'अनुमतियाँ पेज पर \"स्कैम कॉल अपने-आप काटें\" की अनुमति दें';
+
+  @override
+  String get csNeedContacts =>
+      'संपर्क और कॉल लॉग की अनुमति दें, ताकि सेव संपर्क पहचाने जाएँ (तब तक कोई सामान्य कॉल नहीं कटेगी)';
+
+  @override
+  String get csNeedNotif => 'नोटिफ़िकेशन एक्सेस दें (OTP और चैट-ऐप कॉल)';
+
+  @override
+  String get csNeedUsage =>
+      'उपयोग एक्सेस दें (स्क्रीन-शेयरिंग ऐप खुलना देखने के लिए)';
+
+  @override
+  String get csHonest =>
+      'FraudShield कभी कॉल नहीं सुनता - Android पर कोई ऐप नहीं सुन सकता। यह वही देखता है जो फ़ोन दिखाता है: कोड आना, ऐप खुलना, कौन कॉल कर रहा है।';
+
+  @override
+  String get csEndedHeadline => 'आपकी सुरक्षा के लिए FraudShield ने कॉल काट दी';
+
+  @override
+  String get csArrestHeadline => 'पुलिस कभी वीडियो कॉल पर गिरफ्तार नहीं करती';
+
+  @override
+  String get csArrestStep1 =>
+      'पुलिस, सीबीआई, ईडी या कस्टम कभी वीडियो कॉल पर पूछताछ या गिरफ्तारी नहीं करते - यह धोखा है';
+
+  @override
+  String get csArrestStep2 =>
+      'कोई जुर्माना, जमा राशि या \"वेरिफ़िकेशन\" पैसा न भेजें';
+
+  @override
+  String get csArrestStep3 => 'कॉल पर न रहें, कैमरा चालू न रखें';
+
+  @override
+  String get csOtpStep1 =>
+      'OTP कभी किसी को न बताएँ - न बैंक को, न पुलिस को, न कॉल पर किसी को';
+
+  @override
+  String get csRemoteStep1 =>
+      'स्क्रीन-शेयरिंग ऐप (AnyDesk, TeamViewer...) बंद करें और अनइंस्टॉल करें';
+
+  @override
+  String get qrOtherAppTitle =>
+      'यह QR कोई दूसरा ऐप या सेटिंग खोलता है - इसे न खोलें';
+
+  @override
+  String get qrOtherAppBody =>
+      'यह भुगतान नहीं है और वेब पेज भी नहीं। ऐसे कोड ऐप इंस्टॉल कर सकते हैं, नंबर पर कॉल / मैसेज कर सकते हैं या Wi-Fi बदल सकते हैं। जब तक पता न हो किसने बनाया, न खोलें।';
+
+  @override
+  String get qrTooLongTitle => 'भुगतान के लिए बहुत लंबा - संदिग्ध';
+
+  @override
+  String get qrTooLongBody =>
+      'यह कोड किसी असली भुगतान QR से बहुत लंबा है। इससे भुगतान न करें।';
+
+  @override
+  String weekSitesAtLeast(int n) {
+    return 'कम से कम $n नकली साइटें रोकी गईं (फ़ोन आखिरी 50 रखता है)';
+  }
+
+  @override
+  String weekMalware(int n) {
+    return 'मैलवेयर साइटों से $n कनेक्शन रोके गए';
+  }
 }

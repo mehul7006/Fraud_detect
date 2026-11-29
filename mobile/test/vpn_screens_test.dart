@@ -57,6 +57,33 @@ void main() {
     await t.pumpWidget(const SizedBox()); // stop the 3 s status timer
   });
 
+  testWidgets('Always-on VPN: "Turn off" explains why it comes back and opens VPN settings, never fakes a stop', (t) async {
+    // device finding (POCO M6 Pro): with Always-on set in phone settings, disconnecting just restarted protection
+    native.vpn = {...native.vpn, 'running': true, 'prepared': true, 'state': 'ON', 'alwaysOn': true};
+    await pump(t, const VpnStateScreen());
+    await t.tap(find.byKey(const Key('vpn-off')));
+    await t.pumpAndSettle();
+    expect(find.text('Always-on VPN is switched on'), findsOneWidget);
+    await t.tap(find.byKey(const Key('vpn-alwayson-keep')));
+    await t.pumpAndSettle();
+    expect(native.count('vpnStop'), 0);
+    expect(native.count('openVpnSettings'), 0, reason: '"Keep it on" changes nothing');
+
+    await t.tap(find.byKey(const Key('vpn-off')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('vpn-alwayson-open')));
+    await t.pumpAndSettle();
+    expect(native.count('openVpnSettings'), 1);
+    expect(native.count('vpnStop'), 0, reason: 'a stop would be undone by Android at once');
+
+    native.vpn = {...native.vpn, 'alwaysOn': false}; // switched off in settings: now the app can stop it
+    await t.pump(const Duration(seconds: 4));
+    await t.tap(find.byKey(const Key('vpn-off')));
+    await t.pumpAndSettle();
+    expect(native.count('vpnStop'), 1);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('already-allowed VPN starts without showing the disclosure again', (t) async {
     native.vpn = {...native.vpn, 'prepared': true};
     await pump(t, const VpnStateScreen());
@@ -95,9 +122,12 @@ void main() {
     expect(find.text('fleepkart.com'), findsOneWidget);
     expect(find.text('≠ Flipkart · Chrome'), findsOneWidget);
     await t.ensureVisible(find.byKey(const Key('vpn-local-only')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('vpn-local-only')));
     await t.pump(const Duration(milliseconds: 50));
     expect(native.vpn['localOnly'], true);
+    await t.ensureVisible(find.byKey(const Key('vpn-block-doh')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('vpn-block-doh')));
     await t.pump(const Duration(milliseconds: 50));
     expect(native.vpn['blockDoh'], false);

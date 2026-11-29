@@ -24,7 +24,7 @@ public class ThreatService {
      * Also enforced by the unique index uq_threat_open_once (V2), so concurrent reports cannot duplicate.
      */
     static final Set<ThreatType> ONE_OPEN_AT_A_TIME = EnumSet.of(ThreatType.CALL_FORWARDING, ThreatType.SMS_FORWARDING,
-            ThreatType.WHATSAPP_TAKEOVER, ThreatType.TELEGRAM_TAKEOVER, ThreatType.CLONE_RISK, ThreatType.ACCOUNT_TAKEOVER, ThreatType.LIVE_SCAM);
+            ThreatType.WHATSAPP_TAKEOVER, ThreatType.TELEGRAM_TAKEOVER, ThreatType.CLONE_RISK, ThreatType.ACCOUNT_TAKEOVER, ThreatType.LIVE_SCAM, ThreatType.SIM_SWAP);
 
     /** @param created false when an equivalent OPEN threat already existed and was returned instead */
     public record Reported(ThreatDto threat, boolean created) {}
@@ -42,7 +42,20 @@ public class ThreatService {
 
     /** Plain insert, used for per-event threats (links, files, apps). */
     public ThreatEvent record(Long userId, ThreatType type, Severity sev, String title, String detail, String src) {
-        return threats.save(new ThreatEvent(userId, type, sev, title, trim(detail, 1000), src));
+        return alertGuardians(threats.save(new ThreatEvent(userId, type, sev, title, trim(detail, 1000), src)));
+    }
+
+    /** 19.2: linked guardians (if any) get a who/when-only push for every CRITICAL threat. Never fails the recording. */
+    private com.fraudshield.guardian.GuardianService guardians;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setGuardians(com.fraudshield.guardian.GuardianService g) { this.guardians = g; }
+
+    private ThreatEvent alertGuardians(ThreatEvent t) {
+        if (guardians != null && t.getSeverity() == Severity.CRITICAL) {
+            try { guardians.onCriticalThreat(t.getUserId(), t.getType(), t.getDetail(), java.time.Instant.now()); }
+            catch (RuntimeException e) { org.slf4j.LoggerFactory.getLogger(ThreatService.class).warn("guardian alert failed: {}", e.getClass().getSimpleName()); }
+        }
+        return t;
     }
 
     /** 11.10: as {@link #record}, keeping the {en, hi} explanation of the verdict. */
@@ -50,7 +63,7 @@ public class ThreatService {
                               java.util.Map<String, String> explanation) {
         var t = new ThreatEvent(userId, type, sev, title, trim(detail, 1000), src);
         if (explanation != null) t.setExplanation(trim(explanation.get("en"), 600), trim(explanation.get("hi"), 600));
-        return threats.save(t);
+        return alertGuardians(threats.save(t));
     }
 
     /** Records only if the user has no OPEN threat of this type yet (avoids hourly duplicates). */
@@ -77,7 +90,16 @@ public class ThreatService {
             return new Reported(toDto(record(userId, type, sev, title, detail, src)), true);
         }
         Optional<ThreatEvent> existing = findOpen(userId, type);
-        if (existing.isPresent()) return new Reported(toDto(existing.get()), false);
+        if (existing.isPresent()) {
+            ThreatEvent t = existing.get();
+            // a more severe report of an already OPEN state threat (e.g. SIM swap after a no-service warning) upgrades it -
+            // otherwise a later CRITICAL would be swallowed (no guardian alert)
+            if (sev.ordinal() > t.getSeverity().ordinal()) {
+                t.upgrade(sev, title, trim(detail, 1000));
+                return new Reported(toDto(alertGuardians(threats.save(t))), false);
+            }
+            return new Reported(toDto(t), false);
+        }
         try {
             return new Reported(toDto(record(userId, type, sev, title, detail, src)), true);
         } catch (DataIntegrityViolationException raceLost) {

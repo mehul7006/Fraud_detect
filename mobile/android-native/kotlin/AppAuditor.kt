@@ -23,11 +23,11 @@ import android.provider.Settings
  * real WhatsApp from a sideloaded look-alike that uses the same package name.
  */
 object AppAuditor {
-    private fun enabledPackages(ctx: Context, key: String): Set<String> =
+    internal fun enabledPackages(ctx: Context, key: String): Set<String> =
         (Settings.Secure.getString(ctx.contentResolver, key) ?: "").split(":")
             .mapNotNull { ComponentName.unflattenFromString(it)?.packageName }.toSet()
 
-    private fun overlayAllowed(ctx: Context, pm: PackageManager, pkg: String, uid: Int, requested: Boolean): Boolean {
+    internal fun overlayAllowed(ctx: Context, pm: PackageManager, pkg: String, uid: Int, requested: Boolean): Boolean {
         if (!requested) return false
         val ops = ctx.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
         val mode = try {

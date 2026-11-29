@@ -1,7 +1,7 @@
 {
- "version": 2026112402,
+ "version": 2026112601,
  "rule": "official brand domain + no ad/tracking word in the host name",
- "count": 1184,
+ "count": 1183,
  "entries": [
   {
    "domain": "adtag.primetime.adobe.com",
@@ -839,15 +839,6 @@
    "brand": "EaseMyTrip",
    "listedAs": [
     "malware"
-   ],
-   "reason": "official brand domain, name is not an ad/tracking host"
-  },
-  {
-   "domain": "an.facebook.com",
-   "brand": "Facebook",
-   "listedAs": [
-    "ads",
-    "mixed"
    ],
    "reason": "official brand domain, name is not an ad/tracking host"
   },

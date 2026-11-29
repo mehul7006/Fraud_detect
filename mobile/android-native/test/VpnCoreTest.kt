@@ -139,4 +139,20 @@ class VpnCoreTest {
         while (sum shr 16 != 0L) sum = (sum and 0xFFFF) + (sum shr 16)
         return (sum.inv() and 0xFFFF).toInt()
     }
+
+    // device finding 2026-11-26: one "not malicious" answer kept a known fake bank site open for hours
+    @Test fun safe_verdicts_expire_after_30_minutes_but_malicious_ones_last_a_day() {
+        var t = 1_000_000L
+        val g = DomainGuard { t }
+        g.remember("indianbank-kyc.online", DomainGuard.Verdict(false, null, null, t))
+        assertEquals(DomainGuard.Action.ALLOW, g.decide("indianbank-kyc.online"))
+        t += DomainGuard.SAFE_VERDICT_MS + 1
+        assertEquals("checked again after 30 min", DomainGuard.Action.CHECK, g.decide("indianbank-kyc.online"))
+
+        g.remember("indianbank-kyc.online", DomainGuard.Verdict(true, "Indian Bank", "https://www.indianbank.in", t))
+        t += 12 * 3600_000L
+        assertEquals("still blocked 12 h later", DomainGuard.Action.BLOCK_VERDICT, g.decide("www.indianbank-kyc.online"))
+        t += 13 * 3600_000L
+        assertEquals(DomainGuard.Action.CHECK, g.decide("indianbank-kyc.online"))
+    }
 }

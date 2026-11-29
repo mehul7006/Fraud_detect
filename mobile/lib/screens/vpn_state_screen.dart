@@ -48,6 +48,27 @@ class _VpnStateScreenState extends State<VpnStateScreen> with WidgetsBindingObse
     } catch (_) {}
   }
 
+  /// With Always-on VPN set in the phone's settings, Android restarts protection the moment it stops - stopping it
+  /// from here would look broken ("it turns itself back on"). Explain it and open the page where it is switched off.
+  Future<void> _turnOff() async {
+    if (_s['alwaysOn'] == true) {
+      final l = context.l10n;
+      final open = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+        icon: const Icon(Icons.vpn_lock_rounded),
+        title: Text(l.vpnAlwaysOnTitle),
+        content: Text(l.vpnAlwaysOnBody),
+        actions: [
+          TextButton(key: const Key('vpn-alwayson-keep'), onPressed: () => Navigator.pop(c, false), child: Text(l.vpnAlwaysOnKeep)),
+          FilledButton(key: const Key('vpn-alwayson-open'), onPressed: () => Navigator.pop(c, true), child: Text(l.vpnOpenVpnSettings)),
+        ],
+      ));
+      if (open == true) await NativeBridge.openVpnSettings();
+      return;
+    }
+    await NativeBridge.vpnStop();
+    await _refresh();
+  }
+
   Future<void> _turnOn() async {
     if (_s['prepared'] != true) {
       final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const VpnConsentScreen()));
@@ -55,6 +76,27 @@ class _VpnStateScreenState extends State<VpnStateScreen> with WidgetsBindingObse
     }
     await NativeBridge.vpnStart();
     await Future<void>.delayed(const Duration(milliseconds: 600));
+    await _refresh();
+  }
+
+  Future<void> _pause() async {
+    await NativeBridge.vpnPause(10);
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    await _refresh();
+  }
+
+  Future<void> _resume() async {
+    await NativeBridge.vpnResume();
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    await _refresh();
+  }
+
+  Future<void> _bankBypass(bool on) async {
+    await NativeBridge.vpnSetBankBypass(on);
+    if (_s['running'] == true) { // re-open the VPN so the change applies now
+      await NativeBridge.vpnPause(1);
+      await NativeBridge.vpnResume();
+    }
     await _refresh();
   }
 
@@ -106,22 +148,56 @@ class _VpnStateScreenState extends State<VpnStateScreen> with WidgetsBindingObse
                 ]),
                 if (body != null) ...[const SizedBox(height: 10), Text(body, style: t.textTheme.bodyMedium?.copyWith(color: Colors.white))],
                 const SizedBox(height: 16),
+                // the FIX comes first and stands out; "Turn off" sat first under "Private DNS is on" and read like the
+                // fix - it switches FraudShield's protection off (device finding 2026-11-28)
                 Wrap(spacing: 10, runSpacing: 10, children: [
+                  if (fix != null) FilledButton(key: const Key('vpn-fix'),
+                      style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.indigo),
+                      onPressed: fix.$2, child: Text(fix.$1)),
                   if (on)
                     OutlinedButton(key: const Key('vpn-off'),
                         style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white, width: 1.4)),
-                        onPressed: () async { await NativeBridge.vpnStop(); await _refresh(); }, child: Text(l.vpnTurnOff))
+                        onPressed: _turnOff, child: Text(fix != null ? l.vpnTurnOffProtection : l.vpnTurnOff))
                   else
                     FilledButton(key: const Key('vpn-on'),
                         style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.indigo),
                         onPressed: _turnOn, child: Text(l.vpnTurnOn)),
-                  if (fix != null) OutlinedButton(key: const Key('vpn-fix'),
-                      style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white, width: 1.4)),
-                      onPressed: fix.$2, child: Text(fix.$1)),
                 ]),
               ]),
             ),
           ),
+          // bank apps that refuse to open while a VPN is on: they skip the VPN; still refusing -> pause 10 min
+          if (on || ((_s['pausedUntil'] as num?)?.toInt() ?? 0) > 0)
+            Card(
+              key: const Key('vpn-bank'),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    const FeatureIcon(Icons.account_balance_rounded, Feature.web, size: 34),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(l.vpnBankTitle, style: t.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
+                  ]),
+                  SwitchListTile(
+                    key: const Key('vpn-bank-bypass'), contentPadding: EdgeInsets.zero,
+                    value: _s['bankBypass'] != false, onChanged: _bankBypass,
+                    title: Text(l.vpnBankBypass), subtitle: Text(l.vpnBankBypassSub),
+                  ),
+                  if (((_s['pausedUntil'] as num?)?.toInt() ?? 0) > 0) ...[
+                    Text(l.vpnPausedUntil(TimeOfDay.fromDateTime(DateTime.fromMillisecondsSinceEpoch(
+                        (_s['pausedUntil'] as num).toInt())).format(context))),
+                    const SizedBox(height: 8),
+                    FilledButton(key: const Key('vpn-resume'), onPressed: _resume, child: Text(l.vpnResumeNow)),
+                  ] else ...[
+                    Text(l.vpnPauseBody),
+                    if (_s['pauseRefused'] == 'LOCKDOWN') Padding(padding: const EdgeInsets.only(top: 6),
+                        child: Text(l.vpnPauseLockdown, style: TextStyle(color: Tone.warn.fg(context)))),
+                    const SizedBox(height: 8),
+                    OutlinedButton(key: const Key('vpn-pause'), onPressed: _pause, child: Text(l.vpnPause10)),
+                  ],
+                ]),
+              ),
+            ),
           // 12.9: on Xiaomi / Oppo / Vivo ... the maker's Autostart switch blocks the restart after reboot / update
           if (on && _s['autostartMaker'] != null)
             Card(
