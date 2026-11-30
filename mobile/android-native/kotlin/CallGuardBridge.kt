@@ -68,7 +68,12 @@ object CallGuardBridge {
             "callGuardAllow" -> result.success(CallGuardStore.setAllowed(a, call.argument<String>("number") ?: "", call.argument<Boolean>("allow") != false))
             "callGuardBlock" -> { CallGuardStore.load(a); result.success(CallGuardStore.setBlocked(a, call.argument<String>("number") ?: "", call.argument<Boolean>("block") != false)) }
             "callGuardNotSpam" -> bg(a, result) {
-                val c = CallGuardStore.setAllowed(a, call.argument<String>("number") ?: "", true)
+                // a number on the user's own block list: "Not spam" only unblocks it. Marking it trusted made Call Shield treat
+                // a stranger like a saved contact - warnings only, never a cut (device 2026-11-29). Trusting is for a
+                // false alarm from the shared scam list, which a plain unblock cannot override.
+                val n = call.argument<String>("number") ?: ""
+                val own = CallNumbers.canonical(n)?.let { it in CallGuardStore.block(a) } == true
+                val c = if (own) CallGuardStore.setBlocked(a, n, false) else CallGuardStore.setAllowed(a, n, true)
                 if (c != null) CallLogStore.get(a).markUndone(c)
                 c
             }

@@ -142,8 +142,11 @@ object ScamSignalCollector {
 
     /** 21.x: known caller? true also when it cannot be judged (no Contacts / Call log permission, hidden number) and for
      *  emergency / helpline numbers - Call Shield never cuts those. */
-    private fun judge(ctx: Context, number: String?): Boolean =
-        !CallShield.canJudgeCallers(ctx) || CallShield.isKnown(ctx, number)
+    private fun judge(ctx: Context, number: String?): Boolean {
+        val known = CallShield.screenedKnownRecently() || !CallShield.canJudgeCallers(ctx) || CallShield.isKnown(ctx, number)
+        if (BuildConfig.DEBUG) android.util.Log.i("FraudShieldCall", "caller judged known=$known screened=${CallShield.screenedKnownRecently()} numberGiven=${!number.isNullOrBlank()}")
+        return known
+    }
 
     /** Saved contact? Checked on the phone only. Hidden / unavailable number or no permission = unknown. */
     private fun isContact(ctx: Context, number: String?): Boolean {
@@ -235,7 +238,7 @@ object ScamSignalCollector {
             "आप कॉल पर हैं। बैंक, पुलिस या कोई भी कंपनी कॉल पर कोड नहीं माँगती। इसे पढ़कर न सुनाएँ और कहीं न डालें।"
         else "Do not read this code out" to
             "You are on a call. Banks, police and companies never ask for a code on a call. Do not read it out or type it anywhere the caller asks."
-        AlertNotifier.show(ctx, t, b, OTP_ID)
+        AlertNotifier.show(ctx, t, b, OTP_ID, kind = "callWarning")
         android.util.Log.i("FraudShieldGuard", "OTP-share warning shown")
     }
 
@@ -272,7 +275,7 @@ object ScamSignalCollector {
             "अनजान कॉल, स्क्रीन-शेयरिंग ऐप और बैंक ऐप एक साथ - ठगी ठीक ऐसे ही होती है। कॉल काटें, कोई कोड न बताएँ, स्क्रीन-शेयरिंग ऐप बंद करें।"
         else (if (critical) "STOP - this looks like a scam" else "Careful - this may be a scam") to
             "Unknown caller + screen-sharing app + banking app at the same time is how bank scams work. Hang up, share no code, close the screen-sharing app."
-        AlertNotifier.show(ctx, t, b, ALERT_ID)
+        AlertNotifier.show(ctx, t, b, ALERT_ID, kind = "callWarning")
         AdNotificationListener.queueEvent(ctx, JSONObject().put("kind", "LIVE_SCAM").put("level", level.name))
         android.util.Log.i("FraudShieldGuard", "live scam alert: ${level.name}")
     }

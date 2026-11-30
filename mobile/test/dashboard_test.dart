@@ -187,6 +187,8 @@ void main() {
 
     testWidgets('logout button clears the session and calls onLogout', (t) async {
       await pumpDashboard(t);
+      await t.tap(find.byKey(const Key('more-button')));
+      await t.pumpAndSettle();
       await t.tap(find.byIcon(Icons.logout));
       await t.pumpAndSettle();
       expect(logouts, 1);

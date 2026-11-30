@@ -34,6 +34,14 @@ class SimSwapLogicTest {
         assertTrue(SimSwapLogic.decide(back.memory, now(setOf("A"), t0 + 30 * min)).events.isEmpty(), "once")
     }
 
+    /** Device 2026-11-29 (OnePlus): flight mode turns the SIM off - back on is not "taken out and put back". */
+    @Test fun flight_mode_on_and_off_is_not_a_reinsert() {
+        var m = SimSwapLogic.decide(SimSwapLogic.Memory(), now(setOf("a"))).memory
+        m = SimSwapLogic.decide(m, now(null, present = false, airplane = true)).memory
+        val back = SimSwapLogic.decide(m, now(setOf("a")))
+        assertTrue(back.events.toString(), back.events.isEmpty())
+    }
+
     @Test fun dual_sim_second_sim_off_or_late_is_not_a_swap() {
         val both = Memory(setOf("A", "B"))
         assertTrue("SIM 2 switched off", SimSwapLogic.decide(both, now(setOf("A"))).events.isEmpty())

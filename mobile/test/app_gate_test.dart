@@ -55,6 +55,8 @@ void main() {
     await store.write('saved.jwt.token');
     final api = apiWith((r) async => jsonResponse(200, {}), store: store);
     await pumpApp(t, api);
+    await t.tap(find.byKey(const Key('more-button')));
+    await t.pumpAndSettle();
     await t.tap(find.byIcon(Icons.logout));
     await t.pumpAndSettle();
     expect(find.text('Login'), findsOneWidget);
@@ -131,7 +133,9 @@ void main() {
       return jsonResponse(200, {});
     }, store: store);
     await pumpApp(t, api);
-    await t.tap(find.byTooltip('Link settings'));
+    await t.tap(find.byKey(const Key('more-button')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Link settings').last);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('delete-account')));
     await t.pumpAndSettle();

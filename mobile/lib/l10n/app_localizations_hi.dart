@@ -2011,7 +2011,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get safeUpiQrNote =>
-      'QR कोड जाँचने के लिए: उसे Google Lens या कैमरे से स्कैन करें, टेक्स्ट कॉपी करके यहाँ चिपकाएँ।';
+      'QR कोड जाँचने के लिए: नीचे \"कैमरे से QR स्कैन करें\" दबाएँ - वहाँ QR की फ़ोटो (स्क्रीनशॉट या फ़ोटो) भी चुन सकते हैं।';
 
   @override
   String get safeCheck => 'जाँचें';
@@ -2351,6 +2351,188 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get qrAgain => 'दूसरा QR स्कैन करें';
+
+  @override
+  String get inboxTitle => 'सूचनाएँ';
+
+  @override
+  String get searchTitle => 'खोजें';
+
+  @override
+  String get moreMenu => 'और';
+
+  @override
+  String get searchHint => 'खोजें: कॉल, SMS, QR, VPN, बोल ...';
+
+  @override
+  String searchNothing(String q) {
+    return '\"$q\" के लिए कुछ नहीं मिला। कोई और शब्द आज़माएँ, जैसे कॉल, SMS, UPI, ऐप।';
+  }
+
+  @override
+  String get inboxClear => 'सब हटाएँ';
+
+  @override
+  String get inboxEmpty => 'पिछले 36 घंटों में FraudShield की कोई सूचना नहीं।';
+
+  @override
+  String get inboxIntro =>
+      'पिछले 36 घंटों में FraudShield ने जो भी बताया, नया सबसे ऊपर। सिर्फ़ इसी फ़ोन पर रहता है।';
+
+  @override
+  String get inboxWhy => 'यह सूचना क्यों आई';
+
+  @override
+  String get inboxTodo => 'अब क्या करें';
+
+  @override
+  String get inboxRemove => 'यह सूचना हटाएँ';
+
+  @override
+  String get inboxClose => 'बंद करें';
+
+  @override
+  String get inboxWhyGuardian =>
+      'जिन्होंने आपको अपना अभिभावक चुना है, उनके फ़ोन पर एक ठगी रोकी गई। FraudShield अभिभावक को तुरंत कारण के साथ बताता है - कॉल करने वाले का नंबर या कोई मैसेज कभी नहीं।';
+
+  @override
+  String get inboxTodoGuardian =>
+      'अभी उन्हें कॉल करें और हाल पूछें। अगर पैसे दे दिए या कोड बता दिया हो, तो 1930 पर कॉल करवाएँ।';
+
+  @override
+  String get inboxWhyCallEnded =>
+      'जो नंबर आपके संपर्कों में नहीं है, उसकी कॉल के दौरान ठगी का संकेत मिला: OTP आया, या स्क्रीन-शेयरिंग, बैंक / UPI, गैलरी, कैमरा या फ़ाइल ऐप खोला गया। ठग यही करवाते हैं, इसलिए FraudShield ने कॉल काट दी।';
+
+  @override
+  String get inboxTodoCallEnded =>
+      'उस नंबर पर वापस कॉल न करें। किसी कॉलर को OTP न बताएँ, स्क्रीन-शेयरिंग ऐप न खोलें। पैसे गए हों या कोड बताया हो तो अभी 1930 पर कॉल करें।';
+
+  @override
+  String get inboxWhyCallWarning =>
+      'कॉल के दौरान ठगी का संकेत मिला (कोड, स्क्रीन-शेयरिंग या बैंक ऐप, गैलरी)। कॉलर आपके संपर्कों में सेव है, इसलिए FraudShield ने सिर्फ़ चेतावनी दी, कॉल नहीं काटी।';
+
+  @override
+  String get inboxTodoCallWarning =>
+      'अगर यह उम्मीद के मुताबिक़ नहीं था, तो कॉल काटें और जाने-पहचाने नंबर पर वापस कॉल करें। कोई कोड न बताएँ।';
+
+  @override
+  String get inboxWhyFakeSite =>
+      'किसी ऐप या ब्राउज़र ने ऐसी वेबसाइट खोलनी चाही जो असली ब्रांड की नकल है या ठगी वाली सूची में है। FraudShield ने उसे खुलने से पहले रोक दिया।';
+
+  @override
+  String get inboxTodoFakeSite =>
+      'इसे किसी और तरीक़े से खोलने की कोशिश न करें। असली ऐप इस्तेमाल करें या असली वेबसाइट का पता ख़ुद लिखें।';
+
+  @override
+  String get inboxWhyDangerousApp =>
+      'आपके फ़ोन का एक ऐप ख़तरनाक लगता है: असली ऐप का नाम नक़ल कर सकता है, ऐप स्टोर के बाहर से आया हो, या SMS / स्क्रीन माँगता हो।';
+
+  @override
+  String get inboxTodoDangerousApp =>
+      'इसे FraudShield (जोखिम वाले ऐप) में खोलकर अनइंस्टॉल करें, जब तक आपको पक्का भरोसा न हो।';
+
+  @override
+  String get inboxWhyAppAccess =>
+      'एक ऐप को आपके SMS (OTP) या स्क्रीन नियंत्रण की अनुमति मिली - बैंक ठगी वाले ऐप को यही चाहिए। FraudShield ने उस ऐप का इंटरनेट बंद कर दिया ताकि वह कुछ भेज न सके।';
+
+  @override
+  String get inboxTodoAppAccess =>
+      'अगर आप इस ऐप को नहीं जानते तो अनइंस्टॉल करें। जानते हैं तो सेटिंग > ऐप्स में वह अनुमति हटाएँ।';
+
+  @override
+  String get inboxWhyForwarding =>
+      'कॉल फ़ॉरवर्डिंग चालू की गई। आपकी कॉल - और बैंक की OTP कॉल - किसी और के फ़ोन पर जा सकती हैं।';
+
+  @override
+  String get inboxTodoForwarding =>
+      'अगर आपने चालू नहीं की, तो तुरंत बंद करें (फ़ोन सेटिंग > कॉल फ़ॉरवर्डिंग) और अपने बैंक को कॉल करें।';
+
+  @override
+  String get inboxWhyDangerousFile =>
+      'आपके फ़ोन पर आई एक फ़ाइल (डाउनलोड, WhatsApp) ख़तरनाक लगती है - जैसे ऐप स्टोर के बाहर का ऐप इंस्टॉलर।';
+
+  @override
+  String get inboxTodoDangerousFile =>
+      'इसे न खोलें। अलर्ट से या \'बची हुई फ़ाइलें\' से हटा दें।';
+
+  @override
+  String get inboxWhyAccount =>
+      'खाता हड़पने में इस्तेमाल होने वाली चीज़ हुई: बिना माँगे लॉगिन कोड, WhatsApp / Telegram पर नया डिवाइस, या SIM बदली गई।';
+
+  @override
+  String get inboxTodoAccount =>
+      'कोड कभी न बताएँ। ऐप खोलकर बाक़ी डिवाइस लॉग आउट करें; SIM बंद हो गई हो तो ऑपरेटर को कॉल करें।';
+
+  @override
+  String get inboxWhyOther =>
+      'FraudShield ने यह आपके फ़ोन की सुरक्षा के बारे में बताने के लिए भेजा।';
+
+  @override
+  String get inboxTodoOther =>
+      'ऊपर का संदेश पढ़ें। अगर कुछ चालू करने को कहा गया हो तो FraudShield खोलें।';
+
+  @override
+  String get inboxWhyCallScreened =>
+      'FraudShield के कॉल गार्ड ने आने वाली कॉल जाँची: वह ब्लॉक हुई (ऐसा नंबर जिसे आपने या कई लोगों ने रिपोर्ट/ब्लॉक किया), या यह बताते हुए आने दी गई कि कौन कॉल कर रहा है।';
+
+  @override
+  String get inboxTodoCallScreened =>
+      'कुछ करने की ज़रूरत नहीं। अगर कोई ज़रूरी कॉल ब्लॉक हुई हो, तो कॉल गार्ड खोलकर उस नंबर पर \"स्पैम नहीं\" दबाएँ।';
+
+  @override
+  String get inboxWhyFakeSms =>
+      'बैंक, UPI, KYC या OTP की बात करने वाला SMS एक आम मोबाइल नंबर से आया। असली बैंक हमेशा रजिस्टर्ड नाम (जैसे VM-SBIINB) से भेजते हैं, इसलिए यह लगभग पक्का नकली है।';
+
+  @override
+  String get inboxTodoFakeSms =>
+      'इसका लिंक न खोलें, नंबर पर कॉल न करें, कोई कोड न बताएँ। SMS हटा दें; नंबर sancharsaathi.gov.in (चक्षु) पर रिपोर्ट कर सकते हैं।';
+
+  @override
+  String get inboxWhyAdSpam =>
+      'एक ऐप को दूसरे ऐप्स के ऊपर अपने पॉप-अप या विज्ञापन (या फ़ुल-स्क्रीन सूचनाएँ) दिखाने की अनुमति मिली। इसका ग़लत इस्तेमाल करने वाले ऐप विज्ञापनों और नकली \"वायरस\" चेतावनियों से परेशान करते हैं।';
+
+  @override
+  String get inboxTodoAdSpam =>
+      'अगर आपने ख़ुद किसी वजह से अनुमति दी है, तो कुछ नहीं करना। नहीं तो अलर्ट दबाएँ (या जोखिम वाले ऐप खोलें) और वह अनुमति बंद करें।';
+
+  @override
+  String get inboxWhyProtection =>
+      'FraudShield की कोई सुरक्षा काम करना बंद कर गई - जैसे वेबसाइट सुरक्षा बंद हुई, सूचना अनुमति हटी, आप साइन आउट हुए या बहुत देर तक सर्वर से संपर्क नहीं हुआ।';
+
+  @override
+  String get inboxTodoProtection =>
+      'FraudShield खोलें; होम स्क्रीन पर दिखेगा क्या बंद है और उसे चालू करने का बटन। अगर सर्वर की बात थी, तो बस इंटरनेट चालू रखें - FraudShield ख़ुद सब अपडेट कर लेगा।';
+
+  @override
+  String get inboxWhySim =>
+      'आपकी SIM में बदलाव हुआ: निकालकर वापस लगाई गई, दूसरी SIM लगी, या Wi-Fi चलते हुए भी बहुत देर तक नेटवर्क नहीं रहा। ठग बैंक OTP पाने के लिए आपका नंबर अपनी SIM पर ले लेते हैं (SIM स्वैप)।';
+
+  @override
+  String get inboxTodoSim =>
+      'अगर यह आपने ख़ुद किया, तो कुछ नहीं करना। नहीं तो तुरंत दूसरे फ़ोन से ऑपरेटर को कॉल करें और बैंक से नेट बैंकिंग / UPI बंद करवाएँ।';
+
+  @override
+  String get inboxWhyWeekly =>
+      'हफ़्ते में एक बार FraudShield बताता है कि इस फ़ोन पर उसने क्या रोका: नकली साइट, स्कैम कॉल और ट्रैकर / विज्ञापन। गिनती सिर्फ़ आपके फ़ोन पर होती है।';
+
+  @override
+  String get inboxTodoWeekly =>
+      'कुछ करने की ज़रूरत नहीं। पूरी जानकारी के लिए होम स्क्रीन पर \"FraudShield के साथ आपका हफ़्ता\" दबाएँ।';
+
+  @override
+  String get inboxWhyCleanup =>
+      'FraudShield को हटाए गए ऐप्स की छोड़ी हुई फ़ाइलें या पुराने ऐप इंस्टॉलर मिले जिनकी अब ज़रूरत नहीं।';
+
+  @override
+  String get inboxTodoCleanup =>
+      '\'बची हुई फ़ाइलें\' खोलें, सूची देखें और जो नहीं चाहिए वह हटाएँ। आपकी मर्ज़ी के बिना कुछ नहीं हटता।';
+
+  @override
+  String get qrFromImage => 'QR की फ़ोटो चुनें (स्क्रीनशॉट या फ़ोटो)';
+
+  @override
+  String get qrNoQrInImage =>
+      'इस फ़ोटो में कोई QR कोड नहीं मिला। साफ़ फ़ोटो चुनें या कैमरे से QR स्कैन करें।';
 
   @override
   String get weekTitle => 'FraudShield के साथ आपका हफ़्ता';

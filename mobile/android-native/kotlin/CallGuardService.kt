@@ -46,6 +46,9 @@ class CallGuardService : CallScreeningService() {
                 val contact = if (raw != null) contactOf(ctx, raw) else null
                 val recent = false // owner rule 2026-11-26: only saved contacts are "known" (dialled numbers are not)
                 val d = CallGuardEngine.decide(CallGuardEngine.Input(raw, contact != null, contact?.second == true, recent), lists)
+                // Call Shield must judge the SAME caller the same way (device 2026-11-29, OnePlus: screening said saved
+                // contact, Call Shield's own lookup said unknown and cut the call on Gallery)
+                if (contact != null || d.kind == CallGuardEngine.Kind.KNOWN || d.kind == CallGuardEngine.Kind.SERVICE_CODE) CallShield.noteScreenedKnown()
                 val b = CallResponse.Builder()
                 when (d.action) {
                     CallGuardEngine.Action.REJECT -> b.setDisallowCall(true).setRejectCall(true).setSkipNotification(true).setSkipCallLog(false)

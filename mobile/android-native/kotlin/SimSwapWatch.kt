@@ -96,7 +96,7 @@ object SimSwapWatch {
                     else "Your SIM has had no network for 30 minutes" to
                     "Your SIM is in the phone and Wi-Fi works, but there is no mobile network. Your number may have been moved to another SIM (SIM swap). Call your operator from another phone and block your bank's net banking / UPI."
             }
-            AlertNotifier.show(ctx, title, body, "sim:$e".hashCode(), mapOf(AccessGuard.OPEN to "health"))
+            AlertNotifier.show(ctx, title, body, "sim:$e".hashCode(), mapOf(AccessGuard.OPEN to "health"), kind = "sim")
             queue(ctx, JSONObject().put("type", "SIM_SWAP")
                 .put("severity", if (e == SimSwapLogic.Event.SIM_CHANGED) "CRITICAL" else "HIGH")
                 .put("title", title).put("detail", e.name))
@@ -131,7 +131,15 @@ object SimSwapWatch {
         val r = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
                 when (i.getStringExtra("ss")) {
-                    "ABSENT" -> markAbsent(c)
+                    // device 2026-11-29 (OnePlus, dual-SIM phone with ONE SIM): the EMPTY slot says "ABSENT" on every modem
+                    // restart -> false "your SIM was taken out and put back". Counted only when, 20 s later, the phone
+                    // really has no active SIM at all and flight mode is off.
+                    "ABSENT" -> Thread { try {
+                        Thread.sleep(20_000)
+                        val now = read(c)
+                        if (!now.present && !now.airplane) markAbsent(c)
+                        else android.util.Log.i("FraudShield", "sim: ABSENT ignored (a SIM is still active or flight mode)")
+                    } catch (_: Exception) { } }.start()
                     "LOADED" -> Thread { try { Thread.sleep(20_000); check(c) } catch (_: Exception) { } }.start() // let subscriptions settle
                 }
             }

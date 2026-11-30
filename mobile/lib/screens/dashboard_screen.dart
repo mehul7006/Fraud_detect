@@ -28,6 +28,8 @@ import 'settings_screen.dart';
 import 'sms_audit_screen.dart';
 import 'sms_forwarding_screen.dart';
 import 'takeover_wizard_screen.dart';
+import 'notifications_screen.dart';
+import 'search_screen.dart';
 import 'threats_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -50,6 +52,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
   bool _dialogOpen = false;
   List<PermItem>? _perms; // all permissions (summary card)
   int _openThreats = 0; // GET /threats/summary -> badge on the history button
+  int _unreadNotifs = 0; // owner request 2026-11-29: notifications of the last 36 h -> badge on the bell
   final _queue = <Alert>[];
 
   @override
@@ -65,7 +68,15 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
   }
 
   /// "N open" on the history button, from the server's summary (no full list download). Offline: no badge, no error.
+  Future<void> _loadInboxCount() async {
+    try {
+      final n = await NativeBridge.inboxUnread();
+      if (mounted && n != _unreadNotifs) setState(() => _unreadNotifs = n);
+    } catch (_) {}
+  }
+
   Future<void> _loadThreatCount() async {
+    _loadInboxCount();
     try {
       final s = await (widget.api ?? ApiClient.instance).threatSummary();
       final n = (s['open'] as num?)?.toInt() ?? 0;
@@ -252,12 +263,29 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                 headline: on == checks.length ? l.homeProtected : l.homeNeedsAttention(checks.length - on),
                 detail: on == checks.length ? l.homeProtectedDetail : l.homeAttentionDetail,
                 actions: [
+                  IconButton(key: const Key('search-button'), style: white, icon: const Icon(Icons.search_rounded), tooltip: l.searchTitle,
+                      onPressed: () => _open(SearchScreen(entries: featureIndex(engine: engine, api: widget.api)))),
+                  IconButton(key: const Key('inbox-button'), style: white,
+                      icon: Badge(isLabelVisible: _unreadNotifs > 0, label: Text('$_unreadNotifs'), child: const Icon(Icons.notifications_rounded)),
+                      tooltip: l.inboxTitle,
+                      onPressed: () async { await _open(const NotificationsScreen()); _loadInboxCount(); }),
                   IconButton(key: const Key('history-button'), style: white,
                       icon: Badge(isLabelVisible: _openThreats > 0, label: Text('$_openThreats'), child: const Icon(Icons.history)),
                       tooltip: _openThreats > 0 ? l.threatHistoryOpen(_openThreats) : l.threatHistory,
                       onPressed: () async { await _open(ThreatsScreen(api: widget.api)); _loadThreatCount(); }),
-                  IconButton(style: white, icon: const Icon(Icons.tune), tooltip: l.linkSettings, onPressed: () => _open(SettingsScreen(engine: engine))),
-                  IconButton(style: white, icon: const Icon(Icons.logout), tooltip: l.logOut, onPressed: () async { await (widget.api ?? ApiClient.instance).logout(); await appAuth?.signOut(); await NativeBridge.clearBackgroundSession().catchError((_) {}); widget.onLogout(); }),
+                  // 5 buttons squeezed the name into three lines (device 2026-11-29): Settings + Log out in a menu
+                  PopupMenuButton<String>(
+                    key: const Key('more-button'), tooltip: l.moreMenu, iconColor: Colors.white,
+                    onSelected: (v) async {
+                      if (v == 'settings') { _open(SettingsScreen(engine: engine)); return; }
+                      await (widget.api ?? ApiClient.instance).logout(); await appAuth?.signOut();
+                      await NativeBridge.clearBackgroundSession().catchError((_) {}); widget.onLogout();
+                    },
+                    itemBuilder: (c) => [
+                      PopupMenuItem(value: 'settings', child: ListTile(leading: const Icon(Icons.tune), title: Text(l.linkSettings), contentPadding: EdgeInsets.zero)),
+                      PopupMenuItem(value: 'logout', child: ListTile(leading: const Icon(Icons.logout), title: Text(l.logOut), contentPadding: EdgeInsets.zero)),
+                    ],
+                  ),
                 ],
               ),
               Padding(

@@ -64,7 +64,7 @@ object WarnScheduler {
         val sent = p.getString("sent", "")!!.split(",").mapNotNull { it.toLongOrNull() }.filter { it > now - 86_400_000L }
         val send = due(entries, now, sent.size)
         for (e in send) {
-            AlertNotifier.show(ctx, e.title, e.body + if (e.count > 0) "\n(Reminder ${e.count})" else "", ("warn:" + e.pkg).hashCode())
+            AlertNotifier.show(ctx, e.title, e.body + if (e.count > 0) "\n(Reminder ${e.count})" else "", ("warn:" + e.pkg).hashCode(), kind = "dangerousApp")
             p.edit().putString("e:${e.pkg}", JSONObject().put("t", e.title).put("b", e.body).put("f", e.firstAt).put("l", now).put("c", e.count + 1).toString()).apply()
         }
         p.edit().putString("sent", (sent + send.map { now }).joinToString(",")).apply()

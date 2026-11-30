@@ -130,7 +130,7 @@ class DebugCommandReceiver : BroadcastReceiver() {
             "fakeSender=${FakeSenderRules.isFake(snd, txt)} digitalArrest=${CallCutLogic.isDigitalArrest(txt)} messageAction=${CallCutLogic.messageAction(snd, txt)} sender=${CallCutLogic.mask(snd)}" }
         "arrestWarn" -> { CallShield.warn(ctx, CallCutLogic.Reason.DIGITAL_ARREST); "digital-arrest warning + STOP event queued" }
         "callCutAlert" -> {
-            AlertNotifier.show(ctx, "FraudShield ended a call from ${CallCutLogic.mask("+919876543210")}", "TEST (debug): ${arg.ifBlank { "OTP" }}", 79)
+            AlertNotifier.show(ctx, "FraudShield ended a call from ${CallCutLogic.mask("+919876543210")}", "TEST (debug): ${arg.ifBlank { "OTP" }}", 79, kind = "callEnded")
             AdNotificationListener.queueEvent(ctx, org.json.JSONObject().put("kind", "CALL_CUT").put("reason", arg.ifBlank { "OTP" }).put("ended", true))
             "alert + STOP event queued"
         }

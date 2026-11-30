@@ -129,6 +129,15 @@ class NativeBridge {
   /// Offline-first: when the phone last got its internet back (0 = not yet). The app then re-runs failed checks.
   static Future<int> netBackAt() async => (await _ch.invokeMethod<num>('netBackAt'))?.toInt() ?? 0;
   /// The phone's own call settings (Call forwarding is there) - no code is sent.
+  /// Android's photo picker (no storage permission); the chosen picture copied to the app cache - its path, or null.
+  /// The in-app inbox: FraudShield notifications of the last 36 hours ({title, text, at}), newest first.
+  static Future<List<Map<String, dynamic>>> inbox() async =>
+      ((await _ch.invokeMethod<List>('inbox')) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  static Future<int> inboxUnread() async => (await _ch.invokeMethod<num>('inboxUnread'))?.toInt() ?? 0;
+  static Future<void> inboxSeen() => _ch.invokeMethod('inboxSeen');
+  static Future<void> inboxClear() => _ch.invokeMethod('inboxClear');
+  static Future<void> inboxRemove(int at, String title) => _ch.invokeMethod('inboxRemove', {'at': at, 'title': title});
+  static Future<String?> pickImage() => _ch.invokeMethod<String>('pickImage');
   static Future<void> openCallSettings() => _ch.invokeMethod('openCallSettings');
   static Future<void> appIgnore(String pkg, {bool ignore = true}) => _ch.invokeMethod('appIgnore', {'package': pkg, 'ignore': ignore});
   static Future<void> openAppPermissions(String pkg) => _ch.invokeMethod('openAppPermissions', {'package': pkg});
@@ -153,6 +162,7 @@ class NativeBridge {
   static Future<void> openFullScreenAlertSettings() => _ch.invokeMethod('openFullScreenAlertSettings');
   static Future<void> uninstallApp(String pkg) => _ch.invokeMethod('uninstallApp', {'package': pkg});
   static Future<bool> openApp(String pkg) async => (await _ch.invokeMethod<bool>('openApp', {'package': pkg})) ?? false;
-  static Future<void> showAlert(String title, String body, {int id = 1}) =>
-      _ch.invokeMethod('showAlert', {'title': title, 'body': body, 'id': id});
+  /// [kind] tells the in-app inbox which explanation to show (see inbox_kind.dart).
+  static Future<void> showAlert(String title, String body, {int id = 1, String kind = ''}) =>
+      _ch.invokeMethod('showAlert', {'title': title, 'body': body, 'id': id, 'kind': kind});
 }

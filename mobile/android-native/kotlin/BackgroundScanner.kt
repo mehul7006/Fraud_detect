@@ -34,7 +34,7 @@ object BackgroundScanner {
                 val r = JSONObject(body)
                 val reasons = r.optJSONArray("reasons")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
                 BackgroundPolicy.alertFor(r.optString("verdict"), url, reasons)?.let { (title, text) ->
-                    AlertNotifier.show(ctx, title, text, url.hashCode())
+                    AlertNotifier.show(ctx, title, text, url.hashCode(), kind = "fakeSite")
                 }
                 android.util.Log.i("FraudShield", "background link scan: ${r.optString("verdict")}")
             } else if (BackgroundPolicy.queueOnFailure(status)) {
@@ -51,7 +51,7 @@ object BackgroundScanner {
         val s = BackgroundSession.load(ctx) ?: return false
         val name = if (app == "telegram") "Telegram" else "WhatsApp"
         if (alert) AlertNotifier.show(ctx, "$name: new device activity",
-            "A new-device or linked-device notice appeared. Open $name and log out all other devices now.", 77)
+            "A new-device or linked-device notice appeared. Open $name and log out all other devices now.", 77, kind = "account")
         worker.execute {
             val (status, _) = post(s, "/threats", JSONObject()
                 .put("type", if (app == "telegram") "TELEGRAM_TAKEOVER" else "WHATSAPP_TAKEOVER")
@@ -71,7 +71,7 @@ object BackgroundScanner {
         val s = BackgroundSession.load(ctx) ?: return false
         val name = if (app == "telegram") "Telegram" else "WhatsApp"
         if (alert) AlertNotifier.show(ctx, "$name login code you did not ask for?",
-            "Someone may be trying to log in to your $name. Never share this code. Open FraudShield > Secure $name now.", 78)
+            "Someone may be trying to log in to your $name. Never share this code. Open FraudShield > Secure $name now.", 78, kind = "account")
         worker.execute {
             val (status, _) = post(s, "/threats", JSONObject()
                 .put("type", if (app == "telegram") "TELEGRAM_TAKEOVER" else "WHATSAPP_TAKEOVER")

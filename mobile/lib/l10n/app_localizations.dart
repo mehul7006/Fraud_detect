@@ -3545,7 +3545,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeUpiQrNote.
   ///
   /// In en, this message translates to:
-  /// **'To check a QR code: scan it with Google Lens or your camera, copy the text and paste it here.'**
+  /// **'To check a QR code: tap \"Scan QR with camera\" below - you can also choose a QR picture (screenshot or photo) there.'**
   String get safeUpiQrNote;
 
   /// No description provided for @safeCheck.
@@ -4153,6 +4153,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scan another QR'**
   String get qrAgain;
+
+  /// No description provided for @inboxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get inboxTitle;
+
+  /// No description provided for @searchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchTitle;
+
+  /// No description provided for @moreMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get moreMenu;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search: call, SMS, QR, VPN, speak ...'**
+  String get searchHint;
+
+  /// No description provided for @searchNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found for \"{q}\". Try another word, e.g. call, SMS, UPI, apps.'**
+  String searchNothing(String q);
+
+  /// No description provided for @inboxClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get inboxClear;
+
+  /// No description provided for @inboxEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No FraudShield notifications in the last 36 hours.'**
+  String get inboxEmpty;
+
+  /// No description provided for @inboxIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything FraudShield told you in the last 36 hours, newest first. Kept on this phone only.'**
+  String get inboxIntro;
+
+  /// No description provided for @inboxWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Why you got this'**
+  String get inboxWhy;
+
+  /// No description provided for @inboxTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'What to do now'**
+  String get inboxTodo;
+
+  /// No description provided for @inboxRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this notification'**
+  String get inboxRemove;
+
+  /// No description provided for @inboxClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get inboxClose;
+
+  /// No description provided for @inboxWhyGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone who chose you as their guardian had a scam stopped on their phone. FraudShield tells the guardian at once, with the reason - never the caller\'s number or any message.'**
+  String get inboxWhyGuardian;
+
+  /// No description provided for @inboxTodoGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Call them now and check they are OK. If they already paid or shared a code, help them call 1930.'**
+  String get inboxTodoGuardian;
+
+  /// No description provided for @inboxWhyCallEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'During a call from a number that is not in your contacts, a scam sign happened: a one-time code arrived, or a screen-sharing, bank / UPI, Gallery, Camera or Files app was opened. Scammers use exactly these steps, so FraudShield ended the call.'**
+  String get inboxWhyCallEnded;
+
+  /// No description provided for @inboxTodoCallEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not call that number back. Never share an OTP or open a screen-sharing app for a caller. If you already paid or shared a code, call 1930 now.'**
+  String get inboxTodoCallEnded;
+
+  /// No description provided for @inboxWhyCallWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'A scam sign happened during a call (a code, a screen-sharing or bank app, the Gallery). The caller is saved in your contacts, so FraudShield only warned you and did not end the call.'**
+  String get inboxWhyCallWarning;
+
+  /// No description provided for @inboxTodoCallWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'If you did not expect this, hang up and call the person back on the number you know. Share no code.'**
+  String get inboxTodoCallWarning;
+
+  /// No description provided for @inboxWhyFakeSite.
+  ///
+  /// In en, this message translates to:
+  /// **'An app or the browser tried to open a website that copies a real brand or is on the list of scam sites. FraudShield blocked it before it loaded.'**
+  String get inboxWhyFakeSite;
+
+  /// No description provided for @inboxTodoFakeSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not try to open it another way. Use the real app or type the real website address yourself.'**
+  String get inboxTodoFakeSite;
+
+  /// No description provided for @inboxWhyDangerousApp.
+  ///
+  /// In en, this message translates to:
+  /// **'An app on your phone looks dangerous: it may copy the name of a real app, come from outside the app store, or ask for your SMS or screen.'**
+  String get inboxWhyDangerousApp;
+
+  /// No description provided for @inboxTodoDangerousApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open it in FraudShield (Risky apps) and uninstall it, unless you are sure it is genuine.'**
+  String get inboxTodoDangerousApp;
+
+  /// No description provided for @inboxWhyAppAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'An app got access to your SMS (OTPs) or to control your screen - the two things bank-fraud apps need. FraudShield cut that app\'s internet so it cannot send anything out.'**
+  String get inboxWhyAppAccess;
+
+  /// No description provided for @inboxTodoAppAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'If you do not know this app, uninstall it. If you do, remove that access in Settings > Apps.'**
+  String get inboxTodoAppAccess;
+
+  /// No description provided for @inboxWhyForwarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Call forwarding was switched on. Your calls - and bank OTP calls - could go to someone else\'s phone.'**
+  String get inboxWhyForwarding;
+
+  /// No description provided for @inboxTodoForwarding.
+  ///
+  /// In en, this message translates to:
+  /// **'If you did not switch it on, turn it off at once (Phone settings > Call forwarding) and call your bank.'**
+  String get inboxTodoForwarding;
+
+  /// No description provided for @inboxWhyDangerousFile.
+  ///
+  /// In en, this message translates to:
+  /// **'A file that arrived on your phone (Download, WhatsApp) looks dangerous - for example an app installer from outside the app store.'**
+  String get inboxWhyDangerousFile;
+
+  /// No description provided for @inboxTodoDangerousFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not open it. Delete it from the alert or from Leftover files.'**
+  String get inboxTodoDangerousFile;
+
+  /// No description provided for @inboxWhyAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Something happened that is used to take over accounts: a login code you did not ask for, a new device on WhatsApp / Telegram, or a SIM change.'**
+  String get inboxWhyAccount;
+
+  /// No description provided for @inboxTodoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Never share the code. Open the app and log out other devices; call your operator if your SIM stopped working.'**
+  String get inboxTodoAccount;
+
+  /// No description provided for @inboxWhyOther.
+  ///
+  /// In en, this message translates to:
+  /// **'FraudShield sent this to tell you about your phone\'s protection.'**
+  String get inboxWhyOther;
+
+  /// No description provided for @inboxTodoOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the message above. Open FraudShield if it asks you to switch something on.'**
+  String get inboxTodoOther;
+
+  /// No description provided for @inboxWhyCallScreened.
+  ///
+  /// In en, this message translates to:
+  /// **'FraudShield\'s call guard looked at an incoming call: it was blocked (a number you or many users reported, or one you blocked), or let through with a note saying who was calling.'**
+  String get inboxWhyCallScreened;
+
+  /// No description provided for @inboxTodoCallScreened.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to do. If a call you wanted was blocked, open Call guard and tap \"Not spam\" for that number.'**
+  String get inboxTodoCallScreened;
+
+  /// No description provided for @inboxWhyFakeSms.
+  ///
+  /// In en, this message translates to:
+  /// **'An SMS that talks about a bank, UPI, KYC or an OTP came from an ordinary mobile number. Real banks always send from a registered sender name (like VM-SBIINB), so this is very likely fake.'**
+  String get inboxWhyFakeSms;
+
+  /// No description provided for @inboxTodoFakeSms.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not open its link, call its number or share any code. Delete the SMS; you can report the number at sancharsaathi.gov.in (Chakshu).'**
+  String get inboxTodoFakeSms;
+
+  /// No description provided for @inboxWhyAdSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'An app just got the right to show its own pop-ups or ads over other apps (or full-screen notifications). Apps that misuse this flood you with ads and fake \"virus\" warnings.'**
+  String get inboxWhyAdSpam;
+
+  /// No description provided for @inboxTodoAdSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'If you allowed it yourself for a reason, nothing to do. If not, tap the alert (or open Risky apps) and switch that permission off.'**
+  String get inboxTodoAdSpam;
+
+  /// No description provided for @inboxWhyProtection.
+  ///
+  /// In en, this message translates to:
+  /// **'One of FraudShield\'s protections stopped working - for example web protection was switched off, notification access was removed, you were signed out or the server could not be reached for a long time.'**
+  String get inboxWhyProtection;
+
+  /// No description provided for @inboxTodoProtection.
+  ///
+  /// In en, this message translates to:
+  /// **'Open FraudShield; the home screen shows what is off and a button to switch it back on. If it was the server, just keep the internet on - FraudShield catches up by itself.'**
+  String get inboxTodoProtection;
+
+  /// No description provided for @inboxWhySim.
+  ///
+  /// In en, this message translates to:
+  /// **'Something changed with your SIM: it was removed and put back, a different SIM was put in, or it had no network for a long time while Wi-Fi worked. Scammers move a victim\'s number to their own SIM (SIM swap) to receive bank OTPs.'**
+  String get inboxWhySim;
+
+  /// No description provided for @inboxTodoSim.
+  ///
+  /// In en, this message translates to:
+  /// **'If you did it yourself, nothing to do. If not, call your operator at once from another phone and ask your bank to block net banking / UPI.'**
+  String get inboxTodoSim;
+
+  /// No description provided for @inboxWhyWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Once a week FraudShield sums up what it stopped on this phone: fake sites, scam calls and tracker / ad requests. The counts are made on your phone only.'**
+  String get inboxWhyWeekly;
+
+  /// No description provided for @inboxTodoWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to do. Tap \"Your week with FraudShield\" on the home screen to see the details.'**
+  String get inboxTodoWeekly;
+
+  /// No description provided for @inboxWhyCleanup.
+  ///
+  /// In en, this message translates to:
+  /// **'FraudShield found files that apps you removed left behind, or old app installers you no longer need.'**
+  String get inboxWhyCleanup;
+
+  /// No description provided for @inboxTodoCleanup.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Leftover files, check the list and delete what you do not need. Nothing is deleted without you.'**
+  String get inboxTodoCleanup;
+
+  /// No description provided for @qrFromImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a QR picture (screenshot or photo)'**
+  String get qrFromImage;
+
+  /// No description provided for @qrNoQrInImage.
+  ///
+  /// In en, this message translates to:
+  /// **'No QR code found in this picture. Choose a clearer picture, or scan the QR with the camera.'**
+  String get qrNoQrInImage;
 
   /// No description provided for @weekTitle.
   ///

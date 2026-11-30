@@ -76,6 +76,13 @@ object CallShield {
 
     /** Saved contact (phone's own lookup normalises +91 / 0 / spaces)? Emergency / helpline / short numbers count as
      *  known. Without READ_CONTACTS nobody can be judged -> known (never cut). */
+    /** Call screening found this incoming caller in the contacts (or a service number) - remembered for the call. */
+    @Volatile private var screenedKnownAt = 0L
+    private val warnedThisCall = java.util.Collections.synchronizedSet(mutableSetOf<CallCutLogic.Reason>())
+    fun noteScreenedKnown() { screenedKnownAt = System.currentTimeMillis() }
+    /** True for a call that screening judged known within the last 2 minutes (it rang just now). */
+    fun screenedKnownRecently() = System.currentTimeMillis() - screenedKnownAt < 120_000L
+
     fun isKnown(ctx: Context, number: String?): Boolean {
         if (number.isNullOrBlank() || CallCutLogic.isProtectedNumber(number)) return true
         if (Build.VERSION.SDK_INT >= 29) try {
@@ -116,7 +123,7 @@ object CallShield {
 
     /** ScamSignalCollector: regular call state. [contact] = known (see [isKnown]). */
     fun onRegularCall(ringing: Boolean, active: Boolean, contact: Boolean, number: String?, ctx: Context? = null) {
-        if (!ringing && !active) { regular = null; regularNumber = null; multi = false; ctx?.let { hideScamButton(it) }; return }
+        if (!ringing && !active) { regular = null; regularNumber = null; multi = false; screenedKnownAt = 0L; warnedThisCall.clear(); ctx?.let { hideScamButton(it) }; return }
         regular = CallCutLogic.Call(ringing, active, contact, voip = false, multi = multi)
         regularNumber = number
         // 21.12: "Scam call? Tap here" only for a single call that is not from a known number
@@ -146,7 +153,8 @@ object CallShield {
         val reason = d.reason ?: return
         when (d.action) {
             CallCutLogic.Action.NONE -> return
-            CallCutLogic.Action.WARN -> warn(ctx, reason)
+            // once per call and reason: reopening the Gallery during a call with family must not repeat it (device 2026-11-29)
+            CallCutLogic.Action.WARN -> if (warnedThisCall.add(reason)) warn(ctx, reason)
             CallCutLogic.Action.END_CALL, CallCutLogic.Action.DECLINE -> {
                 if (viaVoip) {
                     val v = voip ?: return
@@ -215,7 +223,7 @@ object CallShield {
         val hi = hindi()
         AlertNotifier.show(ctx, if (hi) "FraudShield ने $who की कॉल काट दी" else "FraudShield ended a call from $who",
             (if (hi) "क्यों: " else "Why: ") + reasonText(r) + (if (hi) ". पुलिस कभी वीडियो कॉल पर गिरफ्तार नहीं करती, और कोई असली व्यक्ति OTP नहीं माँगता। पैसे गए हों तो 1930 पर कॉल करें।"
-            else ". Police never arrest anyone on a video call, and nobody genuine asks for an OTP. If you lost money call 1930."), ALERT_ID)
+            else ". Police never arrest anyone on a video call, and nobody genuine asks for an OTP. If you lost money call 1930."), ALERT_ID, kind = "callEnded")
         AdNotificationListener.queueEvent(ctx, cutEvent(ctx, r, true))
         if (showWarning(ctx)) openStopScreen(ctx) // the warning screen only when the user wants it
         Thread {
@@ -238,9 +246,11 @@ object CallShield {
     }
 
     private fun couldNotEnd(ctx: Context, r: CallCutLogic.Reason) {
+        // reason name only (no number): device 2026-11-29 a cut that silently did not happen left no trace in the log
+        android.util.Log.w("FraudShieldCall", "could not end call: ${r.name} canEndCalls=${canEndCalls(ctx)}")
         val hi = hindi()
         AlertNotifier.show(ctx, if (hi) "कॉल नहीं कट पाई - अभी खुद काटें" else "Could not end the call - hang up now",
-            (if (hi) "क्यों: " else "Why: ") + reasonText(r) + (if (hi) ". कोई कोड न बताएँ।" else ". Share no code."), ALERT_ID)
+            (if (hi) "क्यों: " else "Why: ") + reasonText(r) + (if (hi) ". कोई कोड न बताएँ।" else ". Share no code."), ALERT_ID, kind = "callEnded")
         AdNotificationListener.queueEvent(ctx, cutEvent(ctx, r, false))
     }
 
@@ -248,7 +258,7 @@ object CallShield {
         val hi = hindi()
         AlertNotifier.show(ctx, if (hi) "सावधान - यह स्कैम हो सकता है" else "Careful - this may be a scam",
             (if (hi) "क्यों: " else "Why: ") + reasonText(r) + (if (hi) ". कॉल काटें, कोई कोड न बताएँ, स्क्रीन-शेयरिंग ऐप बंद करें।"
-            else ". Hang up, share no code, close any screen-sharing app."), ALERT_ID)
+            else ". Hang up, share no code, close any screen-sharing app."), ALERT_ID, kind = "callWarning")
         AdNotificationListener.queueEvent(ctx, cutEvent(ctx, r, false))
     }
 
@@ -329,7 +339,7 @@ object CallShield {
         onEvent(ctx, event)
     }
 
-    fun onNotificationRemoved(sbn: StatusBarNotification) { if (voip?.key == sbn.key) voip = null }
+    fun onNotificationRemoved(sbn: StatusBarNotification) { if (voip?.key == sbn.key) { voip = null; if (regular == null) warnedThisCall.clear() } }
 }
 
 /** 21.12: the "Scam call? Tap here" button (not exported - only FraudShield's own notification can send it). */

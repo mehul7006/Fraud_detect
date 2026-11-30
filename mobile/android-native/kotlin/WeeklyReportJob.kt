@@ -51,6 +51,9 @@ object WeeklyReport {
         if (c.sites + c.calls + c.blocked == 0) "A quiet week - nothing dangerous reached you. Tap to see your report."
         else "This week FraudShield stopped ${c.sites} fake site(s), ${c.calls} scam call(s) and ${c.blocked} tracker / ad request(s). Tap to see your report."
 
+    /** Pure: a weekly summary may be sent (none in the last 6 days; a clock set back counts as due). */
+    fun due(lastSent: Long, now: Long): Boolean = lastSent <= 0 || now - lastSent >= 6L * 24 * 3600_000 || now < lastSent
+
     fun notify(ctx: Context) {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CH, "Weekly safety report", NotificationManager.IMPORTANCE_DEFAULT))
@@ -58,8 +61,14 @@ object WeeklyReport {
             Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 .putExtra(AccessGuard.OPEN, "weekly"),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        // device 2026-11-30: a restart / reinstall schedules the periodic job anew and Android runs it at once -> a second
+        // "Your week" a day after the first. At most one per 6 days.
+        val p = ctx.getSharedPreferences("fraudshield_weekly", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        if (!due(p.getLong("last_sent", 0), now)) return
         val c = counts(ctx)
         if (c.sites + c.calls + c.blocked == 0) return // review 20.7: nothing to report - no notification
+        p.edit().putLong("last_sent", now).apply()
         val body = text(c)
         nm.notify(NOTIF_ID, NotificationCompat.Builder(ctx, CH)
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)

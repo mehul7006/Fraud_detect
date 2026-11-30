@@ -2015,7 +2015,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get safeUpiQrNote =>
-      'To check a QR code: scan it with Google Lens or your camera, copy the text and paste it here.';
+      'To check a QR code: tap \"Scan QR with camera\" below - you can also choose a QR picture (screenshot or photo) there.';
 
   @override
   String get safeCheck => 'Check';
@@ -2359,6 +2359,188 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qrAgain => 'Scan another QR';
+
+  @override
+  String get inboxTitle => 'Notifications';
+
+  @override
+  String get searchTitle => 'Search';
+
+  @override
+  String get moreMenu => 'More';
+
+  @override
+  String get searchHint => 'Search: call, SMS, QR, VPN, speak ...';
+
+  @override
+  String searchNothing(String q) {
+    return 'Nothing found for \"$q\". Try another word, e.g. call, SMS, UPI, apps.';
+  }
+
+  @override
+  String get inboxClear => 'Clear all';
+
+  @override
+  String get inboxEmpty => 'No FraudShield notifications in the last 36 hours.';
+
+  @override
+  String get inboxIntro =>
+      'Everything FraudShield told you in the last 36 hours, newest first. Kept on this phone only.';
+
+  @override
+  String get inboxWhy => 'Why you got this';
+
+  @override
+  String get inboxTodo => 'What to do now';
+
+  @override
+  String get inboxRemove => 'Remove this notification';
+
+  @override
+  String get inboxClose => 'Close';
+
+  @override
+  String get inboxWhyGuardian =>
+      'Someone who chose you as their guardian had a scam stopped on their phone. FraudShield tells the guardian at once, with the reason - never the caller\'s number or any message.';
+
+  @override
+  String get inboxTodoGuardian =>
+      'Call them now and check they are OK. If they already paid or shared a code, help them call 1930.';
+
+  @override
+  String get inboxWhyCallEnded =>
+      'During a call from a number that is not in your contacts, a scam sign happened: a one-time code arrived, or a screen-sharing, bank / UPI, Gallery, Camera or Files app was opened. Scammers use exactly these steps, so FraudShield ended the call.';
+
+  @override
+  String get inboxTodoCallEnded =>
+      'Do not call that number back. Never share an OTP or open a screen-sharing app for a caller. If you already paid or shared a code, call 1930 now.';
+
+  @override
+  String get inboxWhyCallWarning =>
+      'A scam sign happened during a call (a code, a screen-sharing or bank app, the Gallery). The caller is saved in your contacts, so FraudShield only warned you and did not end the call.';
+
+  @override
+  String get inboxTodoCallWarning =>
+      'If you did not expect this, hang up and call the person back on the number you know. Share no code.';
+
+  @override
+  String get inboxWhyFakeSite =>
+      'An app or the browser tried to open a website that copies a real brand or is on the list of scam sites. FraudShield blocked it before it loaded.';
+
+  @override
+  String get inboxTodoFakeSite =>
+      'Do not try to open it another way. Use the real app or type the real website address yourself.';
+
+  @override
+  String get inboxWhyDangerousApp =>
+      'An app on your phone looks dangerous: it may copy the name of a real app, come from outside the app store, or ask for your SMS or screen.';
+
+  @override
+  String get inboxTodoDangerousApp =>
+      'Open it in FraudShield (Risky apps) and uninstall it, unless you are sure it is genuine.';
+
+  @override
+  String get inboxWhyAppAccess =>
+      'An app got access to your SMS (OTPs) or to control your screen - the two things bank-fraud apps need. FraudShield cut that app\'s internet so it cannot send anything out.';
+
+  @override
+  String get inboxTodoAppAccess =>
+      'If you do not know this app, uninstall it. If you do, remove that access in Settings > Apps.';
+
+  @override
+  String get inboxWhyForwarding =>
+      'Call forwarding was switched on. Your calls - and bank OTP calls - could go to someone else\'s phone.';
+
+  @override
+  String get inboxTodoForwarding =>
+      'If you did not switch it on, turn it off at once (Phone settings > Call forwarding) and call your bank.';
+
+  @override
+  String get inboxWhyDangerousFile =>
+      'A file that arrived on your phone (Download, WhatsApp) looks dangerous - for example an app installer from outside the app store.';
+
+  @override
+  String get inboxTodoDangerousFile =>
+      'Do not open it. Delete it from the alert or from Leftover files.';
+
+  @override
+  String get inboxWhyAccount =>
+      'Something happened that is used to take over accounts: a login code you did not ask for, a new device on WhatsApp / Telegram, or a SIM change.';
+
+  @override
+  String get inboxTodoAccount =>
+      'Never share the code. Open the app and log out other devices; call your operator if your SIM stopped working.';
+
+  @override
+  String get inboxWhyOther =>
+      'FraudShield sent this to tell you about your phone\'s protection.';
+
+  @override
+  String get inboxTodoOther =>
+      'Read the message above. Open FraudShield if it asks you to switch something on.';
+
+  @override
+  String get inboxWhyCallScreened =>
+      'FraudShield\'s call guard looked at an incoming call: it was blocked (a number you or many users reported, or one you blocked), or let through with a note saying who was calling.';
+
+  @override
+  String get inboxTodoCallScreened =>
+      'Nothing to do. If a call you wanted was blocked, open Call guard and tap \"Not spam\" for that number.';
+
+  @override
+  String get inboxWhyFakeSms =>
+      'An SMS that talks about a bank, UPI, KYC or an OTP came from an ordinary mobile number. Real banks always send from a registered sender name (like VM-SBIINB), so this is very likely fake.';
+
+  @override
+  String get inboxTodoFakeSms =>
+      'Do not open its link, call its number or share any code. Delete the SMS; you can report the number at sancharsaathi.gov.in (Chakshu).';
+
+  @override
+  String get inboxWhyAdSpam =>
+      'An app just got the right to show its own pop-ups or ads over other apps (or full-screen notifications). Apps that misuse this flood you with ads and fake \"virus\" warnings.';
+
+  @override
+  String get inboxTodoAdSpam =>
+      'If you allowed it yourself for a reason, nothing to do. If not, tap the alert (or open Risky apps) and switch that permission off.';
+
+  @override
+  String get inboxWhyProtection =>
+      'One of FraudShield\'s protections stopped working - for example web protection was switched off, notification access was removed, you were signed out or the server could not be reached for a long time.';
+
+  @override
+  String get inboxTodoProtection =>
+      'Open FraudShield; the home screen shows what is off and a button to switch it back on. If it was the server, just keep the internet on - FraudShield catches up by itself.';
+
+  @override
+  String get inboxWhySim =>
+      'Something changed with your SIM: it was removed and put back, a different SIM was put in, or it had no network for a long time while Wi-Fi worked. Scammers move a victim\'s number to their own SIM (SIM swap) to receive bank OTPs.';
+
+  @override
+  String get inboxTodoSim =>
+      'If you did it yourself, nothing to do. If not, call your operator at once from another phone and ask your bank to block net banking / UPI.';
+
+  @override
+  String get inboxWhyWeekly =>
+      'Once a week FraudShield sums up what it stopped on this phone: fake sites, scam calls and tracker / ad requests. The counts are made on your phone only.';
+
+  @override
+  String get inboxTodoWeekly =>
+      'Nothing to do. Tap \"Your week with FraudShield\" on the home screen to see the details.';
+
+  @override
+  String get inboxWhyCleanup =>
+      'FraudShield found files that apps you removed left behind, or old app installers you no longer need.';
+
+  @override
+  String get inboxTodoCleanup =>
+      'Open Leftover files, check the list and delete what you do not need. Nothing is deleted without you.';
+
+  @override
+  String get qrFromImage => 'Choose a QR picture (screenshot or photo)';
+
+  @override
+  String get qrNoQrInImage =>
+      'No QR code found in this picture. Choose a clearer picture, or scan the QR with the camera.';
 
   @override
   String get weekTitle => 'Your week with FraudShield';

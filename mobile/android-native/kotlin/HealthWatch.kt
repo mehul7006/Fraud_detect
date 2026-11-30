@@ -46,7 +46,7 @@ object HealthWatch {
         val reported = p.getStringSet("reported", emptySet())!!.mapNotNull { runCatching { Check.valueOf(it) }.getOrNull() }.toSet()
         for (c in HealthLogic.newlyBroken(reported, now)) {
             val (title, body) = message(c)
-            AlertNotifier.show(ctx, title, body, ("health:$c").hashCode(), mapOf(AccessGuard.OPEN to "health"))
+            AlertNotifier.show(ctx, title, body, ("health:$c").hashCode(), mapOf(AccessGuard.OPEN to "health"), kind = "protection")
         }
         // keep only what is still broken: a fixed check is forgotten, so breaking again alerts again
         p.edit().putStringSet("reported", now.map { it.name }.toSet()).putLong("last_run", state.now).apply()

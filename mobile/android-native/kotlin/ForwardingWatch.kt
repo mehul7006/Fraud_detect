@@ -278,7 +278,7 @@ object ForwardingWatch {
             if (hi) "कॉल फ़ॉरवर्डिंग चालू हो गई है!" else "Call forwarding was just switched ON",
             if (hi) "$what अब किसी दूसरे नंबर पर जा रही हैं - OTP कॉल भी। अगर आपने यह नहीं किया, तो तुरंत बंद करें: टैप करें।"
             else "$what now go to another number - OTP calls too. If you did not do this, turn it off now: tap here.",
-            "fwd:${kind}".hashCode(), mapOf(AccessGuard.OPEN to "forwarding"))
+            "fwd:${kind}".hashCode(), mapOf(AccessGuard.OPEN to "forwarding"), kind = "forwarding")
         Thread({
             try {
                 BackgroundScanner.request(ctx, "/threats", org.json.JSONObject()

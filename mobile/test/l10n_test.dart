@@ -46,7 +46,9 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Call forwarding'), findsOneWidget);
 
-    await t.tap(find.byTooltip('Link settings'));
+    await t.tap(find.byKey(const Key('more-button')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Link settings').last);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('language-hi')));
     await t.pumpAndSettle();
@@ -61,7 +63,9 @@ void main() {
     expect(find.text('खाते की सुरक्षा'), findsOneWidget);
 
     // back to English
-    await t.tap(find.byTooltip('लिंक सेटिंग'));
+    await t.tap(find.byKey(const Key('more-button')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('लिंक सेटिंग').last);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('language-en')));
     await t.pumpAndSettle();

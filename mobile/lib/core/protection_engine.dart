@@ -324,7 +324,7 @@ class ProtectionEngine {
     final bad = verdict == 'MALICIOUS';
     final fake = FakeSite.fromScan(url, r); // 10.11: "looks like Flipkart but is NOT Flipkart"
     final notif = fake != null ? t.notifFakeSite(fake.brand) : (bad ? t.notifDangerous : t.alertSuspiciousLink);
-    await NativeBridge.showAlert(notif, '$url\n$reasons', id: url.hashCode);
+    await NativeBridge.showAlert(notif, '$url\n$reasons', id: url.hashCode, kind: 'fakeSite');
     alerts.add(Alert(bad ? t.alertDangerous : t.alertSuspiciousLink, '$url\n\n$reasons',
         bad ? 'CRITICAL' : 'MEDIUM', [], fakeSite: fake,
         explanation: r['explanation'] is Map ? (r['explanation'] as Map).cast<String, dynamic>() : null));
@@ -396,7 +396,7 @@ class ProtectionEngine {
     final path = f['path'] as String;
     await FlaggedFiles.add(path); // 17.6: a flagged installer is pre-ticked in the leftover cleaner
     final t = currentL10n();
-    await NativeBridge.showAlert(t.notifSuspiciousFile, '${f['fileName']}\n$reasons', id: path.hashCode);
+    await NativeBridge.showAlert(t.notifSuspiciousFile, '${f['fileName']}\n$reasons', id: path.hashCode, kind: 'dangerousFile');
     alerts.add(Alert(verdict == 'MALICIOUS' ? t.alertMaliciousFile : t.alertSuspiciousFile, '${f['fileName']}\n\n$reasons',
         verdict == 'MALICIOUS' ? 'CRITICAL' : 'MEDIUM', [
       AlertAction(t.actionDeleteFile, () async => _confirmDelete(path, f['fileName'] as String)),
@@ -430,7 +430,7 @@ class ProtectionEngine {
   Future<void> _handleNewDevice(String app) async {
     final name = app == 'telegram' ? 'Telegram' : 'WhatsApp';
     final t = currentL10n();
-    await NativeBridge.showAlert(t.notifNewDevice(name), t.notifNewDeviceBody, id: 77);
+    await NativeBridge.showAlert(t.notifNewDevice(name), t.notifNewDeviceBody, id: 77, kind: 'account');
     await api.report(app == 'telegram' ? 'TELEGRAM_TAKEOVER' : 'WHATSAPP_TAKEOVER', 'CRITICAL',
         '$name new device / session notice', sourceApp: app);
     alerts.add(Alert(t.alertNewDevice(name), t.alertNewDeviceBody, 'CRITICAL', [], secureApp: app == 'telegram' ? 'telegram' : 'whatsapp'));
@@ -662,7 +662,7 @@ class ProtectionEngine {
     }
     final t = currentL10n();
     final cond = conditionLabel(condition, t);
-    await NativeBridge.showAlert(t.notifFwdOn, t.notifFwdOnBody(cond), id: 21);
+    await NativeBridge.showAlert(t.notifFwdOn, t.notifFwdOnBody(cond), id: 21, kind: 'forwarding');
     alerts.add(Alert(t.notifFwdOn, t.alertFwdOnBody(cond, carrierText), 'CRITICAL', [
       AlertAction(t.actionFwdOff, disableCallForwarding),
     ]));

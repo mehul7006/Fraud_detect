@@ -101,7 +101,7 @@ class InstallWatcher : BroadcastReceiver() {
                 if (sideloaded) append("Not installed from an app store. ")
                 if (reasons.isNotEmpty()) append(reasons.first())
             }.trim()
-            AlertNotifier.show(ctx, title, text, ("install:$pkg").hashCode())
+            AlertNotifier.show(ctx, title, text, ("install:$pkg").hashCode(), kind = "dangerousApp")
             if (verdict != "SAFE") WarnScheduler.add(ctx, pkg, title, text) // 13.10 keep reminding until fixed
             ctx.getSharedPreferences("fraudshield_events", Context.MODE_PRIVATE) // let the app list it too
                 .edit().putLong("installcheck:$pkg", System.currentTimeMillis()).apply()

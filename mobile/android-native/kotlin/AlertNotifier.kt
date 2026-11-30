@@ -20,6 +20,8 @@ import androidx.core.app.NotificationCompat
  */
 object AlertNotifier {
     private const val CH = "fraudshield_critical"
+    /** Notification extra: what kind of alert this is (guardian, callEnded, fakeSite ...) - read by the inbox. */
+    const val KIND = "fs_kind"
 
     fun canUseFullScreen(ctx: Context): Boolean {
         if (Build.VERSION.SDK_INT < 34) return true
@@ -35,7 +37,7 @@ object AlertNotifier {
     }
 
     /** [extras] go to the app when the alert is tapped (e.g. the blocked fake site, so its warning page opens). */
-    fun show(ctx: Context, title: String, body: String, id: Int, extras: Map<String, String> = emptyMap()) {
+    fun show(ctx: Context, title: String, body: String, id: Int, extras: Map<String, String> = emptyMap(), kind: String = "") {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(NotificationChannel(CH, "Critical security alerts", NotificationManager.IMPORTANCE_HIGH)
@@ -57,6 +59,8 @@ object AlertNotifier {
             .setPriority(NotificationCompat.PRIORITY_MAX).setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(public)
             .setContentIntent(open).setAutoCancel(true)
+        // the in-app inbox explains each alert by this tag (inbox_kind.dart); words alone mixed kinds up (device 2026-11-30)
+        if (kind.isNotEmpty()) b.addExtras(android.os.Bundle().apply { putString(KIND, kind) })
         if (canUseFullScreen(ctx)) b.setFullScreenIntent(open, true)
         nm.notify(id, b.build())
     }

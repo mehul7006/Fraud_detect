@@ -17,12 +17,28 @@ class MainActivity : FlutterActivity() {
     private val channel = "com.fraudshield.app/native"
     private var sharedText: String? = null
     private var vpnConsent: MethodChannel.Result? = null   // 12.1: waiting for the system VPN prompt
+    private var pickedImage: MethodChannel.Result? = null  // QR from a picture: waiting for the photo picker
 
     @Deprecated("FlutterActivity still routes results here")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (LeftoverBridge.onActivityResult(this, requestCode, resultCode)) return // 17.4 trash dialog
         if (CallGuardBridge.onActivityResult(this, requestCode, resultCode)) return // 16.6 call-screening role
+        if (requestCode == PICK_IMAGE) {
+            val r = pickedImage; pickedImage = null
+            val uri = data?.data
+            if (resultCode != RESULT_OK || uri == null) { r?.success(null); return }
+            // copied into the app's own cache (the picker grants a one-time read): the QR reader needs a file path
+            Thread {
+                val path = try {
+                    val f = java.io.File(cacheDir, "qr-pick.img")
+                    contentResolver.openInputStream(uri)?.use { i -> f.outputStream().use { o -> i.copyTo(o, 64 * 1024) } }
+                    if (f.length() in 1..(20L * 1024 * 1024)) f.absolutePath else null
+                } catch (_: Exception) { null }
+                runOnUiThread { r?.success(path) }
+            }.start()
+            return
+        }
         if (requestCode == VPN_CONSENT) {
             val ok = resultCode == RESULT_OK
             if (ok) FraudVpnService.start(this)
@@ -135,6 +151,17 @@ class MainActivity : FlutterActivity() {
                         val tries = listOf(android.content.Intent(android.telecom.TelecomManager.ACTION_SHOW_CALL_SETTINGS),
                             android.content.Intent("android.settings.CALL_SETTINGS"), android.content.Intent(android.provider.Settings.ACTION_SETTINGS))
                         result.success(tries.any { i -> try { startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (_: Exception) { false } })
+                    }
+                    "inbox" -> result.success(InboxStore.list(this).map { mapOf("title" to it.title, "text" to it.text, "at" to it.at, "kind" to it.kind) })
+                    "inboxUnread" -> result.success(InboxStore.unread(this))
+                    "inboxSeen" -> { InboxStore.markSeen(this); result.success(true) }
+                    "inboxClear" -> { InboxStore.clear(this); result.success(true) }
+                    "inboxRemove" -> { InboxStore.remove(this, (call.argument<Number>("at") ?: 0).toLong(), call.argument<String>("title") ?: ""); result.success(true) }
+                    "pickImage" -> { // QR from a screenshot / photo: Android's photo picker, no storage permission needed
+                        pickedImage?.success(null); pickedImage = result
+                        val i = if (android.os.Build.VERSION.SDK_INT >= 33) Intent(android.provider.MediaStore.ACTION_PICK_IMAGES)
+                                else Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
+                        try { @Suppress("DEPRECATION") startActivityForResult(i, PICK_IMAGE) } catch (_: Exception) { pickedImage = null; result.success(null) }
                     }
                     "netBackAt" -> result.success(NetSync.prefs(this).getLong(NetSync.KEY_BACK_AT, 0L)) // offline-first
                     "appIgnored" -> result.success(WarnScheduler.isIgnored(this, call.argument<String>("package") ?: ""))
@@ -278,7 +305,7 @@ class MainActivity : FlutterActivity() {
                     }
                     "showAlert" -> {
                         AlertNotifier.show(this, call.argument<String>("title") ?: "FraudShield",
-                            call.argument<String>("body") ?: "", call.argument<Int>("id") ?: 1)
+                            call.argument<String>("body") ?: "", call.argument<Int>("id") ?: 1, kind = call.argument<String>("kind") ?: "")
                         result.success(true)
                     }
                     else -> if (!SafetyBridge.handle(this, call, result) && // Phase 15
@@ -323,7 +350,7 @@ class MainActivity : FlutterActivity() {
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
     }
 
-    private companion object { const val STORAGE_REQUEST = 13; const val VPN_CONSENT = 4120 }
+    private companion object { const val STORAGE_REQUEST = 13; const val VPN_CONSENT = 4120; const val PICK_IMAGE = 4121 }
 
     /** Only MMI codes for querying/disabling forwarding. Prevents the bridge from dialing arbitrary USSD. */
     private fun allowedUssd(code: String) = code in setOf("*#21#", "*#67#", "*#61#", "*#62#", "*#002#", "##002#")

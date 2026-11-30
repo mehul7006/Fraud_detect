@@ -120,7 +120,8 @@ object AccessGuard {
                 if (block) "Blocked: $label can $what" else "$label can now $what",
                 if (block) "FraudShield cut $label's internet so it cannot send your OTPs or screen anywhere. Tap to review, remove its access or uninstall it."
                 else "If you did not allow this, tap to stop it now.",
-                ("access:$pkg").hashCode(), mapOf(OPEN to "access"))
+                ("access:$pkg").hashCode(), mapOf(OPEN to "access"),
+                kind = if (kinds.all { it == Kind.AD_SPAM }) "adSpam" else "appAccess")
         }
         p.edit().putStringSet("snapshot", AccessGuardLogic.keys(now)).putStringSet("auto_blocked", auto).apply()
         android.util.Log.i("FraudShield", "access watch: apps with access=${now.size} gained=${gained.size}")

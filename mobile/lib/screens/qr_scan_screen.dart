@@ -11,6 +11,8 @@ import 'safety_screen.dart';
 
 /// Builds the camera view; calls [onCode] with the text of each QR found. Injectable so widget tests need no camera.
 typedef QrScannerBuilder = Widget Function(BuildContext context, void Function(String code) onCode);
+/// Picks a picture and reads the QR in it: the QR text, '' = picture without a QR, null = nothing picked.
+typedef QrImageReader = Future<String?> Function();
 
 /// 20.5: scan a QR BEFORE paying. A UPI QR (upi://pay...) goes to the UPI check (/scan/upi: collect request, AutoPay,
 /// brand name on a personal ID, community reports); a web link goes to the link check (/scan/url). Nothing is paid
@@ -20,7 +22,9 @@ class QrScanScreen extends StatefulWidget {
   final QrScannerBuilder? scanner;
   /// true = opened from the UPI check screen: give the code back to it instead of showing a result here
   final bool returnCode;
-  const QrScanScreen({super.key, this.api, this.scanner, this.returnCode = false});
+  /// owner request 2026-11-29: check a QR from a screenshot / photo too (injectable for tests)
+  final QrImageReader? imageReader;
+  const QrScanScreen({super.key, this.api, this.scanner, this.returnCode = false, this.imageReader});
   @override
   State<QrScanScreen> createState() => _QrScanScreenState();
 }
@@ -91,7 +95,32 @@ class _QrScanScreenState extends State<QrScanScreen> with WidgetsBindingObserver
     }
   }
 
-  void _again() => setState(() { _code = null; _link = null; _error = null; });
+  void _again() => setState(() { _code = null; _link = null; _error = null; _noQrInImage = false; });
+
+  bool _noQrInImage = false;
+
+  /// The QR in a picture the user chose (WhatsApp screenshot of a "payment QR" ...): same checks as a camera scan.
+  Future<String?> _readImage() async {
+    final path = await NativeBridge.pickImage();
+    if (path == null) return null;
+    final c = _cam ?? MobileScannerController(autoStart: false);
+    try {
+      final r = await c.analyzeImage(path);
+      return r?.barcodes.map((b) => b.rawValue).whereType<String>().where((v) => v.isNotEmpty).firstOrNull ?? '';
+    } catch (_) {
+      return '';
+    } finally {
+      if (c != _cam) c.dispose();
+    }
+  }
+
+  Future<void> _fromImage() async {
+    setState(() => _noQrInImage = false);
+    final v = await (widget.imageReader ?? _readImage)();
+    if (!mounted || v == null) return;
+    if (v.isEmpty) { setState(() => _noQrInImage = true); return; }
+    await _onCode(v);
+  }
 
   Widget _camera(BuildContext context) {
     final l = context.l10n;
@@ -130,12 +159,18 @@ class _QrScanScreenState extends State<QrScanScreen> with WidgetsBindingObserver
       appBar: AppBar(title: Text(l.qrTitle)),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
         IntroBanner(icon: Icons.qr_code_scanner_rounded, feature: Feature.web, text: l.qrIntro),
-        if (code == null)
+        if (code == null) ...[
           ClipRRect(
             borderRadius: BorderRadius.circular(20),
             child: SizedBox(height: 320, child: Semantics(label: l.qrCameraLabel, child: _camera(context))),
-          )
-        else ...[
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(key: const Key('qr-from-image'), onPressed: _fromImage,
+              icon: const Icon(Icons.photo_library_outlined), label: Text(l.qrFromImage)),
+          if (_noQrInImage)
+            Padding(padding: const EdgeInsets.only(top: 8),
+                child: Text(l.qrNoQrInImage, key: const Key('qr-no-qr'), style: TextStyle(color: Tone.warn.fg(context)))),
+        ] else ...[
           Card(child: ListTile(
             leading: const Icon(Icons.qr_code_2_rounded),
             title: Text(l.qrFound),

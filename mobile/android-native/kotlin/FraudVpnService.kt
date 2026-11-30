@@ -297,7 +297,7 @@ class FraudVpnService : VpnService() {
         val site = mapOf(BlockedSite.DOMAIN to name, BlockedSite.BRAND to (v?.brand ?: ""), BlockedSite.OFFICIAL to (v?.officialUrl ?: ""),
             BlockedSite.APP to (app ?: ""))
         if (notify) {
-            AlertNotifier.show(this, title, body, name.hashCode(), site) // tap = the full warning page
+            AlertNotifier.show(this, title, body, name.hashCode(), site, kind = "fakeSite") // tap = the full warning page
             recordBlocked(this, name, v, app)
         }
         // The browser itself can only say "Address not found" (HTTPS pages cannot be replaced). So FraudShield puts its

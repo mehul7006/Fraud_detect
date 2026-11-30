@@ -32,7 +32,16 @@ class AdNotificationListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val pkg = sbn.packageName
-        if (pkg == packageName) return
+        if (pkg == packageName) { // FraudShield's own notification -> the in-app inbox (bell, last 36 h); status ones skipped
+            val n = sbn.notification
+            if (!sbn.isOngoing && (n.flags and android.app.Notification.FLAG_GROUP_SUMMARY) == 0) try {
+                val ex = n.extras
+                InboxStore.add(this, sbn.key, ex.getCharSequence("android.title")?.toString(),
+                    (ex.getCharSequence("android.bigText") ?: ex.getCharSequence("android.text"))?.toString(), sbn.postTime,
+                    InboxStore.kindOf(ex.getString(AlertNotifier.KIND), n.channelId))
+            } catch (_: Exception) { }
+            return
+        }
         // 19.3 Call Shield: chat-app call notifications are "ongoing" too - handled before the noise filter below
         if (BuildConfig.DEBUG && (pkg in CallCutLogic.VOIP_APPS || pkg in CallCutLogic.VIDEO_ONLY_APPS)) {
             val n = sbn.notification
@@ -106,7 +115,7 @@ class AdNotificationListener : NotificationListenerService() {
                     if (hi) "यह \"बैंक\" SMS एक आम मोबाइल नंबर से आया है" else "This \"bank\" SMS came from an ordinary mobile number",
                     if (hi) "असली बैंक, UPI और OTP SMS हमेशा रजिस्टर्ड नाम (जैसे VM-SBIINB) से आते हैं। इसके लिंक न खोलें, कोई कोड या जानकारी न दें।"
                     else "Real bank, UPI and OTP messages always come from a registered sender name (like VM-SBIINB). Do not open its link or share any code or details.",
-                    "fakesender:${body.hashCode()}".hashCode())
+                    "fakesender:${body.hashCode()}".hashCode(), kind = "fakeSms")
                 reportThreat("FAKE_SENDER_SMS", "HIGH", "Fake bank SMS from a mobile number", "Sender ${CallCutLogic.mask(sender)}")
             }
         }

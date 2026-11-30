@@ -30,7 +30,8 @@ object SimSwapLogic {
         var sims = m.sims
         var absent = m.absentSeen
         if (!n.present) {
-            if (m.sims.isNotEmpty()) absent = true // remembered until the SIM is back (also from the SIM-state receiver)
+            // flight mode switches the SIM off on many phones: that is not "taken out" (device 2026-11-29)
+            if (m.sims.isNotEmpty() && !n.airplane) absent = true // remembered until the SIM is back (also from the SIM-state receiver)
         } else if (n.sims != null && n.sims.isNotEmpty()) {
             if (m.sims.isEmpty()) sims = n.sims // first run: remember only
             else {

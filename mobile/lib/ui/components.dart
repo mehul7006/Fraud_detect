@@ -224,7 +224,9 @@ class HeroHeader extends StatelessWidget {
             Row(children: [
               const Icon(Icons.shield_moon, color: Colors.white, size: 26),
               const SizedBox(width: 8),
-              Expanded(child: Text(title, style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700))),
+              // one line, shrunk to fit: with 4 header buttons a small phone broke the name into "FraudShi / eld"
+              Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+                  child: Text(title, maxLines: 1, style: t.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)))),
               ...actions,
             ]),
             const SizedBox(height: 18),
