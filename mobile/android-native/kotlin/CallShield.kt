@@ -95,6 +95,18 @@ object CallShield {
         } catch (_: Exception) { true }
     }
 
+    /** A contact on the phone has exactly this name (Telegram shows the phone's contact name when the caller is saved).
+     *  Without contacts permission: treated as saved, like [isKnown] (never cut on a guess). */
+    fun isContactName(ctx: Context, name: String?): Boolean {
+        val n = name?.trim()
+        if (n.isNullOrEmpty()) return false
+        if (!granted(ctx, Manifest.permission.READ_CONTACTS)) return true
+        return try {
+            ctx.contentResolver.query(ContactsContract.Contacts.CONTENT_URI, arrayOf(ContactsContract.Contacts._ID),
+                "${ContactsContract.Contacts.DISPLAY_NAME} = ? COLLATE NOCASE", arrayOf(n), null)?.use { it.count > 0 } ?: true
+        } catch (_: Exception) { true }
+    }
+
     // ---- the call right now (memory only) ----
     data class VoipCall(val key: String, val pkg: String, val ringing: Boolean, val contact: Boolean, val title: String?,
                         val decline: PendingIntent?, val at: Long)
@@ -219,7 +231,7 @@ object CallShield {
         lastCut[who] = now
         if (number != null && !CallCutLogic.isProtectedNumber(number)) // regular call: block the number that was ENDED
             try { CallGuardStore.load(ctx); CallGuardStore.setBlocked(ctx, number, true) } catch (_: Exception) { }
-        if (repeat) return
+        if (repeat) { android.util.Log.i("FraudShieldCall", "call ended: ${r.name} (same caller again - no new alert)"); return }
         val hi = hindi()
         AlertNotifier.show(ctx, if (hi) "FraudShield ने $who की कॉल काट दी" else "FraudShield ended a call from $who",
             (if (hi) "क्यों: " else "Why: ") + reasonText(r) + (if (hi) ". पुलिस कभी वीडियो कॉल पर गिरफ्तार नहीं करती, और कोई असली व्यक्ति OTP नहीं माँगता। पैसे गए हों तो 1930 पर कॉल करें।"
@@ -306,7 +318,8 @@ object CallShield {
     fun isCallNotification(sbn: StatusBarNotification): Boolean {
         val n = sbn.notification
         return n.category == Notification.CATEGORY_CALL ||
-            n.extras.getString(Notification.EXTRA_TEMPLATE)?.contains("CallStyle") == true
+            n.extras.getString(Notification.EXTRA_TEMPLATE)?.contains("CallStyle") == true ||
+            CallCutLogic.isOngoingChatCall(sbn.packageName, sbn.isOngoing, n.actions.orEmpty().map { it.title?.toString() })
     }
 
     fun onVoipNotification(ctx: Context, sbn: StatusBarNotification) {
@@ -322,7 +335,9 @@ object CallShield {
             actions.any { CallCutLogic.isAnswerAction(it.title?.toString()) }
         val decline = actions.firstOrNull { CallCutLogic.isDeclineAction(it.title?.toString()) }?.actionIntent
         // a name = saved in the chat app; digits are looked up in the phone's contacts too (relatives saved as 098...)
-        val contact = !CallCutLogic.looksLikeNumber(title) || isKnown(ctx, title)
+        val contact = CallCutLogic.chatCallerSaved(pkg, title,
+            numberSaved = CallCutLogic.looksLikeNumber(title) && isKnown(ctx, title),
+            nameSaved = !CallCutLogic.looksLikeNumber(title) && isContactName(ctx, title))
         val before = voip
         voip = VoipCall(sbn.key, pkg, ringing, contact, title, decline, System.currentTimeMillis())
         if (before?.key == sbn.key && before.ringing == ringing) return // same call, same phase: already judged

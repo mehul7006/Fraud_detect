@@ -68,6 +68,7 @@ class MainActivity : FlutterActivity() {
     override fun onResume() {
         super.onResume(); BackgroundSession.appInForeground = true
         FraudVpnService.restartIfWanted(this) // after an update (Xiaomi blocks the automatic restart)
+        AdNotificationListener.rebindIfNeeded(this) // same for the notification listener (Call Shield for chat apps)
         // Xiaomi / Redmi / POCO (MIUI, HyperOS): their own "Get installed apps" permission - without it the background
         // access watch sees no apps (device finding 2026-11-28). Asked once per app version; ignored on other phones.
         try {

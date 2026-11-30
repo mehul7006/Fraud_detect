@@ -90,6 +90,7 @@ class VpnBootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         try { HealthWatch.schedule(ctx) } catch (e: Exception) { } // the self-check runs even when web protection is off
+        AdNotificationListener.rebindIfNeeded(ctx) // after an update the listener may stay disconnected (POCO 2026-11-30)
         if (!FraudVpnService.prefs(ctx).getBoolean(FraudVpnService.KEY_ENABLED, false)) return
         if (VpnService.prepare(ctx) != null) return // consent gone: the app will ask again
         try { FraudVpnService.start(ctx) } catch (e: Exception) { android.util.Log.w("FraudShield", "VPN restart failed: ${e.javaClass.simpleName}") }

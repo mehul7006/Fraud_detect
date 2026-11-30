@@ -17,6 +17,7 @@ class AdNotificationListener : NotificationListenerService() {
 
     override fun onListenerConnected() { // 13.10 / 13.11: this service runs all the time - a good host
         instance = this
+        android.util.Log.i("FraudShield", "notification listener: connected")
         InstallWatcher.register(this)
         NetSync.register(this) // offline-first: catch up the moment internet is back
         if (simReceiver == null) simReceiver = SimSwapWatch.register(this) // 20.1: catch a short SIM out-and-back-in
@@ -151,7 +152,11 @@ class AdNotificationListener : NotificationListenerService() {
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) { CallShield.onNotificationRemoved(sbn) } // 21.x call over
 
-    override fun onListenerDisconnected() { if (instance === this) instance = null; super.onListenerDisconnected() }
+    override fun onListenerDisconnected() {
+        if (instance === this) instance = null
+        super.onListenerDisconnected()
+        rebindIfNeeded(this) // ask Android to connect us again (Call Shield for WhatsApp / Telegram depends on it)
+    }
 
     /** Default SMS app or a known SMS app (sender name in the notification title). */
     private fun isSmsApp(pkg: String): Boolean = pkg in FakeSenderRules.SMS_APPS ||
@@ -212,6 +217,39 @@ class AdNotificationListener : NotificationListenerService() {
         }
 
         @Volatile var instance: AdNotificationListener? = null
+
+        /** Device 2026-11-30 (POCO, HyperOS): after an app update the listener stayed allowed but was never connected
+         *  again - no WhatsApp / Telegram call was seen, an unknown Telegram call + GPay was not cut. Android lets the app
+         *  ask for the connection back; harmless when it is already connected. */
+        fun rebindIfNeeded(ctx: Context) {
+            if (instance != null) return
+            try {
+                if (ctx.packageName !in androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(ctx)) return
+                val cn = android.content.ComponentName(ctx, AdNotificationListener::class.java)
+                android.service.notification.NotificationListenerService.requestRebind(cn)
+                android.util.Log.i("FraudShield", "notification listener: rebind requested")
+                // Device 2026-11-30 (POCO, HyperOS): the request alone was ignored - the listener stayed allowed but
+                // unbound (no calls, no OTPs seen). Still not connected after a few seconds: switch the component off and
+                // on, which makes the system bind it again. At most once a minute (the toggle itself disconnects).
+                val app = ctx.applicationContext
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                    if (instance != null) return@postDelayed
+                    val now = System.currentTimeMillis()
+                    if (now - lastToggle < 60_000L) return@postDelayed
+                    lastToggle = now
+                    try {
+                        val pm = app.packageManager
+                        pm.setComponentEnabledSetting(cn, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                            android.content.pm.PackageManager.DONT_KILL_APP)
+                        pm.setComponentEnabledSetting(cn, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                            android.content.pm.PackageManager.DONT_KILL_APP)
+                        android.service.notification.NotificationListenerService.requestRebind(cn)
+                        android.util.Log.i("FraudShield", "notification listener: still unbound - component toggled")
+                    } catch (e: Exception) { android.util.Log.w("FraudShield", "notification listener toggle failed: ${e.javaClass.simpleName}") }
+                }, 5_000L)
+            } catch (e: Exception) { android.util.Log.w("FraudShield", "notification listener rebind failed: ${e.javaClass.simpleName}") }
+        }
+        @Volatile private var lastToggle = 0L
 
         /** Keys of the notifications showing now; null = the listener is not connected (cannot tell). */
         fun activeKeys(): Set<String>? = try { instance?.activeNotifications?.map { it.key }?.toSet() } catch (_: Exception) { null }

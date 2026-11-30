@@ -107,12 +107,31 @@ object CallCutLogic {
     fun isRingingCallType(callType: Int) = callType == 1 || callType == 3
 
     /** Digits shown instead of a name (the chat app did not match a contact). Still looked up in the phone's contacts. */
+    /** Chat apps that show a name only when the caller is saved in the PHONE's contacts (unsaved -> the number).
+     *  Telegram, Signal, imo, Botim show the caller's own profile name for strangers - a scammer picks it ("SBI Care"). */
+    val NAME_MEANS_SAVED = setOf("com.whatsapp", "com.whatsapp.w4b")
+
+    /** Pure: is the chat-app caller saved? [numberSaved] = the number is in the contacts, [nameSaved] = a contact has
+     *  exactly this name. Device 2026-11-30: an unknown Telegram caller was treated as saved because a name was shown. */
+    fun chatCallerSaved(pkg: String, title: String?, numberSaved: Boolean, nameSaved: Boolean): Boolean = when {
+        title.isNullOrBlank() -> true // nothing to judge by: never cut on a guess
+        looksLikeNumber(title) -> numberSaved
+        pkg in NAME_MEANS_SAVED -> true
+        else -> nameSaved
+    }
+
     fun looksLikeNumber(title: String?): Boolean {
         val t = title?.trim() ?: return false
         return NUMBER.matches(t) && t.count { it.isDigit() } >= 8
     }
 
     fun isVideo(text: String): Boolean = VIDEO.containsMatchIn(text)
+    /** Pure: a chat app's running call without Android's call marker. Device 2026-11-30 (POCO): Telegram marks only the
+     *  RINGING notification as a call; once answered it is a plain ongoing notification with "End call" - the call
+     *  was lost and an OTP during it was not acted on. */
+    fun isOngoingChatCall(pkg: String, ongoing: Boolean, actions: List<String?>): Boolean =
+        pkg in VOIP_APPS && ongoing && actions.any { isDeclineAction(it) }
+
     fun isDeclineAction(title: String?) = title != null && DECLINE.matches(title.trim())
     fun isAnswerAction(title: String?) = title != null && ANSWER.matches(title.trim())
 

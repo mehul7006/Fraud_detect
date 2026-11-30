@@ -154,4 +154,24 @@ class CallCutLogicTest {
             CallCutLogic.Event.VIDEO_CALL_UNKNOWN, CallCutLogic.Settings())
         assertEquals(CallCutLogic.Action.DECLINE, d.action)
     }
+
+    /** Device 2026-11-30: Telegram shows a stranger's own profile name - a name alone must not mean "saved". */
+    @Test fun telegram_name_is_saved_only_when_a_contact_has_it() {
+        val tg = "org.telegram.messenger"; val wa = "com.whatsapp"
+        assertFalse(CallCutLogic.chatCallerSaved(tg, "SBI Customer Care", numberSaved = false, nameSaved = false))
+        assertTrue(CallCutLogic.chatCallerSaved(tg, "Papa", numberSaved = false, nameSaved = true))
+        assertFalse(CallCutLogic.chatCallerSaved(tg, "+91 98765 43210", numberSaved = false, nameSaved = false))
+        assertTrue(CallCutLogic.chatCallerSaved(tg, "+91 98765 43210", numberSaved = true, nameSaved = false))
+        assertTrue("WhatsApp shows a name only for saved contacts", CallCutLogic.chatCallerSaved(wa, "Papa", false, false))
+        assertFalse(CallCutLogic.chatCallerSaved(wa, "+91 98765 43210", numberSaved = false, nameSaved = false))
+        assertTrue("no title: never cut on a guess", CallCutLogic.chatCallerSaved(tg, null, false, false))
+    }
+
+    /** Device 2026-11-30: Telegram's answered call = ongoing notification with "End call", no call marker. */
+    @Test fun telegram_answered_call_is_still_a_call() {
+        assertTrue(CallCutLogic.isOngoingChatCall("org.telegram.messenger", true, listOf("End call")))
+        assertFalse("not ongoing", CallCutLogic.isOngoingChatCall("org.telegram.messenger", false, listOf("End call")))
+        assertFalse("a music player", CallCutLogic.isOngoingChatCall("org.telegram.messenger", true, listOf("Pause", "Next")))
+        assertFalse("not a chat app", CallCutLogic.isOngoingChatCall("com.spotify.music", true, listOf("End call")))
+    }
 }

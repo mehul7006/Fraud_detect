@@ -36,6 +36,7 @@ object HealthWatch {
         val vpnPrefs = FraudVpnService.prefs(ctx)
         val listSynced = (try { AdBlocker.settings(ctx)["listSynced"] as? Long } catch (e: Exception) { null }) ?: 0L
         FraudVpnService.restartIfWanted(ctx) // repair first; the alert below only if it is still off
+        AdNotificationListener.rebindIfNeeded(ctx)
         val state = HealthLogic.State(
             vpnWanted = vpnPrefs.getBoolean(FraudVpnService.KEY_ENABLED, false),
             vpnRunning = FraudVpnService.isRunning() || FraudVpnService.isPaused(ctx),
