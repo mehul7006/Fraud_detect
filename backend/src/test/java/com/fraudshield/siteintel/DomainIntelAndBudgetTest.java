@@ -107,6 +107,42 @@ class DomainIntelAndBudgetTest {
         assertTrue(again.reasonCodes().contains("NEW_DOMAIN"), "cached facts are used");
     }
 
+    /** Device 2026-12-01: Flipkart offer SMS links (fkrt.cc/...) were "97% phishing" by the AI model. */
+    @Test
+    void short_link_that_opens_the_official_site_is_safe_but_only_for_that_link() {
+        int port = web.getAddress().getPort();
+        StubServers.redirect(web, "/go-official", "http://www.flipkart.com:" + port + "/");
+        StubServers.redirect(web, "/go-other", "http://bbd-rewards.test:" + port + "/claim-elsewhere");
+        StubServers.reply(web, "/claim-elsewhere", 200, "text/html", "<html><title>Win</title></html>");
+        var scan = scanner("old-shop.test", "new-shop.test", "www.flipkart.com", "bbd-rewards.test");
+
+        var ok = scan.scan("http://old-shop.test:" + port + "/go-official");
+        assertEquals(Verdict.SAFE, ok.verdict(), ok.toString());
+        assertTrue(ok.reasons().stream().anyMatch(x -> x.contains("official Flipkart")), ok.reasons().toString());
+        assertFalse(ok.reasonCodes().contains("ML_MODEL"), ok.toString());
+
+        var other = scan.scan("http://old-shop.test:" + port + "/go-other"); // same short host, other destination
+        assertTrue(other.reasons().stream().noneMatch(x -> x.contains("official")), "one link must not vouch for the next: " + other);
+
+        var young = scan.scan("http://new-shop.test:" + port + "/go-official"); // cloaking guard: a 3-day-old domain
+        assertTrue(young.reasonCodes().contains("NEW_DOMAIN"), young.toString());
+        assertTrue(young.reasons().stream().noneMatch(x -> x.contains("official")), young.toString());
+    }
+
+    /** Telegram deal channels: a new fkrt.cc link every few minutes, and the first check of each one can run out of time. */
+    @Test
+    void short_link_host_that_always_opened_the_brand_vouches_for_a_slow_new_link() {
+        int port = web.getAddress().getPort();
+        StubServers.redirect(web, "/b1", "http://www.flipkart.com:" + port + "/");
+        StubServers.redirect(web, "/b2", "http://www.flipkart.com:" + port + "/");
+        var scan = scanner("brand-links.test", "www.flipkart.com");
+        scan.scan("http://brand-links.test:" + port + "/b1");
+        scan.scan("http://brand-links.test:" + port + "/b2");
+        var slow = scan.scan("http://brand-links.test:" + port + "/slow"); // page not back in time
+        assertTrue(slow.reasons().stream().anyMatch(x -> x.contains("official Flipkart")), slow.toString());
+        assertFalse(slow.reasonCodes().contains("ML_MODEL"), slow.toString());
+    }
+
     @Test
     void official_and_popular_sites_are_not_fetched() {
         var intel = new SiteIntel(LookalikeService.defaults(), new DomainIntelService(bootstrap, Duration.ofMillis(500)),

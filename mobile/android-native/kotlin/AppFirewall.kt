@@ -19,6 +19,7 @@ object AppFirewall {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putStringSet("blocked", next).apply()
         refresh(ctx)
         FraudVpnService.cache.clear() // cached answers must not let it through
+        if (!block) ApkGuard.release(ctx, pkg) // the owner allowed a blocked new app: no more uninstall alert
     }
 
     /** UIDs of blocked packages; packages that are gone are dropped (auto-clean on uninstall). */

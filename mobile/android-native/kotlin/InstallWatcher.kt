@@ -22,6 +22,8 @@ class InstallWatcher : BroadcastReceiver() {
         when (intent.action) {
             Intent.ACTION_PACKAGE_ADDED -> if (!replacing && pkg != ctx.packageName) {
                 val app = ctx.applicationContext
+                // first, within milliseconds: a sideloaded app loses its internet and the uninstall dialog opens
+                try { ApkGuard.onInstalled(app, pkg) } catch (e: Exception) { android.util.Log.w("FraudShield", "apk guard: ${e.javaClass.simpleName}") }
                 pool.execute { check(app, pkg) }
                 pool.execute { leftoverIndex(app, pkg) } // 17.1
                 pool.execute { try { AccessGuard.watch(app) } catch (_: Exception) { } } // new app with SMS / screen access -> alert + block
@@ -29,7 +31,8 @@ class InstallWatcher : BroadcastReceiver() {
             Intent.ACTION_PACKAGE_FULLY_REMOVED -> {
                 AppFirewall.refresh(ctx); WarnScheduler.stop(ctx, pkg, ignore = false)
                 val app = ctx.applicationContext
-                pool.execute { try { LeftoverFinder.onRemoved(app, pkg) } catch (e: Exception) {} } // 17.2
+                // a blocked app: everything it left is deleted (owner rule); any other app: "tap to review" (17.2)
+                pool.execute { try { if (!ApkGuard.onRemoved(app, pkg)) LeftoverFinder.onRemoved(app, pkg) } catch (e: Exception) {} }
             }
         }
     }
@@ -90,8 +93,8 @@ class InstallWatcher : BroadcastReceiver() {
                     reasons = (0 until (rs?.length() ?: 0)).map { rs!!.getString(it) }
                 }
             }
-            val sideloaded = app["installer"] !in setOf("com.android.vending", "com.xiaomi.mipicks", "com.sec.android.app.samsungapps",
-                "com.huawei.appmarket", "com.oppo.market", "com.heytap.market", "com.vivo.appstore", "com.indus.appstore")
+            val sideloaded = ApkGuardLogic.isSideloaded(app["installer"] as String?)
+            if (verdict == "MALICIOUS") ApkGuard.onDangerous(ctx, pkg, label, "FraudShield's check found it dangerous")
             if (verdict == "SAFE" && wants.isEmpty() && trackers.isEmpty() && !sideloaded) return // nothing worth saying
             if (retry && verdict == "SAFE") return // the first (offline) check already told the user what the phone knows
             val title = when (verdict) { "MALICIOUS" -> "Dangerous app installed: $label"; "SUSPICIOUS" -> "Check this new app: $label"; else -> "Just installed: $label" }

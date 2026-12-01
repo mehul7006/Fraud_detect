@@ -36,6 +36,24 @@ object BackgroundPolicy {
         else -> null
     }
 
+    /** Public link shorteners: one bad bit.ly link must not block every bit.ly link (the warning still comes per link). */
+    val PUBLIC_SHORTENERS = setOf("bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "cutt.ly", "rb.gy", "ow.ly", "shorturl.at",
+        "tiny.cc", "s.id", "t.ly", "v.gd", "buff.ly", "rebrand.ly", "bl.ink", "lnkd.in", "wa.me", "t.me", "g.co", "youtu.be")
+
+    /** Sites where everybody's pages live under one name (the bad page is a path): never blocked as a whole. */
+    val SHARED_SITES = setOf("google.com", "forms.gle", "dropbox.com", "live.com", "1drv.ms", "github.com", "gitlab.com",
+        "telegra.ph", "linktr.ee", "youtube.com", "facebook.com", "fb.me", "instagram.com", "whatsapp.com", "x.com",
+        "twitter.com", "linkedin.com", "medium.com", "wordpress.com", "amazonaws.com", "microsoft.com", "apple.com",
+        "notion.so", "canva.com", "jotform.com", "typeform.com", "pastebin.com", "archive.org", "mega.nz", "mediafire.com")
+
+    /** Host the VPN should refuse after a flagged link (null = do not block the whole site, the per-link alert stays). */
+    fun siteToBlock(url: String): String? {
+        val h = hostOf(url)?.trimEnd('.') ?: return null
+        if (!h.contains('.')) return null
+        if ((PUBLIC_SHORTENERS + SHARED_SITES).any { h == it || h.endsWith(".$it") }) return null
+        return h
+    }
+
     /** Server error classes: retry later through the app's offline queue, or give up quietly. */
     fun queueOnFailure(httpStatus: Int): Boolean = httpStatus == 0 || httpStatus == 401 || httpStatus == 408 ||
         httpStatus == 429 || httpStatus >= 500

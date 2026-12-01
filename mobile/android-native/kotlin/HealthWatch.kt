@@ -56,7 +56,11 @@ object HealthWatch {
         // every run: live watch + flag + call log. No USSD / MMI code is ever sent automatically (owner rule 2026-11-27)
         val fwd = try { ForwardingWatch.check(ctx) } catch (e: Exception) { "error" }
         val access = try { AccessGuard.watch(ctx) } catch (e: Exception) { -1 }
-        return "broken=$now sim=$sim forwarding=$fwd accessGained=$access"
+        val apk = try { // owner request 2026-12-01: app files, sideloaded apps, "Install unknown apps"
+            ApkGuard.start(ctx)
+            "files=${ApkGuard.sweepFiles(ctx)} newApps=${ApkGuard.sweepInstalls(ctx)} blocked=${ApkGuard.keepReminding(ctx)} canInstall=${ApkGuard.checkInstallSources(ctx)}"
+        } catch (e: Exception) { "error" }
+        return "broken=$now sim=$sim forwarding=$fwd accessGained=$access apk=$apk"
     }
 
     private fun message(c: Check): Pair<String, String> = when (c) {

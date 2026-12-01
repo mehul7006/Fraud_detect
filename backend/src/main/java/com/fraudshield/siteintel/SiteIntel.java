@@ -56,7 +56,8 @@ public final class SiteIntel {
     /** @param claimed brand already named by the address check (may be null); @param deadline hard end of the scan */
     public Facts examine(NormalizedDomain d, String url, Brand claimed, Instant deadline) {
         if (skip(d)) return Facts.NONE;
-        Facts hit = cache.getIfPresent(d.host());
+        Facts hit = cache.getIfPresent(url);
+        if (hit == null) { hit = cache.getIfPresent(d.host()); if (hit != null && leavesSite(hit, d)) hit = null; }
         if (hit != null) return hit;
         Instant end = min(deadline, Instant.now().plus(budget));
         var dom = d.ip() ? CompletableFuture.completedFuture(DomainIntelService.DomainFacts.unknown(d.host()))
@@ -64,13 +65,55 @@ public final class SiteIntel {
         var page = CompletableFuture.supplyAsync(() -> pages.fetch(url, end.minusMillis(50)), pool);
 
         Facts f = assemble(d, claimed, now(dom, end), now(page, end), end);
-        if (f.complete()) cache.put(d.host(), f);
+        if (f.complete()) { cache.put(key(f, d, url), f); remember(d, f); }
         else CompletableFuture.allOf(dom, page).thenRunAsync(() -> {   // late answers still help the next scan
-            try { cache.put(d.host(), assemble(d, claimed, dom.join(), page.join(), null)); }
+            try { var late = assemble(d, claimed, dom.join(), page.join(), null); cache.put(key(late, d, url), late); remember(d, late); }
             catch (Exception e) { log.debug("late site facts failed: {}", e.toString()); }
         }, pool);
         return f;
     }
+
+    /** host -> "Brand|n" (n checked links all ended cleanly on that brand's own site) or "X|0" (one did not: never trusted). */
+    private final Cache<String, String> landings = Caffeine.newBuilder().maximumSize(10_000).expireAfterWrite(Duration.ofDays(7)).build();
+    static final int SEEN_TO_TRUST = 2;
+
+    private void remember(NormalizedDomain d, Facts f) {
+        if (!f.complete() || com.fraudshield.lookalike.LookalikeMatcher.SHORTENERS.contains(d.registrable())) return;
+        var end = f.finalUrl() == null ? null : lookalike.normalize(f.finalUrl());
+        if (end == null || end.registrable().equals(d.registrable())) return; // not a redirecting link
+        String brand = f.findings().isEmpty() && !end.ip()
+                ? lookalike.registry().officialBrand(end.registrable()).map(b -> b.name()).orElse(null) : null;
+        landings.asMap().compute(d.host(), (h, prev) -> {
+            if (prev != null && prev.startsWith("X|")) return prev;
+            if (brand == null || (prev != null && !prev.startsWith(brand + "|"))) return "X|0";
+            int n = prev == null ? 0 : Integer.parseInt(prev.substring(prev.indexOf('|') + 1));
+            return brand + "|" + (n + 1);
+        });
+    }
+
+    /**
+     * Device 2026-12-01: Telegram deal channels post a new Flipkart short link (fkrt.cc/...) every few minutes; the first
+     * check of each new link often ran out of time before the redirect + domain age answered, and the AI model alone
+     * called it phishing. A short-link host whose checked links ALL ended cleanly on one brand's own site
+     * ({@value #SEEN_TO_TRUST}+ times, none elsewhere) names that brand; public shorteners (bit.ly ...) never do.
+     */
+    public String brandShortHost(NormalizedDomain d) {
+        String v = d == null ? null : landings.getIfPresent(d.host());
+        if (v == null || v.startsWith("X|")) return null;
+        int bar = v.lastIndexOf('|');
+        return Integer.parseInt(v.substring(bar + 1)) >= SEEN_TO_TRUST ? v.substring(0, bar) : null;
+    }
+
+    /** True when the link ended on another site (short link, redirect). */
+    private boolean leavesSite(Facts f, NormalizedDomain d) {
+        if (f.finalUrl() == null) return false;
+        var end = lookalike.normalize(f.finalUrl());
+        return end != null && !end.registrable().equals(d.registrable());
+    }
+
+    /** 2026-12-01: a redirecting link is cached per link, not per host - two bit.ly links lead to different sites, so
+     *  one bit.ly link that ends on flipkart.com must not vouch for the next one. */
+    private String key(Facts f, NormalizedDomain d, String url) { return leavesSite(f, d) ? url : d.host(); }
 
     /** @param end deadline; the favicon is only fetched when 600 ms are left (null = late run: never) */
     private Facts assemble(NormalizedDomain d, Brand claimed, DomainIntelService.DomainFacts dom, PageFetcher.Page page, Instant end) {

@@ -160,9 +160,16 @@ public class UrlScanService {
         java.util.concurrent.CompletableFuture<Integer> ext = deep == null
                 ? java.util.concurrent.CompletableFuture.completedFuture(externalReputation(rawUrl))
                 : java.util.concurrent.CompletableFuture.supplyAsync(() -> externalReputation(rawUrl), deep.executor());
+        String endsOfficial = null; // brand whose own site the link opens
         if (deep != null && !deep.skip(d)) {
             var facts = deep.examine(d, rawUrl, claimed, deadline.minusMillis(100));
             for (var f : facts.findings()) r.add(f.points(), f.code(), f.reason());
+            // cloaking guard: a fake site can send scanners to the real brand. Only a start domain with nothing wrong in
+            // its own address, whose age check answered (new domains add a finding), may borrow the brand's trust.
+            if (facts.findings().isEmpty() && java.util.Collections.disjoint(r.codes, ADDRESS_RED_FLAGS)) {
+                if (facts.complete()) endsOfficial = officialDestination(d, facts.finalUrl());
+                if (endsOfficial == null && !leadsElsewhere(d, facts.finalUrl())) endsOfficial = deep.brandShortHost(d);
+            }
             if (r.brand == null && facts.brand() != null) {
                 r.brand = facts.brand().name();
                 r.officialUrl = lookalike.registry().officialUrl(facts.brand());
@@ -178,8 +185,30 @@ public class UrlScanService {
             // Safe Browsing too slow / failed: this layer is left out
         }
         if (points > 0) r.add(points, Codes.SAFE_BROWSING, "Listed by Google Safe Browsing");
+        if (endsOfficial != null && points == 0) { // device 2026-12-01: Flipkart's fkrt.cc offer links were "97% phishing"
+            r.trusted = true;
+            r.reasons.add("Short link that opens the official " + endsOfficial + " site");
+            return r.done();
+        }
         applyModel(r, d, rawUrl);
         return r.done();
+    }
+
+    /** The link (short link / redirect) was followed and ended on a brand's own registered domain, nothing else wrong. */
+    /** This link was followed and ended on a site that is not a brand's own (then no earlier link vouches for it). */
+    private boolean leadsElsewhere(NormalizedDomain d, String finalUrl) {
+        var end = finalUrl == null ? null : lookalike.normalize(finalUrl);
+        return end != null && !end.registrable().equals(d.registrable()) && lookalike.registry().officialBrand(end.registrable()).isEmpty();
+    }
+
+    private static final Set<String> ADDRESS_RED_FLAGS = Set.of(Codes.LOOKALIKE, Codes.BRAND_SUBDOMAIN, Codes.BRAND_PATH,
+            Codes.IDN, Codes.RAW_IP, Codes.APK, Codes.CREDENTIALS, Codes.BAIT);
+
+    private String officialDestination(NormalizedDomain d, String finalUrl) {
+        if (finalUrl == null) return null;
+        var end = lookalike.normalize(finalUrl);
+        if (end == null || end.ip() || end.registrable().equals(d.registrable())) return null;
+        return lookalike.registry().officialBrand(end.registrable()).map(b -> b.name()).orElse(null);
     }
 
     /**

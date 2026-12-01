@@ -26,6 +26,16 @@ class BackgroundPolicyTest {
         assertEquals("bit.ly", BackgroundPolicy.hostOf("bit.ly/abc"))
         assertNull(BackgroundPolicy.hostOf("http://"))
     }
+    /** Owner request 2026-12-01: a link flagged in a chat is blocked for every app - but never a whole shared site. */
+    @Test fun flaggedLinkBlocksItsSite_butNotShortenersOrSharedSites() {
+        assertEquals("sbi-kyc-update.top", BackgroundPolicy.siteToBlock("https://sbi-kyc-update.top/login"))
+        assertEquals("evil.github.io", BackgroundPolicy.siteToBlock("https://evil.github.io/x"))
+        assertNull(BackgroundPolicy.siteToBlock("https://bit.ly/abc"))
+        assertNull(BackgroundPolicy.siteToBlock("https://docs.google.com/forms/d/x"))
+        assertNull(BackgroundPolicy.siteToBlock("https://forms.gle/x"))
+        assertNull(BackgroundPolicy.siteToBlock("https://t.me/somechannel"))
+        assertNull(BackgroundPolicy.siteToBlock("http://localhost/x"))
+    }
     @Test fun safeVerdictStaysQuiet_badOnesAlert() {
         assertNull(BackgroundPolicy.alertFor("SAFE", "https://a", emptyList()))
         assertEquals("Dangerous link!", BackgroundPolicy.alertFor("MALICIOUS", "https://a", listOf("phishing"))!!.first)

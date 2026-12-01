@@ -48,9 +48,13 @@ class _QrScanScreenState extends State<QrScanScreen> with WidgetsBindingObserver
     super.dispose();
   }
 
+  /// Device 2026-12-01 (24 h battery check): with the scan screen left open in the background the camera plugin kept the
+  /// motion sensor on for ~15 h. Stop it whenever the app leaves the screen (not on "inactive" - the camera permission
+  /// dialog causes that), start it again on return.
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed && _code == null) _cam?.start().catchError((_) {});
+    if (s == AppLifecycleState.paused || s == AppLifecycleState.hidden) _cam?.stop().catchError((_) {});
   }
   String? _code; // first QR seen; the camera result is ignored after that until "Scan again"
   Map<String, dynamic>? _link; // /scan/url answer

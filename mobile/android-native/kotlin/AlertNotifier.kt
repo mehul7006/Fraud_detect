@@ -37,7 +37,9 @@ object AlertNotifier {
     }
 
     /** [extras] go to the app when the alert is tapped (e.g. the blocked fake site, so its warning page opens). */
-    fun show(ctx: Context, title: String, body: String, id: Int, extras: Map<String, String> = emptyMap(), kind: String = "") {
+    /** [open] replaces "tap opens FraudShield" (e.g. the uninstall dialog); [actions] are extra buttons. */
+    fun show(ctx: Context, title: String, body: String, id: Int, extras: Map<String, String> = emptyMap(), kind: String = "",
+             open: PendingIntent? = null, actions: List<Pair<String, PendingIntent>> = emptyList(), sticky: Boolean = false) {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(NotificationChannel(CH, "Critical security alerts", NotificationManager.IMPORTANCE_HIGH)
@@ -45,7 +47,7 @@ object AlertNotifier {
         }
         val intent = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         extras.forEach { (k, v) -> intent.putExtra(k, v) }
-        val open = PendingIntent.getActivity(ctx, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val tap = open ?: PendingIntent.getActivity(ctx, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         // what a locked phone shows: no link, no number, no app detail
         val public = NotificationCompat.Builder(ctx, CH)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
@@ -58,10 +60,11 @@ object AlertNotifier {
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_MAX).setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(public)
-            .setContentIntent(open).setAutoCancel(true)
+            .setContentIntent(tap).setAutoCancel(!sticky).setOngoing(sticky)
+        actions.forEach { (label, pi) -> b.addAction(0, label, pi) }
         // the in-app inbox explains each alert by this tag (inbox_kind.dart); words alone mixed kinds up (device 2026-11-30)
         if (kind.isNotEmpty()) b.addExtras(android.os.Bundle().apply { putString(KIND, kind) })
-        if (canUseFullScreen(ctx)) b.setFullScreenIntent(open, true)
+        if (canUseFullScreen(ctx)) b.setFullScreenIntent(tap, true)
         nm.notify(id, b.build())
     }
 }

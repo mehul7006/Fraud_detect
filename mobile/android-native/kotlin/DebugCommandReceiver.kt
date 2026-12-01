@@ -136,6 +136,12 @@ class DebugCommandReceiver : BroadcastReceiver() {
         }
         // self-check now (same as the 15-min job); "healthForceFwd" also forces today's forwarding check
         "health" -> HealthWatch.run(ctx)
+        "apkGuard" -> { ApkGuard.start(ctx); ApkGuard.status(ctx) }
+        "apkSweep" -> "files=${ApkGuard.sweepFiles(ctx)} apps=${ApkGuard.sweepInstalls(ctx)} ${ApkGuard.status(ctx)}"
+        "apkList" -> ApkGuard.quarantined(ctx).joinToString(prefix = "q=[", postfix = "]") { "${it.optString("id")}:${it.optString("name")}:${it.optString("source")}:${it.optString("pkg")}" }
+        "apkRestore" -> "restored=${ApkGuard.restore(ctx, arg)}"
+        "apkTidy" -> "dropped=${ApkGuard.tidy(ctx)} left=${ApkGuard.quarantined(ctx).size}"
+        "apkSources" -> "warned=${ApkGuard.checkInstallSources(ctx)} allowed=${ApkGuard.installAllowed(ctx).map { it.second }}"
         // Android 15 OTP redaction: the system sentence FraudShield looks for (no user content)
         "redactMarker" -> "marker=${AdNotificationListener.redactedMarker} sdk=${android.os.Build.VERSION.SDK_INT}"
         "healthForceFwd" -> { ctx.getSharedPreferences("fraudshield_health", Context.MODE_PRIVATE).edit().remove("fwd_checked_at").apply(); HealthWatch.run(ctx) }

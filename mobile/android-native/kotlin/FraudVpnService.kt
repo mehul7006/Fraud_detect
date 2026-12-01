@@ -114,6 +114,7 @@ class FraudVpnService : VpnService() {
         running = false
         try { tun?.close() } catch (_: Exception) { }
         tun = null; reader?.interrupt()
+        shownKey = null
         try { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification()) } catch (_: Exception) { }
         sched.schedule({ if (prefs(this).getLong(KEY_PAUSED_UNTIL, 0) == until) resumeVpn() }, until - System.currentTimeMillis(), TimeUnit.MILLISECONDS)
         android.util.Log.i("FraudShieldVpn", "paused for $minutes min")
@@ -143,6 +144,7 @@ class FraudVpnService : VpnService() {
         }, 0, 6, TimeUnit.HOURS)
         AppFirewall.refresh(this)
         InstallWatcher.register(this)                                                       // 13.11
+        ApkGuard.start(this)                                                                // app files + sideloaded apps
         NetSync.register(this)                                                              // offline-first catch-up
         sched.scheduleWithFixedDelay({ try { WarnScheduler.tick(this) } catch (_: Exception) { }
             // who can read SMS / control the screen: access gained since last time -> alert (+ internet cut for SMS/screen)
@@ -357,9 +359,15 @@ class FraudVpnService : VpnService() {
             "upstreamErrors=${upstreamErrors.get()} list=${guard.blocklistSize()} localOnly=${guard.localOnly}")
     }
 
+    /** Device 2026-12-01 (24 h battery check): the 30 s timer re-posted the same notification 184 times a day. Only post
+     *  when what it shows changes (blocked count, language); a pause shows its own text and clears this. */
+    @Volatile private var shownKey: String? = null
+
     private fun updateNotification() {
         if (!running) return
-        try { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification()) } catch (_: Exception) { }
+        val key = "${blocked.get()}|${CallNotifier.hindi()}"
+        if (key == shownKey) return
+        try { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification()); shownKey = key } catch (_: Exception) { }
     }
 
     companion object {

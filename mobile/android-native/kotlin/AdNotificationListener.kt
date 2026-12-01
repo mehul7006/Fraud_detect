@@ -19,6 +19,7 @@ class AdNotificationListener : NotificationListenerService() {
         instance = this
         android.util.Log.i("FraudShield", "notification listener: connected")
         InstallWatcher.register(this)
+        ApkGuard.start(this) // app files arriving in WhatsApp / Telegram / Download (owner request 2026-12-01)
         NetSync.register(this) // offline-first: catch up the moment internet is back
         if (simReceiver == null) simReceiver = SimSwapWatch.register(this) // 20.1: catch a short SIM out-and-back-in
         try { ForwardingWatch.register(this) } catch (_: Exception) { } // live: forwarding flag + forwarding codes dialled
@@ -43,6 +44,8 @@ class AdNotificationListener : NotificationListenerService() {
             } catch (_: Exception) { }
             return
         }
+        // a chat message may carry a file: look at the received-file folders in a moment (backs up the folder watcher)
+        if (pkg in ApkGuardLogic.RISKY_SOURCES && !sbn.isOngoing) ApkGuard.soon(this)
         // 19.3 Call Shield: chat-app call notifications are "ongoing" too - handled before the noise filter below
         if (BuildConfig.DEBUG && (pkg in CallCutLogic.VOIP_APPS || pkg in CallCutLogic.VIDEO_ONLY_APPS)) {
             val n = sbn.notification

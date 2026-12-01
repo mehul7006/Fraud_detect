@@ -35,6 +35,13 @@ object BackgroundScanner {
                 val reasons = r.optJSONArray("reasons")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
                 BackgroundPolicy.alertFor(r.optString("verdict"), url, reasons)?.let { (title, text) ->
                     AlertNotifier.show(ctx, title, text, url.hashCode(), kind = "fakeSite")
+                    // owner request 2026-12-01: a link flagged in a chat must not open later - in WhatsApp, another chat
+                    // app or any browser. The on-device VPN refuses its site (warning page) for every app.
+                    BackgroundPolicy.siteToBlock(url)?.let { host ->
+                        FraudVpnService.guard.remember(host, DomainGuard.Verdict(true, r.optString("impersonatedBrand").ifBlank { null },
+                            r.optString("officialUrl").ifBlank { null }, System.currentTimeMillis()))
+                        FraudVpnService.cache.clear()
+                    }
                 }
                 android.util.Log.i("FraudShield", "background link scan: ${r.optString("verdict")}")
             } else if (BackgroundPolicy.queueOnFailure(status)) {

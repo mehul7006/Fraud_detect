@@ -41,7 +41,8 @@ object LeftoverCleaner {
     }
 
     /** Builds the plan; [removedPkg] = whose leftovers (null for orphans / APKs). */
-    fun plan(ctx: Context, paths: List<String>, removedPkg: String?): Plan {
+    /** [allDirect]: delete everything directly, no trash (a blocked app the owner uninstalled - ApkGuard). */
+    fun plan(ctx: Context, paths: List<String>, removedPkg: String?, allDirect: Boolean = false): Plan {
         val root = LeftoverIndex.root().canonicalPath
         val trash = mutableListOf<Uri>(); val direct = mutableListOf<File>(); val refused = linkedMapOf<String, String>()
         val installed = HashMap<String, Boolean>()
@@ -62,7 +63,7 @@ object LeftoverCleaner {
                 planned.add(x to m?.let(::uriOf))
             }
             if (bad != null) { refused[p] = bad!!; continue } // one file of another installed app -> the whole folder is left alone
-            for ((x, u) in planned) if (u != null && Build.VERSION.SDK_INT >= 30) trash.add(u) else direct.add(x)
+            for ((x, u) in planned) if (u != null && Build.VERSION.SDK_INT >= 30 && !allDirect) trash.add(u) else direct.add(x)
             if (f.isDirectory) direct.add(f) // removed at the end only if empty
         }
         return Plan(trash, direct, refused)
