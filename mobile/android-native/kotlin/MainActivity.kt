@@ -138,6 +138,28 @@ class MainActivity : FlutterActivity() {
                     }.start()
                     "appFirewallSet" -> { AppFirewall.setBlocked(this, call.argument<String>("package") ?: "", call.argument<Boolean>("block") == true); result.success(true) }
                     "appFirewallList" -> result.success(AppFirewall.blocked(this).toList())
+                    // owner request 2026-12-01: the "Blocked apps & files" screen
+                    "apkGuardOverview" -> Thread {
+                        val r = try { ApkGuard.overview(this) } catch (e: Exception) { null }
+                        runOnUiThread { result.success(r) }
+                    }.start()
+                    "apkGuardSet" -> { ApkGuard.setOn(this, call.argument<String>("key") ?: "", call.argument<Boolean>("on") ?: true); result.success(true) }
+                    "apkGuardCheckNow" -> Thread {
+                        val r = try { ApkGuard.checkNow(this) } catch (e: Exception) { emptyMap<String, Int>() }
+                        runOnUiThread { result.success(r) }
+                    }.start()
+                    "apkFileDelete" -> { ApkGuard.deleteQuarantined(this, call.argument<String>("id") ?: ""); result.success(true) }
+                    "apkFileDeleteAll" -> result.success(ApkGuard.deleteAllQuarantined(this))
+                    "apkFileRestore" -> Thread {
+                        val ok = try { ApkGuard.restore(this, call.argument<String>("id") ?: "") } catch (e: Exception) { false }
+                        runOnUiThread { result.success(ok) }
+                    }.start()
+                    "apkAllowApp" -> { AppFirewall.setBlocked(this, call.argument<String>("package") ?: "", false); result.success(true) }
+                    "apkBlockApp" -> { ApkGuard.blockAgain(this, call.argument<String>("package") ?: ""); result.success(true) }
+                    "apkOpenInstallSetting" -> {
+                        try { startActivity(ApkGuard.unknownSourcesIntent(call.argument<String>("package") ?: "")) } catch (e: Exception) { }
+                        result.success(true)
+                    }
                     "appNetwork" -> Thread {
                         val n = (try { AppNetworkAnalyzer.forApp(this, call.argument<String>("package") ?: "") } catch (ex: Exception) { emptyMap<String, Any?>() }) +
                             mapOf("vpnOn" to (FraudVpnService.isRunning() || FraudVpnService.isPaused(this))) // "no data" vs "nothing seen yet"

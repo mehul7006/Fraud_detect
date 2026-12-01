@@ -54,6 +54,15 @@ object ApkGuard {
 
     fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    /** Owner switches (Blocked apps & files screen). All on by default. */
+    val SETTINGS = listOf("files", "apps", "popup", "links")
+    fun isOn(ctx: Context, key: String) = prefs(ctx).getBoolean("set_$key", true)
+    fun setOn(ctx: Context, key: String, on: Boolean) {
+        require(key in SETTINGS)
+        prefs(ctx).edit().putBoolean("set_$key", on).apply()
+        if (key == "files") { val c = ctx.applicationContext; handler.post { rewatch(c); if (on) sweepFiles(c) } }
+    }
+
     private fun hasAllFiles(): Boolean = if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager() else true
 
     /** Received-file folders (source label for the alert). */
@@ -95,6 +104,7 @@ object ApkGuard {
     }
 
     @Synchronized private fun rewatch(ctx: Context) {
+        if (!isOn(ctx, "files")) { observers.values.forEach { it.stopWatching() }; observers.clear(); return } // owner switched it off
         if (!hasAllFiles()) { android.util.Log.w(TAG, "no all-files access - app files are not watched"); return }
         val want = watchDirs().associate { it.first.absolutePath to it.second }
         (observers.keys - want.keys).forEach { observers.remove(it)?.stopWatching() }
@@ -120,7 +130,7 @@ object ApkGuard {
 
     /** Fallback for anything the watcher missed (phone restarted, folder made later): looks at every watched folder. */
     @Synchronized fun sweepFiles(ctx: Context): Int {
-        if (!hasAllFiles()) return 0
+        if (!hasAllFiles() || !isOn(ctx, "files")) return 0
         val found = mutableListOf<Found>()
         for ((d, src) in watchDirs()) d.listFiles()?.forEach { f -> if (f.isFile) judge(ctx, f, src, finished = false, alert = false)?.let(found::add) }
         // one alert for a sweep, however many files (device 2026-12-01: 17 old APKs gave 17 pop-ups)
@@ -141,7 +151,7 @@ object ApkGuard {
      *  the sweeps and the health job must never handle the same file together (device 2026-12-01: double alerts). */
     @Synchronized private fun judge(ctx: Context, f: File, src: String, finished: Boolean, tries: Int = 0, alert: Boolean = true): Found? {
         try {
-            if (!f.isFile || ApkGuardLogic.isPartial(f.name) || Files.isSymbolicLink(f.toPath())) return null
+            if (!isOn(ctx, "files") || !f.isFile || ApkGuardLogic.isPartial(f.name) || Files.isSymbolicLink(f.toPath())) return null
             if (!finished && tries < 20 && System.currentTimeMillis() - f.lastModified() < 1500) { // still being written
                 handler.postDelayed({ judge(ctx, f, src, finished, tries + 1) }, 1500); return null
             }
@@ -266,25 +276,30 @@ object ApkGuard {
         val ai = pi.applicationInfo ?: return false
         val isSystem = ai.flags and ApplicationInfo.FLAG_SYSTEM != 0
         val since = prefs(ctx).getLong(KEY_SINCE, 0)
+        if (!isOn(ctx, "apps")) return false
         if (!ApkGuardLogic.blockNewInstall(pkg, ctx.packageName, isSystem, installer(pm, pkg), pi.firstInstallTime, since)) return false
-        block(ctx, pkg, ai.loadLabel(pm).toString(), "it was installed from outside an app store")
+        block(ctx, pkg, ai.loadLabel(pm).toString(), "it was installed from outside an app store", REASON_SIDELOADED, installer(pm, pkg))
         return true
     }
 
     /** InstallWatcher: the server called a store app dangerous. */
     fun onDangerous(ctx: Context, pkg: String, label: String, reason: String) {
         if (pkg in blockedApps(ctx)) return
-        block(ctx, pkg, label, reason)
+        block(ctx, pkg, label, reason, REASON_DANGEROUS, null)
     }
 
     fun blockedApps(ctx: Context): Set<String> = prefs(ctx).getStringSet(KEY_BLOCKED_APPS, emptySet())!!.toSet()
 
-    private fun block(ctx: Context, pkg: String, label: String, why: String) {
-        prefs(ctx).edit().putStringSet(KEY_BLOCKED_APPS, blockedApps(ctx) + pkg).putString("label:$pkg", label).apply()
+    const val REASON_SIDELOADED = "SIDELOADED"
+    const val REASON_DANGEROUS = "DANGEROUS"
+
+    private fun block(ctx: Context, pkg: String, label: String, why: String, reason: String, from: String?) {
+        prefs(ctx).edit().putStringSet(KEY_BLOCKED_APPS, blockedApps(ctx) + pkg).putString("label:$pkg", label)
+            .putString("why:$pkg", reason).putLong("at:$pkg", System.currentTimeMillis()).putString("installer:$pkg", from ?: "").apply()
         AppFirewall.setBlocked(ctx, pkg, true) // internet off before it can phone home
         android.util.Log.i(TAG, "new app blocked: internet off, uninstall asked (sideloaded or dangerous)")
         remind(ctx, pkg, label, why)
-        openUninstall(ctx, pkg)
+        if (isOn(ctx, "popup")) openUninstall(ctx, pkg)
         handler.post { // slower work after the user already sees the dialog
             try { LeftoverIndex.get(ctx).putLabel(pkg, label) } catch (_: Exception) { }
             try { removeInstallersOf(ctx, pkg) } catch (_: Exception) { } // its installer file: out of reach as well
@@ -426,6 +441,51 @@ object ApkGuard {
         on.map { it.first }.let { still -> p.all.keys.filter { it.startsWith("src_warned:") && it.removePrefix("src_warned:") !in still }
             .forEach { p.edit().remove(it).apply() } } // switched off: warn again if it is ever switched back on
         return on.size
+    }
+
+    // ---------------- the "Blocked apps & files" screen ----------------
+
+    /** Everything the screen shows, in one call. */
+    fun overview(ctx: Context): Map<String, Any?> {
+        val pm = ctx.packageManager
+        val dir = File(ctx.filesDir, "quarantine")
+        val now = System.currentTimeMillis()
+        val files = quarantined(ctx).map { q ->
+            val id = q.getString("id")
+            mapOf("id" to id, "name" to q.optString("name"), "source" to q.optString("source"), "pkg" to q.optString("pkg"),
+                "app" to q.optString("app"), "at" to q.optLong("at"), "size" to File(dir, "$id.bin").length(),
+                "daysLeft" to ((ApkGuardLogic.KEEP_MS - (now - q.optLong("at"))) / (24 * 3600 * 1000L)).coerceAtLeast(0))
+        }.sortedByDescending { it["at"] as Long }
+        val p = prefs(ctx)
+        val guardApps = blockedApps(ctx)
+        val apps = (AppFirewall.blocked(ctx) + guardApps).distinct().mapNotNull { pkg ->
+            val installed = LeftoverFinder.isInstalled(ctx, pkg)
+            if (!installed && pkg !in guardApps) return@mapNotNull null
+            val ai = try { pm.getApplicationInfo(pkg, 0) } catch (e: Exception) { null }
+            val first = try { pm.getPackageInfo(pkg, 0).firstInstallTime } catch (e: Exception) { 0L }
+            mapOf("pkg" to pkg, "label" to (ai?.loadLabel(pm)?.toString() ?: p.getString("label:$pkg", pkg)),
+                "installed" to installed, "internetBlocked" to (pkg in AppFirewall.blocked(ctx)),
+                "reason" to (if (pkg in guardApps) p.getString("why:$pkg", REASON_SIDELOADED) else "USER"),
+                "at" to (p.getLong("at:$pkg", 0L).takeIf { it > 0 } ?: first),
+                "installer" to (p.getString("installer:$pkg", null)?.ifBlank { null } ?: installer(pm, pkg) ?: ""))
+        }
+        val allowed = installAllowed(ctx).map { it.first }.toSet()
+        val sources = ApkGuardLogic.RISKY_SOURCES.mapNotNull { (pkg, name) ->
+            if (!LeftoverFinder.isInstalled(ctx, pkg)) null else mapOf("pkg" to pkg, "name" to name, "allowed" to (pkg in allowed))
+        }
+        return mapOf("settings" to SETTINGS.associateWith { isOn(ctx, it) }, "watching" to observers.size, "allFiles" to hasAllFiles(),
+            "since" to p.getLong(KEY_SINCE, 0), "files" to files, "apps" to apps, "sources" to sources)
+    }
+
+    /** Owner re-blocks an app they had allowed. */
+    fun blockAgain(ctx: Context, pkg: String) = AppFirewall.setBlocked(ctx, pkg, true)
+
+    fun deleteAllQuarantined(ctx: Context): Int = quarantined(ctx).onEach { deleteQuarantined(ctx, it.getString("id")) }.size
+
+    /** "Check now": folders + new apps + install switches. */
+    fun checkNow(ctx: Context): Map<String, Int> {
+        start(ctx)
+        return mapOf("files" to sweepFiles(ctx), "apps" to sweepInstalls(ctx), "canInstall" to installAllowed(ctx).size)
     }
 
     /** Debug / health summary (no file names, no paths). */

@@ -8,6 +8,7 @@ import '../core/protection_engine.dart';
 import '../l10n/l10n.dart';
 import 'call_guard_settings_screen.dart' show CallGuardTile, CallGuardSettingsScreen;
 import 'check_message_screen.dart';
+import 'app_guard_screen.dart' show AppGuardScreen, AppGuardTile;
 import 'leftover_screen.dart' show LeftoverTile;
 import 'fake_site_screen.dart';
 import 'phone_access_screen.dart';
@@ -334,7 +335,8 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                       onTap: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const VpnStateScreen())); _refreshPerms(); },
                     ),
                     _tile(Icons.link_rounded, Feature.web, l.linkProtection, _notifAccess ? l.statusOn : l.statusOff, bad: !_notifAccess),
-                    _tile(Icons.insert_drive_file_rounded, Feature.files, l.fileProtection, _filesAccess ? l.statusOn : l.statusOff, bad: !_filesAccess),
+                    _tile(Icons.insert_drive_file_rounded, Feature.files, l.fileProtection, _filesAccess ? l.statusOn : l.statusOff, bad: !_filesAccess,
+                        onTap: () => _open(const AppGuardScreen())), // owner 2026-12-01: what was blocked + settings
                   ]),
 
                   // ---- group 2: the phone itself
@@ -353,6 +355,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                     ),
                     _tile(Icons.phonelink_lock_rounded, Feature.device, l.cloneRemote, _cloneText(st['clone']), onTap: engine.checkDevice,
                         bad: (st['clone'] ?? '').startsWith('RISK')),
+                    const AppGuardTile(), // blocked app files, apps without internet, "Install unknown apps"
                     const LeftoverTile(), // 17.x
                     FeatureTile( // 20.7 the last 7 days in plain sentences
                       tileKey: const Key('weekly-tile'),

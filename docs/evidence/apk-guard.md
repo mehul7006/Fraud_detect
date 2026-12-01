@@ -20,6 +20,19 @@ First start swept the APKs already in the folders (14 kept in quarantine, mostly
 alerts, and 4 files were lost (same quarantine name in the same millisecond, one check deleted the other's copy). Now one
 file at a time (`@Synchronized`), unique names, one summary alert per sweep.
 
+## Screen: "Blocked apps & files" (2026-12-02)
+`lib/screens/app_guard_screen.dart` - opened from the home screen ("File protection" tile and its own tile, which shows
+the most urgent state), from Search (apk, unknown apps, allow internet ...) - EN/HI:
+- **Can install apps**: chat apps / browsers / file managers with "Install unknown apps" ON or OFF, "Turn off" opens the switch.
+- **Apps without internet**: every app whose internet is cut - installed outside a store / found dangerous / blocked by
+  the owner - since when, installed by what (in words); Uninstall, Allow internet (confirm with the risk), Block again.
+- **Blocked app files**: name, where from, the app inside (name + package), size, date, days until deleted; Delete now,
+  Put back (confirm), Delete all.
+- **Suspicious files found** by the file check, with Delete.
+- **Settings**: remove app files / cut internet of outside-store apps / open the uninstall dialog / block flagged chat
+  links everywhere (switching off asks first), "Check now", how many folders are watched.
+Widget tests `test/app_guard_test.dart`; full suite 557 passed.
+
 ## Links
 A link flagged in a chat (background scan SUSPICIOUS / MALICIOUS) now also blocks its site in the on-device VPN for every
 app and browser (`BackgroundPolicy.siteToBlock`); public short-link services and shared sites (Google Docs, Drive,

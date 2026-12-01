@@ -5,6 +5,7 @@ import '../core/protection_engine.dart';
 import '../l10n/l10n.dart';
 import '../ui/components.dart';
 import '../ui/theme.dart';
+import 'app_guard_screen.dart';
 import 'blocked_calls_screen.dart';
 import 'blocking_screen.dart';
 import 'call_guard_settings_screen.dart';
@@ -91,6 +92,11 @@ List<SearchEntry> featureIndex({required ProtectionEngine engine, ApiClient? api
       SearchEntry('Risky / ad-spam apps', 'जोखिम वाले ऐप', 'Fake and dangerous apps, ignored apps', 'नकली और ख़तरनाक ऐप, अनदेखे ऐप',
           ['apps', 'app', 'risky', 'fake app', 'malware', 'virus', 'ignore', 'uninstall', 'ऐप'], Icons.ads_click_rounded, Feature.apps,
           (_) => RiskyAppsScreen(engine: engine)),
+      SearchEntry('Blocked apps & files', 'रोके गए ऐप और फ़ाइलें', 'APK files from chats, apps without internet, Install unknown apps',
+          'चैट से आई APK फ़ाइलें, बिना इंटरनेट वाले ऐप, अज्ञात ऐप इंस्टॉल',
+          ['apk', 'app file', 'blocked', 'quarantine', 'install', 'unknown apps', 'sideload', 'internet', 'allow internet', 'restore',
+            'whatsapp file', 'virus', 'malware', 'uninstall', 'ऐप फ़ाइल', 'इंस्टॉल', 'इंटरनेट'],
+          Icons.gpp_maybe_rounded, Feature.files, (_) => const AppGuardScreen()),
       SearchEntry('Leftover files', 'बची हुई फ़ाइलें', 'Files removed apps left; old installers', 'हटाए गए ऐप की बची फ़ाइलें; पुराने इंस्टॉलर',
           ['files', 'storage', 'leftover', 'apk', 'installer', 'clean', 'फ़ाइल'], Icons.cleaning_services_rounded, Feature.files,
           (_) => const LeftoverScreen()),

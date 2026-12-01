@@ -126,6 +126,24 @@ class NativeBridge {
   /// 13.10: keep reminding about this risky app (+1 h, then daily, max 3 a day) until it is fixed. Already listed = no-op.
   static Future<void> appWarn(String pkg, String title, String body) =>
       _ch.invokeMethod('appWarn', {'package': pkg, 'title': title, 'body': body});
+  // ---- owner request 2026-12-01: blocked app files, apps cut off from the internet, "Install unknown apps"
+  /// {settings:{files,apps,popup,links}, watching, allFiles, since, files:[{id,name,source,pkg,app,at,size,daysLeft}],
+  ///  apps:[{pkg,label,installed,internetBlocked,reason,at,installer}], sources:[{pkg,name,allowed}]}
+  static Future<Map<String, dynamic>> apkGuardOverview() async => _deep(await _ch.invokeMethod<Map>('apkGuardOverview')) as Map<String, dynamic>? ?? {};
+  static Future<void> apkGuardSet(String key, bool on) => _ch.invokeMethod('apkGuardSet', {'key': key, 'on': on});
+  static Future<Map<String, dynamic>> apkGuardCheckNow() async => _deep(await _ch.invokeMethod<Map>('apkGuardCheckNow')) as Map<String, dynamic>? ?? {};
+  static Future<void> apkFileDelete(String id) => _ch.invokeMethod('apkFileDelete', {'id': id});
+  static Future<int> apkFileDeleteAll() async => (await _ch.invokeMethod<num>('apkFileDeleteAll'))?.toInt() ?? 0;
+  static Future<bool> apkFileRestore(String id) async => (await _ch.invokeMethod<bool>('apkFileRestore', {'id': id})) ?? false;
+  static Future<void> apkAllowApp(String pkg) => _ch.invokeMethod('apkAllowApp', {'package': pkg});
+  static Future<void> apkBlockApp(String pkg) => _ch.invokeMethod('apkBlockApp', {'package': pkg});
+  static Future<void> apkOpenInstallSetting(String pkg) => _ch.invokeMethod('apkOpenInstallSetting', {'package': pkg});
+
+  /// Platform maps arrive as Map<Object?, Object?> all the way down.
+  static Object? _deep(Object? v) => v is Map
+      ? v.map((k, x) => MapEntry('$k', _deep(x)))
+      : v is List ? v.map(_deep).toList() : v;
+
   /// Offline-first: when the phone last got its internet back (0 = not yet). The app then re-runs failed checks.
   static Future<int> netBackAt() async => (await _ch.invokeMethod<num>('netBackAt'))?.toInt() ?? 0;
   /// The phone's own call settings (Call forwarding is there) - no code is sent.
