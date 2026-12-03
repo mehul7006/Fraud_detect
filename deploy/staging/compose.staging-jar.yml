@@ -1,0 +1,19 @@
+# Local staging only: run the api from a prebuilt jar on the stock JRE image instead of building deploy/Dockerfile
+# (C: drive had no room for a new image on 2026-11-24). Same env, mounts, user, health check and limits as production.
+services:
+  api:
+    build: !reset null
+    image: eclipse-temurin:21-jre
+    user: "10001:10001"
+    working_dir: /app
+    entrypoint: [ "java", "-XX:MaxRAMPercentage=60", "-XX:+UseSerialGC", "-XX:+ExitOnOutOfMemoryError", "-jar", "/opt/fs/app.jar" ]
+    volumes:
+      - ./staging/jar/app.jar:/opt/fs/app.jar:ro
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health | grep -q UP" ]
+      interval: 15s
+      timeout: 5s
+      start_period: 90s
+      retries: 5
