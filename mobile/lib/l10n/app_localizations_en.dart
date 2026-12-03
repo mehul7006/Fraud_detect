@@ -3257,4 +3257,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openSourceLicences => 'Open-source licences';
+
+  @override
+  String get blockStatsLatest => 'Latest blocks';
+
+  @override
+  String get blockStatsSeeAll => 'See every block';
 }

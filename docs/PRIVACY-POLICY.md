@@ -85,7 +85,7 @@ When you turn it on, FraudShield runs a VPN **on your phone** that handles only 
   hashed, signed entries.
 - You can turn it off in the app or in Android settings at any time.
 
-### 4b. Call guard (PROPOSED text for Phase 16 - needs owner / legal review before release)
+### 4b. Call guard
 When you make FraudShield your "caller ID & spam app", Android asks it about each incoming call from a number that is
 not in your contacts. The decision is made **on your phone**.
 - **Stays on your phone:** your call log, your contacts, who called you and when, the list of blocked calls

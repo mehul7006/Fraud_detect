@@ -1486,5 +1486,7 @@
   "termsOfUse": "Terms of use",
   "readTermsOfUse": "Read the terms of use",
   "consentAgreeNote": "By tapping \"Agree and continue\" you accept FraudShield's Terms of Use and Privacy Policy. You must be 18 or older.",
-  "openSourceLicences": "Open-source licences"
+  "openSourceLicences": "Open-source licences",
+  "blockStatsLatest": "Latest blocks",
+  "blockStatsSeeAll": "See every block"
 }

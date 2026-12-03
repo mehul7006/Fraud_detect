@@ -6,6 +6,7 @@ import '../l10n/l10n.dart';
 import '../ui/components.dart';
 import '../ui/theme.dart';
 import 'app_guard_screen.dart';
+import 'block_detail_screens.dart';
 import 'blocked_calls_screen.dart';
 import 'blocking_screen.dart';
 import 'call_guard_settings_screen.dart';
@@ -62,8 +63,12 @@ List<SearchEntry> featureIndex({required ProtectionEngine engine, ApiClient? api
           Icons.vpn_lock_rounded, Feature.web, (_) => const VpnStateScreen()),
       SearchEntry('Ad & tracker blocking', 'विज्ञापन और ट्रैकर ब्लॉक', 'Block ads, trackers and malware sites', 'विज्ञापन, ट्रैकर, मैलवेयर रोकें',
           ['ads', 'ad', 'tracker', 'malware', 'block list', 'विज्ञापन'], Icons.block_rounded, Feature.web, (_) => const BlockingScreen()),
-      SearchEntry('Blocking statistics', 'ब्लॉक आँकड़े', 'What was blocked, per app', 'हर ऐप में क्या रोका गया',
-          ['stats', 'statistics', 'blocked', 'data saved', 'आँकड़े'], Icons.bar_chart_rounded, Feature.web, (_) => const BlockingStatsScreen()),
+      SearchEntry('Blocking statistics', 'ब्लॉक आँकड़े', 'What was blocked, per app, with time and reason', 'हर ऐप में क्या रोका गया, कब और क्यों',
+          ['stats', 'statistics', 'blocked', 'data saved', 'ads blocked', 'which app', 'history', 'timeline', 'आँकड़े', 'विज्ञापन'],
+          Icons.bar_chart_rounded, Feature.web, (_) => const BlockingStatsScreen()),
+      SearchEntry('Latest blocks (timeline)', 'हाल में रोके गए', 'Every block with its time: ads, trackers, fake sites',
+          'हर रोक समय के साथ: विज्ञापन, ट्रैकर, नकली साइट', ['timeline', 'latest', 'recent', 'when', 'time', 'ads', 'tracker', 'समय'],
+          Icons.timeline_rounded, Feature.web, (_) => const BlockTimelineScreen()),
       SearchEntry('Which apps contact which sites', 'कौन सा ऐप किस साइट से जुड़ता है', 'Internet use per app', 'हर ऐप का इंटरनेट',
           ['traffic', 'apps internet', 'top apps', 'data'], Icons.lan_rounded, Feature.web, (_) => const TopAppsScreen()),
       SearchEntry('Call guard', 'कॉल गार्ड', 'Block scam calls, blocked numbers, trusted numbers', 'ठगी वाली कॉल रोकें, ब्लॉक / भरोसेमंद नंबर',

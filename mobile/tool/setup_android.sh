@@ -149,6 +149,7 @@ PY
 "$PYBIN" tool/firebase_gradle.py
 # 18.9: Play / website build flag (--dart-define=FS_FLAVOUR=play|web) -> BuildConfig.FS_FLAVOUR
 "$PYBIN" tool/flavour_gradle.py
+"$PYBIN" tool/pin_gradle.py   # 8.9 certificate pinning switch
 
 flutter pub get
 echo "Android setup complete."

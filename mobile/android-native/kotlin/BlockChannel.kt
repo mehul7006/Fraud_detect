@@ -21,6 +21,10 @@ object BlockChannel {
                     "blockAllowSite" -> { AdBlocker.allowSite(a, call.argument<String>("domain") ?: "", call.argument<Boolean>("allow") != false); AdBlocker.settings(a) }
                     "blockAppBroke" -> { AdBlocker.appBroke(a, call.argument<String>("package") ?: ""); AdBlocker.settings(a) }
                     "blockStats" -> BlockStats.get(a).summary(call.argument<Int>("days") ?: 7)
+                    // owner request 2026-12-03: one app's blocks with times / the latest blocks (optionally one category)
+                    "blockAppDetail" -> BlockStats.get(a).appDetail(call.argument<Int>("uid") ?: -1, call.argument<Int>("days") ?: 7)
+                    "blockRecent" -> mapOf("items" to BlockStats.get(a).recent(call.argument<Int>("limit") ?: 200,
+                        category = call.argument<String>("category")))
                     "blockSync" -> AdBlocker.sync(a)
                     else -> null
                 }

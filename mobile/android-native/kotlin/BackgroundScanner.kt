@@ -125,6 +125,7 @@ object BackgroundScanner {
 
     private fun send(apiBase: String, path: String, json: JSONObject?, token: String?): Pair<Int, String?> = try {
         val c = URL(apiBase.trimEnd('/') + path).openConnection() as HttpURLConnection
+        appContext?.let { PinnedTls.apply(it, c) } // 8.9: only Let's Encrypt / ZeroSSL roots (release)
         c.connectTimeout = 10_000; c.readTimeout = 20_000
         if (token != null) c.setRequestProperty("Authorization", "Bearer $token")
         if (json != null) {

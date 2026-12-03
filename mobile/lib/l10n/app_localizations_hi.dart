@@ -3244,4 +3244,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get openSourceLicences => 'ओपन-सोर्स लाइसेंस';
+
+  @override
+  String get blockStatsLatest => 'हाल में रोके गए';
+
+  @override
+  String get blockStatsSeeAll => 'हर रोक देखें';
 }

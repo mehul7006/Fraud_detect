@@ -9,6 +9,7 @@ import '../l10n/l10n.dart';
 import 'call_guard_settings_screen.dart' show CallGuardTile, CallGuardSettingsScreen;
 import 'check_message_screen.dart';
 import 'app_guard_screen.dart' show AppGuardScreen, AppGuardTile;
+import 'block_detail_screens.dart' show BlockedForYouTile;
 import 'leftover_screen.dart' show LeftoverTile;
 import 'fake_site_screen.dart';
 import 'phone_access_screen.dart';
@@ -334,6 +335,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                       trailingIcon: Icons.chevron_right_rounded,
                       onTap: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const VpnStateScreen())); _refreshPerms(); },
                     ),
+                    const BlockedForYouTile(), // owner request 2026-12-03: what FraudShield did for you today -> every block
                     _tile(Icons.link_rounded, Feature.web, l.linkProtection, _notifAccess ? l.statusOn : l.statusOff, bad: !_notifAccess),
                     _tile(Icons.insert_drive_file_rounded, Feature.files, l.fileProtection, _filesAccess ? l.statusOn : l.statusOff, bad: !_filesAccess,
                         onTap: () => _open(const AppGuardScreen())), // owner 2026-12-01: what was blocked + settings

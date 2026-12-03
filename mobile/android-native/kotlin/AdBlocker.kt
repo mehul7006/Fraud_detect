@@ -180,6 +180,7 @@ object AdBlocker {
     internal fun download(ctx: Context, path: String): ByteArray? = try {
         val s = BackgroundSession.load(ctx) ?: return null
         val c = URL(s.apiBase.trimEnd('/') + path).openConnection() as HttpURLConnection
+        PinnedTls.apply(ctx, c) // 8.9: only Let's Encrypt / ZeroSSL roots (release)
         c.connectTimeout = 10_000; c.readTimeout = 60_000
         c.setRequestProperty("Authorization", "Bearer ${s.token}")
         val b = if (c.responseCode == 200) c.inputStream.use { it.readBytes() } else null

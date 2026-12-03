@@ -185,7 +185,9 @@ class FraudVpnService : VpnService() {
         val uid = UidResolver.uid(this, q)
         traffic.lookup(uid, q.name)
         if (AppFirewall.isBlocked(uid)) { // 13.9: this app's internet is blocked by the user
-            write(DnsPacket.reply(q, DnsPacket.nxdomain(q))); firewallBlocked.incrementAndGet(); return
+            write(DnsPacket.reply(q, DnsPacket.nxdomain(q))); firewallBlocked.incrementAndGet()
+            try { BlockStats.get(this).record(uid, BlockStats.CUT, q.name.lowercase().trimEnd('.')) } catch (_: Exception) { }
+            return
         }
         val action = guard.decide(q.name)
         if (action == DomainGuard.Action.BLOCK_LIST || action == DomainGuard.Action.BLOCK_VERDICT || action == DomainGuard.Action.BLOCK_DOH) {
@@ -273,6 +275,7 @@ class FraudVpnService : VpnService() {
 
     private fun onBlocked(name: String, uid: Int, v: DomainGuard.Verdict?) {
         blocked.incrementAndGet()
+        try { BlockStats.get(this).record(uid, BlockStats.SCAM, name.lowercase().trimEnd('.')) } catch (_: Exception) { } // every block, shown per app
         val now = System.currentTimeMillis()
         // Apps look the same name up again and again (every few seconds while open). The block always applies; the
         // alert does not repeat: notification + threat record once per site per day, the warning page at most every

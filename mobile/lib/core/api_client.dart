@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'carrier_classifier.dart';
+import 'pinning.dart';
 
 /// Android emulator -> host machine is 10.0.2.2. Change for real device / production (must be https).
 const String kBaseUrl = String.fromEnvironment('API_BASE', defaultValue: 'http://10.0.2.2:8080/api/v1');
@@ -66,7 +67,7 @@ class ApiClient {
   Future<bool>? _refreshing; // one refresh at a time, shared by all requests that got a 401
 
   ApiClient({http.Client? client, TokenStore? store, String? baseUrl, Duration timeout = const Duration(seconds: 15)})
-      : _http = client ?? http.Client(),
+      : _http = client ?? apiHttpClient(release: kReleaseMode, baseUrl: baseUrl ?? kBaseUrl), // 8.9 pinned in release
         _store = store ?? SecureTokenStore(),
         _base = checkBaseUrl(baseUrl ?? kBaseUrl, release: kReleaseMode),
         _timeout = timeout;

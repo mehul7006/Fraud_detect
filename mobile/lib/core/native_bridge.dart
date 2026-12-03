@@ -107,6 +107,14 @@ class NativeBridge {
   static Future<Map<String, dynamic>> blockAllowSite(String domain, bool allow) => _blockMap('blockAllowSite', {'domain': domain, 'allow': allow});
   static Future<Map<String, dynamic>> blockAppBroke(String package) => _blockMap('blockAppBroke', {'package': package});
   static Future<Map<String, dynamic>> blockStats(int days) => _blockMap('blockStats', {'days': days});
+  /// One app: {uid, package, label, total, byCategory, domains:[{domain,category,count,firstAt,lastAt}], recent:[...]}
+  static Future<Map<String, dynamic>> blockAppDetail(int uid, int days) async =>
+      _deep(await _ch.invokeMethod<Map>('blockAppDetail', {'uid': uid, 'days': days})) as Map<String, dynamic>? ?? {};
+  /// Latest blocks with their time: [{at, uid, package, label, category, domain}]
+  static Future<List<Map<String, dynamic>>> blockRecent(int limit, String? category) async {
+    final m = _deep(await _ch.invokeMethod<Map>('blockRecent', {'limit': limit, 'category': category})) as Map<String, dynamic>? ?? {};
+    return ((m['items'] as List?) ?? const []).cast<Map<String, dynamic>>();
+  }
   static Future<bool> blockSync() async => (await _ch.invokeMethod<bool>('blockSync')) ?? false;
   static Future<void> openPrivateDnsSettings() => _ch.invokeMethod('openPrivateDnsSettings');
   static Future<void> openAutostartSettings() => _ch.invokeMethod('openAutostartSettings');

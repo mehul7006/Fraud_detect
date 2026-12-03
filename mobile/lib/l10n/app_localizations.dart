@@ -5653,6 +5653,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open-source licences'**
   String get openSourceLicences;
+
+  /// No description provided for @blockStatsLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest blocks'**
+  String get blockStatsLatest;
+
+  /// No description provided for @blockStatsSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See every block'**
+  String get blockStatsSeeAll;
 }
 
 class _AppLocalizationsDelegate

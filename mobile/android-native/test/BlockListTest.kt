@@ -84,10 +84,20 @@ class BlockListTest {
             BlockStats.Row(10200, BlockList.ADS, "doubleclick.net", 10),
             BlockStats.Row(-1, BlockList.MALWARE, "sbi-kyc-update.top", 1)))
         assertEquals(46, s.total)
-        assertEquals(mapOf("ads" to 40, "trackers" to 5, "malware" to 1), s.byCategory)
+        assertEquals(mapOf("ads" to 40, "trackers" to 5, "malware" to 1, "scam" to 0, "internetCut" to 0), s.byCategory)
         assertEquals(listOf(10100 to 35, 10200 to 10, -1 to 1), s.byApp)
         assertEquals(Triple("doubleclick.net", BlockList.ADS, 40), s.topDomains.first())
-        assertEquals(46 * BlockStats.AVG_BYTES, s.estimatedBytesSaved)
+        assertEquals(45 * BlockStats.AVG_BYTES, s.estimatedBytesSaved) // only ads + trackers save data
+        assertEquals(mapOf("ads" to 30, "trackers" to 5), s.appCategories[10100]) // per app, per category (2026-12-03)
+    }
+
+    /** Owner request 2026-12-03: fake-site blocks and cut-off apps appear in the same per-app view. */
+    @Test fun stats_include_fake_sites_and_apps_without_internet() {
+        val s = BlockStats.summarize(listOf(
+            BlockStats.Row(10300, BlockStats.SCAM, "sbi-kyc-update.top", 2),
+            BlockStats.Row(10400, BlockStats.CUT, "evil-c2.example", 7)))
+        assertEquals(2, s.byCategory["scam"]); assertEquals(7, s.byCategory["internetCut"])
+        assertEquals(0L, s.estimatedBytesSaved)
     }
 
     /** 18.3 Done-when on the REAL list (built by ml/blocklists/build_blocklists.py; skipped where it is not built). */

@@ -21,6 +21,8 @@
     <postgresql.version>42.7.14</postgresql.version>
     <commons-lang3.version>3.22.0</commons-lang3.version>
     <log4j2.version>2.26.1</log4j2.version>
+    <!-- 2026-12-03 scan: GHSA-ccrj-gw8r-854m / GHSA-rcgg-9c38-7xpx (tracestate / baggage parsing), via the Anthropic SDK -->
+    <opentelemetry.version>1.67.0</opentelemetry.version>
   </properties>
   <dependencies>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>

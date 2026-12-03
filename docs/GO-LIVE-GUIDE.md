@@ -297,6 +297,12 @@ sudo git pull && docker compose -f deploy/docker-compose.prod.yml --env-file dep
 then restart the server once: `docker compose ... restart api`). There you confirm community reports, block / allow
 sites, mark apps GOOD / BAD (a BAD app with its signing certificate is caught under any name).
 
+**Certificate pinning end date:** the pinned list (Let's Encrypt ISRG Root X1 / X2, ZeroSSL USERTrust RSA / ECC) works
+until **1 June 2028**; after that the app automatically falls back to Android's normal checks so it never locks itself
+out. Before mid-2028, refresh the list (Let's Encrypt is moving to new roots "ISRG Root YE / YR"), change the date in
+`mobile/lib/core/pinning.dart` (`kPinUntil`) and `mobile/android-native/kotlin/PinnedTls.kt` (`UNTIL`), and publish an
+update.
+
 **Block lists** (fake sites, ads, malware): refresh about once a month – on your PC run
 `python -I ml/blocklists/build_blocklists.py --download` and copy the files to the server as in 4.5; phones download them by themselves.
 
@@ -315,6 +321,7 @@ sites, mark apps GOOD / BAD (a BAD app with its signing certificate is caught un
 | Website blocked by mistake | User: Settings → Trusted sites. You: admin page → block list / link feedback. |
 | HTTPS certificate error | DNS A record must point to the server; ports 80 and 443 open (`sudo ufw status`); `docker compose ... logs caddy`. |
 | Lost the upload key | Play Console → App integrity → "Request upload key reset" (Play App Signing makes this possible). |
+| App can't connect after you changed the server's certificate provider | The release app trusts only **Let's Encrypt** and **ZeroSSL** certificates for its own server (certificate pinning, 8.9) - Caddy uses exactly these, so normally nothing to do. If you ever put the server behind another provider (e.g. Cloudflare proxy), build once with pinning off: add `--dart-define=PIN_CAS=off` to the `DEFINES` line in `mobile/tool/build_release.sh`, or add that provider's root certificate to `mobile/assets/pins/api-roots.pem` **and** `mobile/lib/core/pinning.dart`. |
 
 ---
 

@@ -1,3 +1,4 @@
+import 'block_detail_screens.dart';
 import 'package:flutter/material.dart';
 
 import '../core/flavour.dart';
@@ -217,7 +218,8 @@ class _BlockingStatsScreenState extends State<BlockingStatsScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final catName = {'ads': l.blockCatAds, 'trackers': l.blockCatTrackers, 'malware': l.blockCatMalware};
+    final catName = {'ads': l.blockCatAds, 'trackers': l.blockCatTrackers, 'malware': l.blockCatMalware,
+      'scam': blockKind(context, 'scam').name, 'internetCut': blockKind(context, 'internetCut').name};
     return Scaffold(
       appBar: AppBar(title: Text(l.blockStats)),
       body: FutureBuilder<Map<String, dynamic>>(
@@ -230,6 +232,7 @@ class _BlockingStatsScreenState extends State<BlockingStatsScreen> {
           final byCat = Map<String, dynamic>.from((s['byCategory'] as Map?) ?? const {});
           final apps = ((s['byApp'] as List?) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
           final top = ((s['topDomains'] as List?) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+          final recent = ((s['recent'] as List?) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
           final t = Theme.of(context);
           Widget head(String text) => SectionTitle(text);
           return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
@@ -261,15 +264,33 @@ class _BlockingStatsScreenState extends State<BlockingStatsScreen> {
               head(l.blockStatsByCat),
               Card(child: Column(children: [
                 for (final e in byCat.entries.where((e) => (e.value as num) > 0))
-                  ListTile(key: Key('stats-cat-${e.key}'), dense: true, title: Text(catName[e.key] ?? e.key),
-                      trailing: Pill('${e.value}', tone: e.key == 'malware' ? Tone.danger : e.key == 'ads' ? Tone.warn : Tone.info)),
+                  ListTile(key: Key('stats-cat-${e.key}'), dense: true, leading: Icon(blockKind(context, e.key).icon, color: blockKind(context, e.key).tone.fg(context)),
+                      title: Text(catName[e.key] ?? e.key), subtitle: Text(blockKind(context, e.key).reason, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      trailing: Pill('${e.value}', tone: blockKind(context, e.key).tone),
+                      // owner request 2026-12-03: open a type -> its apps and every block with the time
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BlockTimelineScreen(category: e.key)))),
               ])),
               head(l.blockStatsByApp),
               Card(child: Column(children: [
-                for (final a in apps.take(20))
+                for (final a in apps.take(30))
                   ListTile(key: Key('stats-app-${a['package'] ?? a['uid']}'), dense: true, leading: const Icon(Icons.android_rounded),
-                      title: Text('${a['label']}'), trailing: Pill('${a['count']}')),
+                      title: Text('${a['label']}'),
+                      subtitle: Text(Map<String, dynamic>.from((a['byCategory'] as Map?) ?? const {}).entries
+                          .where((e) => ((e.value as num?) ?? 0) > 0).map((e) => '${e.value} ${catName[e.key] ?? e.key}').join(' · ')),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [Pill('${a['count']}'), const Icon(Icons.chevron_right_rounded)]),
+                      // owner request 2026-12-03: open an app -> every address it tried, when, and why it was blocked
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AppBlocksScreen(
+                          uid: ((a['uid'] as num?) ?? -1).toInt(), label: '${a['label']}', days: _days)))),
               ])),
+              if (recent.isNotEmpty) ...[
+                SectionTitle(l.blockStatsLatest),
+                Card(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Column(children: [
+                  for (final e in recent.take(10)) blockRow(context, e),
+                  Align(alignment: Alignment.centerRight, child: TextButton(key: const Key('stats-timeline'),
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BlockTimelineScreen())),
+                      child: Text(l.blockStatsSeeAll))),
+                ]))),
+              ],
               head(l.blockStatsTop),
               Card(child: Column(children: [
                 for (final d in top)

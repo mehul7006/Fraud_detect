@@ -43,6 +43,7 @@ flutter:
     - assets/models/msg-v1.bin   # 14.3 on-device scam-message model
     - assets/data/care-numbers.csv   # 15.6 / 15.9 official numbers read on each brand's own site (copy of backend seed)
     - assets/leftovers/known-folders.json   # 17.5 folders of popular apps (read natively by OrphanScanner)
+    - assets/pins/api-roots.pem   # 8.9 root CAs the app trusts for its API (read natively by PinnedTls)
   fonts:
     - family: Poppins   # OFL-1.1 (assets/fonts/OFL-Poppins.txt) - Latin + Devanagari
       fonts:

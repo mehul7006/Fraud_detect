@@ -925,5 +925,7 @@
   "termsOfUse": "उपयोग की शर्तें",
   "readTermsOfUse": "उपयोग की शर्तें पढ़ें",
   "consentAgreeNote": "\"सहमत हूँ और आगे बढ़ें\" दबाकर आप FraudShield की उपयोग की शर्तें और गोपनीयता नीति स्वीकार करते हैं। आपकी उम्र 18 वर्ष या उससे अधिक होनी चाहिए।",
-  "openSourceLicences": "ओपन-सोर्स लाइसेंस"
+  "openSourceLicences": "ओपन-सोर्स लाइसेंस",
+  "blockStatsLatest": "हाल में रोके गए",
+  "blockStatsSeeAll": "हर रोक देखें"
 }
