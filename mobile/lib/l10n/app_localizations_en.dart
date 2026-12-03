@@ -490,7 +490,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appsToWatchBody =>
-      'Turn an app off and links shown in its notifications are ignored.';
+      'Turn an app off and links and message text in its notifications are ignored.';
 
   @override
   String get noAppsFound => 'No apps found.';
@@ -753,11 +753,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Android 14 and newer only lets alarm and calling apps fill the screen. Allow it so a critical warning (call forwarding ON, account takeover) appears even on the lock screen. Without it you still get a notification.';
 
   @override
-  String get blockedSiteTitle => 'FraudShield blocked a dangerous site';
+  String get blockedSiteTitle =>
+      'Blocked by FraudShield - no internet access for this site';
 
   @override
   String get blockedSiteReason =>
-      'FraudShield stopped this site from opening. Your browser may only say \"Address not found\" - that is FraudShield\'s block, not a broken link. Do not enter any details if you see this site again.';
+      'FraudShield found this site fake, dangerous or suspicious and blocked it: it has no internet access on your phone, in any browser or app. Your browser may only say \"can\'t reach this page\" or \"Address not found\" - that is FraudShield\'s block, not a broken link. Do not enter any password, OTP or card details. Sure it is safe? Add it under Settings > Trusted sites.';
 
   @override
   String blockedSiteFrom(String app) {
@@ -3221,4 +3222,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String weekMalware(int n) {
     return '$n connections to malware sites blocked';
   }
+
+  @override
+  String get msgTextCheckTitle => 'Check message text for scams';
+
+  @override
+  String get msgTextCheckBody =>
+      'WhatsApp, Telegram, SMS and other chat apps: the text of a new message is checked by FraudShield\'s model on your phone. The text is never sent anywhere. Apps you turn off below are skipped.';
+
+  @override
+  String get msgTextCheckSwitch => 'Warn me about scam messages';
+
+  @override
+  String get inboxWhyScamMessage =>
+      'A new message in a chat app or SMS reads like a known scam (for example a KYC block, prize, parcel, job or refund message). FraudShield\'s model checked the text on your phone only.';
+
+  @override
+  String get inboxTodoScamMessage =>
+      'Do not reply, open its link, pay or share any code. If it claims to be your bank or a company, call them on the number printed on your card or their official website. Block and report the sender.';
+
+  @override
+  String get blockedNoInternet =>
+      'Blocked by FraudShield - this site has no internet access on your phone';
+
+  @override
+  String get termsOfUse => 'Terms of use';
+
+  @override
+  String get readTermsOfUse => 'Read the terms of use';
+
+  @override
+  String get consentAgreeNote =>
+      'By tapping \"Agree and continue\" you accept FraudShield\'s Terms of Use and Privacy Policy. You must be 18 or older.';
+
+  @override
+  String get openSourceLicences => 'Open-source licences';
 }

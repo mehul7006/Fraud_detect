@@ -6,8 +6,11 @@ import '../ui/theme.dart';
 
 /// 9.4: shown once after login (again whenever [kConsentVersion] goes up), before any permission is requested.
 /// Mirrors docs/PRIVACY-POLICY.md in short. Google Play: prominent disclosure for notification / file access.
-const int kConsentVersion = 1;
+/// 2: Terms of Use added + privacy policy v2 (DPDP rights, 18+) - everyone is asked once more (2026-12-03)
+const int kConsentVersion = 2;
 const String kPrivacyUrl = String.fromEnvironment('PRIVACY_URL', defaultValue: 'https://fraudshield.app/privacy');
+/// Terms of Use page, served next to the privacy policy (release build: tool/build_release.sh sets both)
+const String kTermsUrl = String.fromEnvironment('TERMS_URL', defaultValue: 'https://fraudshield.app/terms');
 
 class ConsentScreen extends StatelessWidget {
   final VoidCallback onAccept;
@@ -57,6 +60,17 @@ class ConsentScreen extends StatelessWidget {
               onPressed: () => NativeBridge.openUrl(kPrivacyUrl),
             ),
           ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('terms-link'),
+              icon: const Icon(Icons.open_in_new_rounded),
+              label: Text(l.readTermsOfUse),
+              onPressed: () => NativeBridge.openUrl(kTermsUrl),
+            ),
+          ),
+          Padding(padding: const EdgeInsets.fromLTRB(4, 4, 4, 0), child: Text(l.consentAgreeNote, key: const Key('consent-agree-note'),
+              style: t.textTheme.bodySmall)),
           const SizedBox(height: 12),
           FilledButton(key: const Key('consent-accept'), onPressed: onAccept, child: Text(l.agreeContinue)),
           const SizedBox(height: 4),

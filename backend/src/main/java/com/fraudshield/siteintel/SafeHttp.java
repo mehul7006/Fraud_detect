@@ -48,7 +48,8 @@ public final class SafeHttp {
         public Hop last() { return hops.isEmpty() ? null : hops.get(hops.size() - 1); }
     }
 
-    public static final String USER_AGENT = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Mobile FraudShieldLinkCheck/1.0";
+    // security review 2026-12-03: an ordinary phone browser - a scam site must not recognise the checker and cloak
+    public static final String USER_AGENT = "Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 
     private final AddressGuard guard;
     private final int connectTimeoutMs, maxBytes;

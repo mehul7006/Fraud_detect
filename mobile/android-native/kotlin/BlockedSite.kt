@@ -18,15 +18,41 @@ object BlockedSite {
     const val BRAND = "fs_blocked_brand"
     const val OFFICIAL = "fs_blocked_official"
     const val APP = "fs_blocked_app"
+    /** The only extra MainActivity accepts: a one-time code for a site FraudShield itself blocked. */
+    const val TOKEN = "fs_blocked_token"
 
     @Volatile private var pending: Map<String, String>? = null
 
-    /** MainActivity: an intent carrying a blocked site (from the alert or from [showNow]). */
+    /**
+     * Security review 2026-12-03: MainActivity is exported (it is the launcher), so ANY app could start it with
+     * domain / brand / "official site" extras and make FraudShield show a phishing address as the "real site". Now the
+     * site never travels in the intent: FraudShield keeps it here and the intent carries only a random one-time code.
+     */
+    private val offered = LinkedHashMap<String, Map<String, String>>()
+
+    /** A one-time code for [site] (DOMAIN / BRAND / OFFICIAL / APP keys); kept in memory, last 50. */
+    @Synchronized fun offer(site: Map<String, String>): String {
+        val t = java.util.UUID.randomUUID().toString()
+        offered[t] = site
+        while (offered.size > 50) offered.remove(offered.keys.first())
+        return t
+    }
+
+    /** Extras for a notification / activity intent that opens the warning page for [site]. */
+    fun extrasFor(site: Map<String, String>): Map<String, String> = mapOf(TOKEN to offer(site))
+
+    /** FraudShield's own overlay "Details" button: hand the site over directly. */
+    fun setPending(site: Map<String, String>) { pending = toPage(site) }
+
+    private fun toPage(s: Map<String, String>) = mapOf("domain" to (s[DOMAIN] ?: ""), "brand" to (s[BRAND] ?: ""),
+        "officialUrl" to (s[OFFICIAL] ?: ""), "app" to (s[APP] ?: ""))
+
+    /** MainActivity: an intent from the alert or from [showNow]. Unknown codes (or plain extras) are ignored. */
     fun captureIntent(i: Intent?) {
-        val d = i?.getStringExtra(DOMAIN) ?: return
-        pending = mapOf("domain" to d, "brand" to (i.getStringExtra(BRAND) ?: ""),
-            "officialUrl" to (i.getStringExtra(OFFICIAL) ?: ""), "app" to (i.getStringExtra(APP) ?: ""))
-        i.removeExtra(DOMAIN) // a re-created activity must not show it twice
+        val t = i?.getStringExtra(TOKEN) ?: return
+        i.removeExtra(TOKEN) // a re-created activity must not show it twice
+        val site = synchronized(this) { offered.remove(t) } ?: return
+        if ((site[DOMAIN] ?: "").isNotBlank()) pending = toPage(site)
     }
 
     /** Flutter: the site to warn about, once. */
@@ -40,7 +66,7 @@ object BlockedSite {
         try {
             val i = Intent(ctx, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-            site.forEach { (k, v) -> i.putExtra(k, v) }
+            extrasFor(site).forEach { (k, v) -> i.putExtra(k, v) }
             ctx.startActivity(i)
         } catch (e: Exception) {
             android.util.Log.w("FraudShield", "warning page could not be opened over the browser: ${e.javaClass.simpleName}")

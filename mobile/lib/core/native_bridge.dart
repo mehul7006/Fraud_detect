@@ -126,6 +126,10 @@ class NativeBridge {
   /// 13.10: keep reminding about this risky app (+1 h, then daily, max 3 a day) until it is fixed. Already listed = no-op.
   static Future<void> appWarn(String pkg, String title, String body) =>
       _ch.invokeMethod('appWarn', {'package': pkg, 'title': title, 'body': body});
+  /// 14.4: optional on-device check of message text in notifications (off by default).
+  static Future<bool> msgTextCheckGet() async => (await _ch.invokeMethod<bool>('msgTextCheckGet')) ?? false;
+  static Future<void> msgTextCheckSet(bool on) => _ch.invokeMethod('msgTextCheckSet', {'on': on});
+
   // ---- owner request 2026-12-01: blocked app files, apps cut off from the internet, "Install unknown apps"
   /// {settings:{files,apps,popup,links}, watching, allFiles, since, files:[{id,name,source,pkg,app,at,size,daysLeft}],
   ///  apps:[{pkg,label,installed,internetBlocked,reason,at,installer}], sources:[{pkg,name,allowed}]}

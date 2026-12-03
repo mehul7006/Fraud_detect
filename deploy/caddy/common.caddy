@@ -10,11 +10,28 @@ header {
 	-Server
 }
 
-# Public: the API and the health check. Everything else (other actuator endpoints, docs) is not served.
+# Public: the API, the health check, the admin page, the privacy policy and the account-deletion page. Everything else
+# (other actuator endpoints, API docs) is not served.
 handle /api/* {
 	reverse_proxy api:8080
 }
 handle /actuator/health {
+	reverse_proxy api:8080
+}
+# admin dashboard (data only via /api/v1/admin/**, ADMIN role) and Google Play's public pages
+handle /admin* {
+	reverse_proxy api:8080
+}
+handle /privacy* {
+	reverse_proxy api:8080
+}
+handle /delete-account* {
+	reverse_proxy api:8080
+}
+handle /terms* {
+	reverse_proxy api:8080
+}
+handle /public.css {
 	reverse_proxy api:8080
 }
 handle {

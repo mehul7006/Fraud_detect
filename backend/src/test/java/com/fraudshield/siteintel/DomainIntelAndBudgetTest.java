@@ -107,40 +107,31 @@ class DomainIntelAndBudgetTest {
         assertTrue(again.reasonCodes().contains("NEW_DOMAIN"), "cached facts are used");
     }
 
-    /** Device 2026-12-01: Flipkart offer SMS links (fkrt.cc/...) were "97% phishing" by the AI model. */
+    /** Device 2026-12-01: Flipkart's fkrt.cc offer links were "97% phishing"; security review 2026-12-03: only the
+     *  brands' OWN short-link domains are trusted - any other domain that redirects to the brand could be cloaking. */
     @Test
-    void short_link_that_opens_the_official_site_is_safe_but_only_for_that_link() {
+    void only_the_brands_own_short_link_domains_are_trusted() {
         int port = web.getAddress().getPort();
         StubServers.redirect(web, "/go-official", "http://www.flipkart.com:" + port + "/");
         StubServers.redirect(web, "/go-other", "http://bbd-rewards.test:" + port + "/claim-elsewhere");
         StubServers.reply(web, "/claim-elsewhere", 200, "text/html", "<html><title>Win</title></html>");
-        var scan = scanner("old-shop.test", "new-shop.test", "www.flipkart.com", "bbd-rewards.test");
+        var scan = scanner("fkrt.cc", "old-shop.test", "www.flipkart.com", "bbd-rewards.test");
 
-        var ok = scan.scan("http://old-shop.test:" + port + "/go-official");
-        assertEquals(Verdict.SAFE, ok.verdict(), ok.toString());
-        assertTrue(ok.reasons().stream().anyMatch(x -> x.contains("official Flipkart")), ok.reasons().toString());
+        var ok = scan.scan("http://fkrt.cc:" + port + "/go-official");
+        assertTrue(ok.reasons().contains("Official Flipkart short link"), ok.toString());
         assertFalse(ok.reasonCodes().contains("ML_MODEL"), ok.toString());
 
-        var other = scan.scan("http://old-shop.test:" + port + "/go-other"); // same short host, other destination
-        assertTrue(other.reasons().stream().noneMatch(x -> x.contains("official")), "one link must not vouch for the next: " + other);
+        var cloak = scan.scan("http://old-shop.test:" + port + "/go-official"); // a random domain that "ends on Flipkart"
+        assertTrue(cloak.reasons().stream().noneMatch(x -> x.contains("Official")), "cloaking must not earn trust: " + cloak);
 
-        var young = scan.scan("http://new-shop.test:" + port + "/go-official"); // cloaking guard: a 3-day-old domain
-        assertTrue(young.reasonCodes().contains("NEW_DOMAIN"), young.toString());
-        assertTrue(young.reasons().stream().noneMatch(x -> x.contains("official")), young.toString());
+        var elsewhere = scan.scan("http://fkrt.cc:" + port + "/go-other"); // even the brand's host, if it leads elsewhere
+        assertTrue(elsewhere.reasons().stream().noneMatch(x -> x.contains("Official")), elsewhere.toString());
     }
 
-    /** Telegram deal channels: a new fkrt.cc link every few minutes, and the first check of each one can run out of time. */
     @Test
-    void short_link_host_that_always_opened_the_brand_vouches_for_a_slow_new_link() {
-        int port = web.getAddress().getPort();
-        StubServers.redirect(web, "/b1", "http://www.flipkart.com:" + port + "/");
-        StubServers.redirect(web, "/b2", "http://www.flipkart.com:" + port + "/");
-        var scan = scanner("brand-links.test", "www.flipkart.com");
-        scan.scan("http://brand-links.test:" + port + "/b1");
-        scan.scan("http://brand-links.test:" + port + "/b2");
-        var slow = scan.scan("http://brand-links.test:" + port + "/slow"); // page not back in time
-        assertTrue(slow.reasons().stream().anyMatch(x -> x.contains("official Flipkart")), slow.toString());
-        assertFalse(slow.reasonCodes().contains("ML_MODEL"), slow.toString());
+    void the_checker_looks_like_an_ordinary_phone_browser() {
+        assertFalse(SafeHttp.USER_AGENT.contains("FraudShield"), SafeHttp.USER_AGENT);
+        assertTrue(SafeHttp.USER_AGENT.contains("Chrome/"));
     }
 
     @Test

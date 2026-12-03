@@ -56,10 +56,20 @@ public class TokenService {
     @Transactional
     public TokenResponse login(User u) { return issue(u, UUID.randomUUID().toString(), "app"); }
 
-    /** Extra, independent session for another part of the app (the background scanner, 7.11). */
+    /**
+     * Extra, independent session for another part of the app (the background scanner, 7.11).
+     * Security review 2026-12-03: a 15-minute access token alone must not be turned into a 30-day session, so the caller
+     * also proves it holds a live refresh token of the same user ([proofRefresh], not rotated by this call), and each
+     * user keeps ONE session of this kind - an older one is revoked.
+     */
     @Transactional
-    public TokenResponse extraSession(Long userId, String client) {
+    public TokenResponse extraSession(Long userId, String client, String proofRefresh) {
         User u = users.findById(userId).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+        RefreshToken proof = proofRefresh == null || proofRefresh.isBlank() ? null : refresh.findByTokenHash(hash(proofRefresh)).orElse(null);
+        if (proof == null || !proof.getUserId().equals(userId) || proof.isRevoked() || proof.getExpiresAt().isBefore(Instant.now()))
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "A valid refresh token is required");
+        refresh.findByUserIdAndRevokedAtIsNull(userId).stream()
+                .filter(t -> client.equals(t.getClient())).forEach(RefreshToken::revoke);
         return issue(u, UUID.randomUUID().toString(), client);
     }
 

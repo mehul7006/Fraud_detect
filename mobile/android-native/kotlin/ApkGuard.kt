@@ -372,11 +372,14 @@ object ApkGuard {
         prefs(ctx).edit().putStringSet(KEY_BLOCKED_APPS, blockedApps(ctx) - pkg).remove("label:$pkg").apply()
         (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).cancel(("blockedapp:$pkg").hashCode())
         WarnScheduler.stop(ctx, pkg, ignore = false)
-        val items = try { LeftoverFinder.find(ctx, pkg, label) } catch (e: Exception) { emptyList() }
-        val plan = LeftoverCleaner.plan(ctx, items.map { it.path }, pkg, allDirect = true)
+        // Security review 2026-12-03: delete automatically ONLY the files Android's MediaStore recorded as created by
+        // this app (ownership index, never folders). Folders that merely carry its NAME could be the owner's own
+        // ("Aadhaar", "Bills" - an attacker picks the app's name) -> they go to the normal "tap to review" flow below.
+        val owned = try { LeftoverIndex.get(ctx).owned(pkg).filter { !it.second }.map { it.first } } catch (e: Exception) { emptyList() }
+        val plan = LeftoverCleaner.plan(ctx, owned, pkg, allDirect = true)
         val files = LeftoverCleaner.deleteDirect(plan)
         val apks = try { removeInstallersOf(ctx, pkg) } catch (e: Exception) { 0 }
-        try { LeftoverIndex.get(ctx).setState(pkg, "CLEANED") } catch (_: Exception) { }
+        try { LeftoverFinder.onRemoved(ctx, pkg) } catch (_: Exception) { } // anything else: the owner reviews it
         android.util.Log.i(TAG, "blocked app removed: $files leftover file(s) deleted, ${plan.refused.size} refused, $apks installer(s)")
         val hi = CallNotifier.hindi()
         AlertNotifier.show(ctx, if (hi) "$label हटा दिया गया" else "$label is removed",

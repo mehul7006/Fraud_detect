@@ -34,6 +34,7 @@ void main() {
     expect(find.text('This looks like Indian Bank but is NOT Indian Bank'), findsOneWidget);
     expect(find.textContaining('Address not found'), findsOneWidget, reason: "explains the browser's message is the block");
     expect(find.text('Opened from: Firefox'), findsOneWidget);
+    expect(find.text('Blocked by FraudShield - this site has no internet access on your phone'), findsOneWidget); // owner 2026-12-02
     expect(native.blockedSite, isNull, reason: 'taken once - never shown twice');
   });
 
@@ -41,14 +42,14 @@ void main() {
     native.blockedSite = {'domain': 'win-lottery-now.top', 'brand': '', 'officialUrl': '', 'app': ''};
     await pump(t);
     expect(find.byType(FakeSiteScreen), findsNothing);
-    expect(find.text('FraudShield blocked a dangerous site'), findsOneWidget);
+    expect(find.text('Blocked by FraudShield - no internet access for this site'), findsOneWidget);
     expect(find.textContaining('win-lottery-now.top'), findsOneWidget);
   });
 
   testWidgets('nothing blocked -> nothing shown', (t) async {
     await pump(t);
     expect(find.byType(FakeSiteScreen), findsNothing);
-    expect(find.text('FraudShield blocked a dangerous site'), findsNothing);
+    expect(find.text('Blocked by FraudShield - no internet access for this site'), findsNothing);
   });
 
   testWidgets('history button shows the open-threat count from /threats/summary', (t) async {

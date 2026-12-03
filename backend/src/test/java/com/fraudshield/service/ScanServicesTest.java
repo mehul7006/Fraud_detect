@@ -64,6 +64,45 @@ class ScanServicesTest {
         assertEquals(Verdict.MALICIOUS, new FileScanService(repo).scan(req).verdict());
     }
 
+    /** 13.1: the seeded malware keys flag an app under any name; Play's source stamp / Android's test key never do. */
+    @Test
+    void seeded_malware_keys_flag_any_name_but_shared_keys_never() {
+        assertTrue(AdAbuseService.SEED_BAD.size() >= 15, "seeded keys: " + AdAbuseService.SEED_BAD.size());
+        var svc = new AdAbuseService();
+        String xhelper = AdAbuseService.SEED_BAD.iterator().next();
+        var r = svc.score(new AppInfo("com.any.name", "Any", 0, false, false, false, false, false, false, 0, xhelper, null));
+        assertEquals(com.fraudshield.domain.Enums.Verdict.MALICIOUS, r.verdict());
+        for (String shared : AdAbuseService.NEVER_BAD) {
+            org.junit.jupiter.api.Assertions.assertFalse(AdAbuseService.SEED_BAD.contains(shared));
+            var ok = svc.score(new AppInfo("com.real.app", "Real", 0, false, false, false, false, false, false, 0, shared, "com.android.vending"));
+            assertEquals(com.fraudshield.domain.Enums.Verdict.SAFE, ok.verdict(), "every Play app carries the source stamp");
+        }
+    }
+
+    /** 13.1: an app signed with a known-bad key is MALICIOUS under any package name; a key a good app shares never is. */
+    @Test
+    void known_bad_signing_key_flags_any_package_but_never_a_good_apps_key() {
+        String evil = "ab".repeat(32), shared = "cd".repeat(32);
+        var repo = org.mockito.Mockito.mock(com.fraudshield.repo.Repositories.AppReputationRepository.class);
+        var bad = new com.fraudshield.domain.AppReputation("com.fake.kyc", "Fake KYC", "BAD", "admin");
+        bad.setCertSha256(evil + "," + shared);
+        var good = new com.fraudshield.domain.AppReputation("com.real.bank", "Real Bank", "GOOD", "seed");
+        good.setCertSha256(shared);
+        org.mockito.Mockito.when(repo.findAll()).thenReturn(java.util.List.of(bad, good));
+        org.mockito.Mockito.when(repo.findByPackageName(org.mockito.ArgumentMatchers.anyString())).thenReturn(java.util.Optional.empty());
+        var svc = new AdAbuseService(new com.fraudshield.config.AdAbuseProperties(), repo);
+
+        var renamed = new AppInfo("com.totally.new.name", "Wedding Card", 0, false, false, false, false, false, false, 0, evil, null);
+        var r = svc.score(renamed);
+        assertEquals(com.fraudshield.domain.Enums.Verdict.MALICIOUS, r.verdict());
+        assertTrue(r.reasons().contains("Signed with the key of a known harmful app"));
+
+        var sharesGoodKey = new AppInfo("com.other.app", "Other", 0, false, false, false, false, false, false, 0, shared, null);
+        assertEquals(com.fraudshield.domain.Enums.Verdict.SAFE, svc.score(sharesGoodKey).verdict());
+        var noCert = new AppInfo("com.plain.app", "Plain", 0, false, false, false, false, false, false, 0, null, null);
+        assertEquals(com.fraudshield.domain.Enums.Verdict.SAFE, svc.score(noCert).verdict());
+    }
+
     @Test
     void adSpammerScoresHigh() {
         var app = new AppInfo("com.spam.app", "Spam", 30, true, false, false, false, true, false);

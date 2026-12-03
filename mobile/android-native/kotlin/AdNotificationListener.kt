@@ -124,6 +124,26 @@ class AdNotificationListener : NotificationListenerService() {
             }
         }
 
+        // 14.4 (optional, off by default): the message TEXT judged by the on-device scam model - never leaves the phone
+        try {
+            val body = listOfNotNull(extras.getCharSequence("android.text"), extras.getCharSequence("android.bigText")).joinToString(" ")
+            val disabled = BackgroundSession.load(this)?.disabled ?: emptySet()
+            val check = MessageTextCheck.shouldCheck(pkg, isSmsApp(pkg), MessageTextCheck.isOn(this), disabled, body, sensitive)
+            if (BuildConfig.DEBUG && (isSmsApp(pkg) || pkg in MessageTextCheck.CHAT_APPS))
+                android.util.Log.i("FraudShieldMsg", "msgtext $pkg check=$check len=${body.length} sensitive=$sensitive") // never the text
+            if (check && firstSeenRecently("msgtext:$pkg:${body.hashCode()}", now)) {
+                val r = MessageClassifier.get(this).classify(body)
+                if (BuildConfig.DEBUG) android.util.Log.i("FraudShieldMsg", "msgtext score=${"%.2f".format(r.scamProbability)} ${r.category}")
+                MessageTextCheck.verdict(r.scamProbability, r.category)?.let { cat ->
+                    if (firstAlertToday(this, "msgtext:${body.hashCode()}")) {
+                        val appName = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() } catch (e: Exception) { pkg }
+                        val (t, b) = MessageTextCheck.alert(appName, cat, (r.scamProbability * 100).toInt(), CallNotifier.hindi())
+                        AlertNotifier.show(this, t, b, "msgtext:${body.hashCode()}".hashCode(), kind = "scamMessage")
+                    }
+                }
+            }
+        } catch (_: Throwable) { } // the model must never break the listener
+
         // 2. URLs in any notification (WhatsApp, Telegram, SMS, mail...)
         // 7.11: while FraudShield is closed the link is checked right here (BackgroundScanner); otherwise / if that
         // is not possible it is queued for the app exactly as before.

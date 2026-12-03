@@ -160,16 +160,16 @@ public class UrlScanService {
         java.util.concurrent.CompletableFuture<Integer> ext = deep == null
                 ? java.util.concurrent.CompletableFuture.completedFuture(externalReputation(rawUrl))
                 : java.util.concurrent.CompletableFuture.supplyAsync(() -> externalReputation(rawUrl), deep.executor());
-        String endsOfficial = null; // brand whose own site the link opens
+        // Device 2026-12-01 (Flipkart fkrt.cc offer links were "97% phishing") + security review 2026-12-03: trusting ANY
+        // domain whose redirect ended on a brand's site could be gamed (a scam site sends only our checker to the real
+        // brand = cloaking). So only a curated list of the brands' OWN short-link domains is trusted - nobody else can
+        // create links there - and only when nothing else is wrong with the link.
+        String shortBrand = BRAND_SHORT_LINKS.get(d.registrable());
+        boolean deepClean = true;
         if (deep != null && !deep.skip(d)) {
             var facts = deep.examine(d, rawUrl, claimed, deadline.minusMillis(100));
             for (var f : facts.findings()) r.add(f.points(), f.code(), f.reason());
-            // cloaking guard: a fake site can send scanners to the real brand. Only a start domain with nothing wrong in
-            // its own address, whose age check answered (new domains add a finding), may borrow the brand's trust.
-            if (facts.findings().isEmpty() && java.util.Collections.disjoint(r.codes, ADDRESS_RED_FLAGS)) {
-                if (facts.complete()) endsOfficial = officialDestination(d, facts.finalUrl());
-                if (endsOfficial == null && !leadsElsewhere(d, facts.finalUrl())) endsOfficial = deep.brandShortHost(d);
-            }
+            deepClean = facts.findings().isEmpty() && !leadsElsewhere(d, facts.finalUrl());
             if (r.brand == null && facts.brand() != null) {
                 r.brand = facts.brand().name();
                 r.officialUrl = lookalike.registry().officialUrl(facts.brand());
@@ -185,9 +185,9 @@ public class UrlScanService {
             // Safe Browsing too slow / failed: this layer is left out
         }
         if (points > 0) r.add(points, Codes.SAFE_BROWSING, "Listed by Google Safe Browsing");
-        if (endsOfficial != null && points == 0) { // device 2026-12-01: Flipkart's fkrt.cc offer links were "97% phishing"
+        if (shortBrand != null && deepClean && points == 0 && java.util.Collections.disjoint(r.codes, ADDRESS_RED_FLAGS)) {
             r.trusted = true;
-            r.reasons.add("Short link that opens the official " + endsOfficial + " site");
+            r.reasons.add("Official " + shortBrand + " short link");
             return r.done();
         }
         applyModel(r, d, rawUrl);
@@ -201,15 +201,15 @@ public class UrlScanService {
         return end != null && !end.registrable().equals(d.registrable()) && lookalike.registry().officialBrand(end.registrable()).isEmpty();
     }
 
+    /** Brands' own short-link domains (only the brand can create links on them). fkrt.cc / fkrt.co seen redirecting to
+     *  dl.flipkart.com on the phone 2026-12-01; fkrt.it / fkrt.to listed as Flipkart's by Netify / Semrush. */
+    static final java.util.Map<String, String> BRAND_SHORT_LINKS = java.util.Map.of(
+            "fkrt.it", "Flipkart", "fkrt.cc", "Flipkart", "fkrt.co", "Flipkart", "fkrt.to", "Flipkart",
+            "amzn.to", "Amazon", "amzn.in", "Amazon", "a.co", "Amazon",
+            "myntr.it", "Myntra");
+
     private static final Set<String> ADDRESS_RED_FLAGS = Set.of(Codes.LOOKALIKE, Codes.BRAND_SUBDOMAIN, Codes.BRAND_PATH,
             Codes.IDN, Codes.RAW_IP, Codes.APK, Codes.CREDENTIALS, Codes.BAIT);
-
-    private String officialDestination(NormalizedDomain d, String finalUrl) {
-        if (finalUrl == null) return null;
-        var end = lookalike.normalize(finalUrl);
-        if (end == null || end.ip() || end.registrable().equals(d.registrable())) return null;
-        return lookalike.registry().officialBrand(end.registrable()).map(b -> b.name()).orElse(null);
-    }
 
     /**
      * 11.5 policy: the model can only RAISE a score, and only for sites we do not already know. Official brand domains

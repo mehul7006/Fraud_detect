@@ -42,9 +42,14 @@ class TlsRedirectTest {
             assertEquals(Boolean.TRUE, good.first().tls().trusted());
             assertEquals(Boolean.TRUE, good.first().tls().hostnameMatches());
             assertTrue(good.first().tls().issuer().contains("CN=localhost"));
-            var f = new TlsRedirectService(L).assess(L.normalize(url), good, Instant.now());
+            // judged one day after the test certificate's start date - the stored test certificate ages, the rule
+            // ("issued less than 7 days ago") must not (full verify failed on 2026-12-03 when it turned 8 days old)
+            Instant oneDayOld = good.first().tls().notBefore().plus(java.time.Duration.ofDays(1));
+            var f = new TlsRedirectService(L).assess(L.normalize(url), good, oneDayOld);
             assertFalse(codes(f).contains("CERT_MISMATCH"));
-            assertTrue(codes(f).contains("NEW_CERTIFICATE"), "test certificate was made today: " + f);
+            assertTrue(codes(f).contains("NEW_CERTIFICATE"), "a 1-day-old certificate is new: " + f);
+            assertFalse(codes(new TlsRedirectService(L).assess(L.normalize(url), good, oneDayOld.plus(java.time.Duration.ofDays(30))))
+                    .contains("NEW_CERTIFICATE"), "a month-old certificate is not");
 
             // the same self-signed certificate seen with the normal trust store: not trusted
             var bad = new SafeHttp(StubServers.loopbackGuard(), 1000, 1 << 20, null).get(url, 5, Instant.now().plusSeconds(3));

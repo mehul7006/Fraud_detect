@@ -26,6 +26,8 @@ class DomainGuard(private val now: () -> Long = System::currentTimeMillis) {
     @Volatile var localOnly = false
     /** Names never sent to the server (our own backend, local names). */
     @Volatile var neverCheck: Set<String> = emptySet()
+    /** The owner's trusted sites (Settings): opened even after a SUSPICIOUS verdict - only the scam lists still win. */
+    @Volatile var trusted: Set<String> = emptySet()
 
     fun blocklistSize() = hashes.size
 
@@ -36,6 +38,7 @@ class DomainGuard(private val now: () -> Long = System::currentTimeMillis) {
         val parents = parents(name)
         val h = hashes
         if (h.isNotEmpty() && parents.any { sha256(it) in h }) return Action.BLOCK_LIST
+        if (trusted.any { name == it || name.endsWith(".$it") }) return Action.ALLOW
         for (p in parents) {
             val v = verdicts[p] ?: continue
             // a "not malicious" answer is trusted only briefly: one soft / mistaken answer must never hide a fake site

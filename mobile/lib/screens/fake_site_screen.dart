@@ -91,6 +91,19 @@ class FakeSiteScreen extends StatelessWidget {
               const SizedBox(height: 14),
               Text(l.fakeSiteTitle(site.brand), key: const Key('fake-title'), textAlign: TextAlign.center,
                   style: t.textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700, height: 1.25)),
+              const SizedBox(height: 12),
+              // owner 2026-12-02: say plainly that FraudShield blocked it and it has no internet access
+              Container(
+                key: const Key('fake-blocked-note'),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(14)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.wifi_off_rounded, color: Colors.white, size: 18),
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(l.blockedNoInternet, textAlign: TextAlign.center,
+                      style: t.textTheme.bodyMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w600))),
+                ]),
+              ),
             ]),
           ),
           const SizedBox(height: 16),

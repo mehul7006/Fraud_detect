@@ -79,7 +79,7 @@ class PrivacyDeletionIT {
         String app = "{\"packageName\":\"com.spam.cleaner\",\"label\":\"x\",\"notifPerHour\":30,\"hasOverlayPermission\":true,\"hasFullScreenIntent\":true}";
         post_("/api/v1/scan/apps", t, "{\"deviceId\":\"d1\",\"apps\":[" + app + "]}").andExpect(status().isOk());
         post_("/api/v1/scan/apps/label", t, "{\"app\":" + app + ",\"label\":\"ABUSIVE\",\"scoreShown\":80}");
-        post_("/api/v1/auth/background-session", t, "{}").andExpect(status().isOk());
+        post_("/api/v1/auth/background-session", t, "{\"refreshToken\":\"" + reg.get("refreshToken").asText() + "\"}").andExpect(status().isOk());
 
         List<String> tables = userTables();
         assertTrue(tables.containsAll(List.of("devices", "threat_events", "device_apps", "app_labels", "refresh_tokens", "url_feedback")),

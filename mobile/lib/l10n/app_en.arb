@@ -199,7 +199,7 @@
     }
   },
   "appsToWatch": "Apps to watch",
-  "appsToWatchBody": "Turn an app off and links shown in its notifications are ignored.",
+  "appsToWatchBody": "Turn an app off and links and message text in its notifications are ignored.",
   "noAppsFound": "No apps found.",
   "alertNoDanger": "No known danger found",
   "alertNoDangerBody": "{url}\n\nStill be careful with links you did not expect.",
@@ -387,8 +387,8 @@
   },
   "permFsiTitle": "Allow full-screen security alerts",
   "permFsiBody": "Android 14 and newer only lets alarm and calling apps fill the screen. Allow it so a critical warning (call forwarding ON, account takeover) appears even on the lock screen. Without it you still get a notification.",
-  "blockedSiteTitle": "FraudShield blocked a dangerous site",
-  "blockedSiteReason": "FraudShield stopped this site from opening. Your browser may only say \"Address not found\" - that is FraudShield's block, not a broken link. Do not enter any details if you see this site again.",
+  "blockedSiteTitle": "Blocked by FraudShield - no internet access for this site",
+  "blockedSiteReason": "FraudShield found this site fake, dangerous or suspicious and blocked it: it has no internet access on your phone, in any browser or app. Your browser may only say \"can't reach this page\" or \"Address not found\" - that is FraudShield's block, not a broken link. Do not enter any password, OTP or card details. Sure it is safe? Add it under Settings > Trusted sites.",
   "blockedSiteFrom": "Opened from: {app}",
   "@blockedSiteFrom": { "placeholders": { "app": { "type": "String" } } },
   "fakeSiteTitle": "This looks like {brand} but is NOT {brand}",
@@ -1476,5 +1476,15 @@
   "weekSitesAtLeast": "At least {n} fake sites blocked (the phone keeps the last 50)",
   "weekMalware": "{n} connections to malware sites blocked",
   "@weekSitesAtLeast": { "placeholders": { "n": { "type": "int" } } },
-  "@weekMalware": { "placeholders": { "n": { "type": "int" } } }
+  "@weekMalware": { "placeholders": { "n": { "type": "int" } } },
+  "msgTextCheckTitle": "Check message text for scams",
+  "msgTextCheckBody": "WhatsApp, Telegram, SMS and other chat apps: the text of a new message is checked by FraudShield's model on your phone. The text is never sent anywhere. Apps you turn off below are skipped.",
+  "msgTextCheckSwitch": "Warn me about scam messages",
+  "inboxWhyScamMessage": "A new message in a chat app or SMS reads like a known scam (for example a KYC block, prize, parcel, job or refund message). FraudShield's model checked the text on your phone only.",
+  "inboxTodoScamMessage": "Do not reply, open its link, pay or share any code. If it claims to be your bank or a company, call them on the number printed on your card or their official website. Block and report the sender.",
+  "blockedNoInternet": "Blocked by FraudShield - this site has no internet access on your phone",
+  "termsOfUse": "Terms of use",
+  "readTermsOfUse": "Read the terms of use",
+  "consentAgreeNote": "By tapping \"Agree and continue\" you accept FraudShield's Terms of Use and Privacy Policy. You must be 18 or older.",
+  "openSourceLicences": "Open-source licences"
 }

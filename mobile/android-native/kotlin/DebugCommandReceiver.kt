@@ -136,6 +136,15 @@ class DebugCommandReceiver : BroadcastReceiver() {
         }
         // self-check now (same as the 15-min job); "healthForceFwd" also forces today's forwarding check
         "health" -> HealthWatch.run(ctx)
+        "bytesFor" -> { // arg = package|startMs|mobile|wifi   (12.8: compare with Settings > Data usage)
+            val (p, st, ty) = arg.split('|')
+            val uid = ctx.packageManager.getApplicationInfo(p, 0).uid
+            val t = if (ty == "wifi") android.net.ConnectivityManager.TYPE_WIFI else android.net.ConnectivityManager.TYPE_MOBILE
+            val (rx, tx) = TrafficStore.get(ctx).bytesFor(uid, st.toLong(), System.currentTimeMillis(), t)
+            "$p $ty rx=$rx tx=$tx total=${rx + tx}"
+        }
+        "msgTextCheck" -> { MessageTextCheck.setOn(ctx, on); "on=${MessageTextCheck.isOn(ctx)}" }
+        "topApps" -> TrafficStore.get(ctx).topApps(arg.toIntOrNull() ?: 30, 10).joinToString(" | ") { "${it["package"]}: rx=${it["bytesRx"]} tx=${it["bytesTx"]} lookups=${it["lookups"]}" }
         "apkGuard" -> { ApkGuard.start(ctx); ApkGuard.status(ctx) }
         "apkSweep" -> "files=${ApkGuard.sweepFiles(ctx)} apps=${ApkGuard.sweepInstalls(ctx)} ${ApkGuard.status(ctx)}"
         "apkList" -> ApkGuard.quarantined(ctx).joinToString(prefix = "q=[", postfix = "]") { "${it.optString("id")}:${it.optString("name")}:${it.optString("source")}:${it.optString("pkg")}" }
@@ -153,6 +162,7 @@ class DebugCommandReceiver : BroadcastReceiver() {
             "${it["label"]}:${(it["kinds"] as List<*>).joinToString("+")}:${it["risk"]}${if (it["internetBlocked"] == true) ":NET_BLOCKED" else ""}" }
         "accessWatch" -> "gained=${AccessGuard.watch(ctx)} autoBlocked=${AccessGuard.autoBlocked(ctx)}"
         // 14.3 signed model update: version before -> after, and a scam test sentence through the model in use
+        "classify" -> MessageClassifier.get(ctx).classify(arg).let { "scam=${"%.2f".format(it.scamProbability)} ${it.category}" }
         "modelSync" -> {
             val before = ModelUpdater.version(ctx); val after = ModelUpdater.sync(ctx)
             val r = MessageClassifier.get(ctx).classify("Dear customer your SBI account will be blocked today, update KYC now")

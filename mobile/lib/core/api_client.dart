@@ -113,7 +113,8 @@ class ApiClient {
   }
 
   /// 8.2 / 7.11: an independent session (access + refresh token) for the native background scanner.
-  Future<Map<String, dynamic>> backgroundSession() => _post('/auth/background-session', {});
+  /// The current refresh token proves a full login (security review 2026-12-03: an access token alone is not enough).
+  Future<Map<String, dynamic>> backgroundSession() => _post('/auth/background-session', {'refreshToken': _refresh});
 
   Future<void> login(String email, String password) => _auth('login', email, password);
   /// Register: retried only when the connection failed (a timed-out register may have created the account already).

@@ -18,7 +18,15 @@ object LeftoverBridge {
     private var pending: Triple<MethodChannel.Result, LeftoverCleaner.Plan, String?>? = null
     @Volatile private var openPkg: String? = null
 
-    fun captureIntent(i: Intent?) { i?.getStringExtra(LeftoverFinder.EXTRA_OPEN)?.let { openPkg = it } }
+    /** Security review 2026-12-03: MainActivity is exported, so another app could send "show leftovers of
+     *  com.whatsapp". Leftovers exist only for REMOVED apps - an installed package is ignored. */
+    fun captureIntent(i: Intent?) {
+        val p = i?.getStringExtra(LeftoverFinder.EXTRA_OPEN) ?: return
+        i.removeExtra(LeftoverFinder.EXTRA_OPEN)
+        openPkg = p
+    }
+
+    private fun installed(a: Activity, pkg: String?) = !pkg.isNullOrBlank() && LeftoverFinder.isInstalled(a, pkg)
 
     private fun bg(a: Activity, result: MethodChannel.Result, work: () -> Any?) = Thread {
         val r = try { Result.success(work()) } catch (e: Throwable) { Result.failure(e) }
@@ -34,6 +42,7 @@ object LeftoverBridge {
             }
             "leftoverForPackage" -> bg(a, result) {
                 val pkg = call.argument<String>("package") ?: ""
+                require(!installed(a, pkg)) { "app is still installed" } // leftovers only for removed apps
                 val label = index.label(pkg)
                 mapOf("package" to pkg, "label" to (label ?: pkg),
                     "items" to LeftoverFinder.find(a, pkg, label).map { it.toMap() },
@@ -46,10 +55,11 @@ object LeftoverBridge {
             }
             "leftoverRefreshIndex" -> bg(a, result) { index.refresh(a) }
             "leftoverDismiss" -> { index.setState(call.argument<String>("package") ?: "", "DISMISSED"); result.success(true) }
-            "leftoverTakeOpen" -> { val p = openPkg; openPkg = null; result.success(p) }
+            "leftoverTakeOpen" -> { val p = openPkg?.takeIf { !installed(a, it) }; openPkg = null; result.success(p) }
             "leftoverDelete" -> {
                 val paths = call.argument<List<String>>("paths") ?: emptyList()
                 val pkg = call.argument<String>("package")
+                if (installed(a, pkg)) { result.error("LEFTOVER", "app is still installed", null); return true }
                 Thread {
                     val plan = try { LeftoverCleaner.plan(a, paths, pkg) } catch (e: Exception) { null }
                     a.runOnUiThread {

@@ -489,7 +489,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get appsToWatchBody =>
-      'किसी ऐप को बंद करने पर उसकी सूचनाओं में आए लिंक अनदेखे कर दिए जाते हैं।';
+      'किसी ऐप को बंद करने पर उसकी सूचनाओं में आए लिंक और मैसेज के शब्द अनदेखे कर दिए जाते हैं।';
 
   @override
   String get noAppsFound => 'कोई ऐप नहीं मिला।';
@@ -754,11 +754,12 @@ class AppLocalizationsHi extends AppLocalizations {
       'Android 14 और नए में केवल अलार्म और कॉलिंग ऐप पूरी स्क्रीन पर आ सकते हैं। इसकी अनुमति दें ताकि गंभीर चेतावनी (कॉल फ़ॉरवर्डिंग चालू, खाता हथियाना) लॉक स्क्रीन पर भी दिखे। इसके बिना भी आपको सूचना मिलती रहेगी।';
 
   @override
-  String get blockedSiteTitle => 'FraudShield ने एक खतरनाक साइट रोकी';
+  String get blockedSiteTitle =>
+      'FraudShield ने रोका - इस साइट के लिए इंटरनेट बंद';
 
   @override
   String get blockedSiteReason =>
-      'FraudShield ने यह साइट खुलने से रोक दी। आपका ब्राउज़र सिर्फ़ \"Address not found\" दिखा सकता है - यह FraudShield की रोक है, खराब लिंक नहीं। यह साइट फिर दिखे तो कोई जानकारी न डालें।';
+      'FraudShield ने इस साइट को नकली, ख़तरनाक या संदिग्ध पाया और रोक दिया: आपके फ़ोन पर किसी भी ब्राउज़र या ऐप में इसे इंटरनेट नहीं मिलेगा। ब्राउज़र सिर्फ़ \"can\'t reach this page\" या \"Address not found\" दिखा सकता है - यह FraudShield की रोक है, खराब लिंक नहीं। कोई पासवर्ड, OTP या कार्ड जानकारी न डालें। पक्का सुरक्षित है? सेटिंग > भरोसेमंद साइट में जोड़ें।';
 
   @override
   String blockedSiteFrom(String app) {
@@ -3208,4 +3209,39 @@ class AppLocalizationsHi extends AppLocalizations {
   String weekMalware(int n) {
     return 'मैलवेयर साइटों से $n कनेक्शन रोके गए';
   }
+
+  @override
+  String get msgTextCheckTitle => 'मैसेज के शब्दों में ठगी जाँचें';
+
+  @override
+  String get msgTextCheckBody =>
+      'WhatsApp, Telegram, SMS और दूसरे चैट ऐप: नए मैसेज के शब्द FraudShield का मॉडल आपके फ़ोन पर ही जाँचता है। मैसेज कहीं नहीं भेजा जाता। नीचे बंद किए गए ऐप छोड़ दिए जाते हैं।';
+
+  @override
+  String get msgTextCheckSwitch => 'ठगी वाले मैसेज पर चेतावनी दें';
+
+  @override
+  String get inboxWhyScamMessage =>
+      'चैट ऐप या SMS का नया मैसेज जानी-पहचानी ठगी जैसा है (जैसे KYC बंद, इनाम, पार्सल, नौकरी या रिफ़ंड वाला मैसेज)। FraudShield के मॉडल ने शब्द आपके फ़ोन पर ही जाँचे।';
+
+  @override
+  String get inboxTodoScamMessage =>
+      'इसका जवाब न दें, लिंक न खोलें, पैसे या कोई कोड न दें। अगर यह आपका बैंक या कोई कंपनी होने का दावा करे, तो कार्ड पर छपे नंबर या उनकी आधिकारिक वेबसाइट से संपर्क करें। भेजने वाले को ब्लॉक और रिपोर्ट करें।';
+
+  @override
+  String get blockedNoInternet =>
+      'FraudShield ने रोका - आपके फ़ोन पर इस साइट के लिए इंटरनेट बंद है';
+
+  @override
+  String get termsOfUse => 'उपयोग की शर्तें';
+
+  @override
+  String get readTermsOfUse => 'उपयोग की शर्तें पढ़ें';
+
+  @override
+  String get consentAgreeNote =>
+      '\"सहमत हूँ और आगे बढ़ें\" दबाकर आप FraudShield की उपयोग की शर्तें और गोपनीयता नीति स्वीकार करते हैं। आपकी उम्र 18 वर्ष या उससे अधिक होनी चाहिए।';
+
+  @override
+  String get openSourceLicences => 'ओपन-सोर्स लाइसेंस';
 }

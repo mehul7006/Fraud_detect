@@ -99,7 +99,11 @@ class AppPrivacyServiceTest {
         var o = new OfficialAppService();
         assertTrue(o.size() >= 100, "official apps: " + o.size());
         assertEquals("PhonePe", o.byPackage("com.phonepe.app").orElseThrow().brand());
-        assertNull(o.byPackage("com.phonepe.app").orElseThrow().certSha256(), "certificates not verified yet");
+        assertNull(o.byPackage("com.phonepe.app.business").orElseThrow().certSha256(), "certificates not verified yet");
+        assertTrue(o.byPackage("com.phonepe.app").orElseThrow().certSha256().startsWith("5335bc4961580b2e"), "V23: read from the Play copy");
+        // 2026-12-02: read from Play installs on the OnePlus (V22); v3.1 rotation keeps both keys
+        assertEquals("5dfba3d8d6cb06f39a2e12db6bac64cedface46811ecd093717aa051ac65ce31", o.byPackage("com.flipkart.android").orElseThrow().certSha256());
+        assertEquals(2, o.byPackage("com.google.android.apps.nbu.paisa.user").orElseThrow().certSha256().split(",").length);
         assertTrue(o.byPackage("com.phonepe.app.fake").isEmpty());
         assertEquals("PhonePe", o.fakeOf("PhonePe", "com.phonepe.app.fake").orElseThrow());
         assertEquals("PhonePe", o.fakeOf("PhonePe UPI Payments", "com.pay.phonepay").orElseThrow());

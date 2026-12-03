@@ -14,8 +14,12 @@ class FileScannerTest {
 
     @Test fun sha256OfEicarMatchesTheKnownHash() {
         val f = tmp.newFile("eicar.com"); f.writeText(eicar)
+        // the PC's own antivirus (Windows Defender) may quarantine the standard test file at once - not our bug, skip
+        val hash = try { FileScanner.sha256(f) } catch (e: java.io.IOException) {
+            org.junit.Assume.assumeTrue("antivirus on this machine blocked the EICAR test file", false); return
+        }
         assertEquals(68L, f.length())
-        assertEquals("275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f", FileScanner.sha256(f))
+        assertEquals("275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f", hash)
     }
 
     @Test fun headerIsFirstEightBytesInHex() {

@@ -4,7 +4,7 @@
 /// Device 2026-11-30: by words alone "WhatsApp can now flood you with ads" read as an account takeover and the weekly
 /// summary ("... 1 fake site(s) ...") as a fake site.
 enum InboxKind {
-  guardian, callEnded, callWarning, callScreened, fakeSite, fakeSms, dangerousApp, appAccess, adSpam, forwarding,
+  guardian, callEnded, callWarning, callScreened, fakeSite, fakeSms, scamMessage, dangerousApp, appAccess, adSpam, forwarding,
   dangerousFile, account, sim, protection, weekly, cleanup, other
 }
 
@@ -31,6 +31,7 @@ InboxKind inboxKindOf(String title, String text, [String? kind]) {
   if (has(['can read your sms', 'control your screen', 'read your notifications', 'remote control of your phone',
     'device administrator', 'draw over other apps', 'gained access', 'sms और', 'स्क्रीन नियंत्रित'])) return InboxKind.appAccess;
   if (has(['sms came from an ordinary mobile number', 'आम मोबाइल नंबर से आया'])) return InboxKind.fakeSms;
+  if (titled(['scam message in', 'ठगी वाला मैसेज'])) return InboxKind.scamMessage;
   if (RegExp(r'\bsim\b').hasMatch(t) || t.contains('सिम')) return InboxKind.sim;
   if (has(['fake', 'dangerous site', 'blocked fake', 'scam site', 'नकली साइट'])) return InboxKind.fakeSite;
   if (has(['dangerous app', 'risky app', 'check this new app', 'just installed', 'ख़तरनाक ऐप', 'जोखिम वाला ऐप'])) return InboxKind.dangerousApp;

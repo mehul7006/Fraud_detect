@@ -117,7 +117,13 @@ class AuthTokensIT {
     void backgroundSessionIsIndependent_andNeedsALogin() throws Exception {
         post_("/api/v1/auth/background-session", null, "{}").andExpect(status().isUnauthorized());
         JsonNode app = register();
-        JsonNode bg = body(post_("/api/v1/auth/background-session", app.get("token").asText(), "{}").andExpect(status().isOk()));
+        String proof = "{\"refreshToken\":\"" + app.get("refreshToken").asText() + "\"}";
+        // security review 2026-12-03: an access token alone (e.g. a stolen one) is not enough
+        post_("/api/v1/auth/background-session", app.get("token").asText(), "{}").andExpect(status().isUnauthorized());
+        post_("/api/v1/auth/background-session", app.get("token").asText(), "{\"refreshToken\":\"garbage\"}").andExpect(status().isUnauthorized());
+        JsonNode first = body(post_("/api/v1/auth/background-session", app.get("token").asText(), proof).andExpect(status().isOk()));
+        JsonNode bg = body(post_("/api/v1/auth/background-session", app.get("token").asText(), proof).andExpect(status().isOk()));
+        refresh(first.get("refreshToken").asText()).andExpect(status().isUnauthorized()); // only ONE background session
         // the app rotating its own refresh token does not disturb the background scanner's
         refresh(app.get("refreshToken").asText()).andExpect(status().isOk());
         JsonNode bg2 = body(refresh(bg.get("refreshToken").asText()).andExpect(status().isOk()));

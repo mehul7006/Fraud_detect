@@ -42,7 +42,23 @@ public class SecurityConfig {
                         new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/swagger-ui.html"),
                         new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/v3/api-docs/**"),
                         new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/admin"),
-                        new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/admin/**")));
+                        new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/admin/**"),
+                        new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/privacy/**"),
+                        new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/delete-account/**"),
+                        new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/privacy"),
+                        new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/delete-account"),
+                        new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/terms"),
+                        new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/terms/**"),
+                        new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/public.css")));
+        // Play's public pages (privacy policy, account deletion): static text + one stylesheet from this server
+        var publicPages = new org.springframework.security.web.util.matcher.OrRequestMatcher(
+                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/privacy"),
+                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/privacy/**"),
+                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/delete-account"),
+                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/delete-account/**"),
+                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/terms"),
+                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/terms/**"),
+                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/public.css"));
         // 20.8 admin dashboard: its own strict CSP - scripts / styles only from this server (no inline code), data only
         // from this server + Google's Identity Toolkit (Firebase email sign-in), no frames, no plugins
         var adminPages = new org.springframework.security.web.util.matcher.OrRequestMatcher(
@@ -62,7 +78,10 @@ public class SecurityConfig {
                         new org.springframework.security.web.header.writers.StaticHeadersWriter("Content-Security-Policy",
                                 "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
                                 + "connect-src 'self' https://identitytoolkit.googleapis.com; form-action 'self'; "
-                                + "base-uri 'none'; frame-ancestors 'none'"))));
+                                + "base-uri 'none'; frame-ancestors 'none'")))
+                .addHeaderWriter(new org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter(publicPages,
+                        new org.springframework.security.web.header.writers.StaticHeadersWriter("Content-Security-Policy",
+                                "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"))));
         // 8.3: CORS closed unless web origins are named (the Android app sends no Origin, so it is unaffected)
         http.cors(c -> c.configurationSource(req -> {
             var cfg = new org.springframework.web.cors.CorsConfiguration();
@@ -84,6 +103,10 @@ public class SecurityConfig {
                 // comes from /api/v1/admin/** above
                 .requestMatchers(HttpMethod.GET, "/admin", "/admin/", "/admin/index.html", "/admin/admin.js",
                         "/admin/admin.css", "/admin/login-config.json").permitAll()
+                // Google Play: public privacy policy + account-deletion page (no data)
+                .requestMatchers(HttpMethod.GET, "/privacy", "/privacy/", "/privacy/index.html", "/delete-account",
+                        "/delete-account/", "/delete-account/index.html", "/terms", "/terms/", "/terms/index.html",
+                        "/public.css").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((req, res, ex) -> com.fraudshield.error.ErrorBody.write(

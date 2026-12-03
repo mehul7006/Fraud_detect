@@ -935,7 +935,7 @@ abstract class AppLocalizations {
   /// No description provided for @appsToWatchBody.
   ///
   /// In en, this message translates to:
-  /// **'Turn an app off and links shown in its notifications are ignored.'**
+  /// **'Turn an app off and links and message text in its notifications are ignored.'**
   String get appsToWatchBody;
 
   /// No description provided for @noAppsFound.
@@ -1373,13 +1373,13 @@ abstract class AppLocalizations {
   /// No description provided for @blockedSiteTitle.
   ///
   /// In en, this message translates to:
-  /// **'FraudShield blocked a dangerous site'**
+  /// **'Blocked by FraudShield - no internet access for this site'**
   String get blockedSiteTitle;
 
   /// No description provided for @blockedSiteReason.
   ///
   /// In en, this message translates to:
-  /// **'FraudShield stopped this site from opening. Your browser may only say \"Address not found\" - that is FraudShield\'s block, not a broken link. Do not enter any details if you see this site again.'**
+  /// **'FraudShield found this site fake, dangerous or suspicious and blocked it: it has no internet access on your phone, in any browser or app. Your browser may only say \"can\'t reach this page\" or \"Address not found\" - that is FraudShield\'s block, not a broken link. Do not enter any password, OTP or card details. Sure it is safe? Add it under Settings > Trusted sites.'**
   String get blockedSiteReason;
 
   /// No description provided for @blockedSiteFrom.
@@ -5593,6 +5593,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n} connections to malware sites blocked'**
   String weekMalware(int n);
+
+  /// No description provided for @msgTextCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check message text for scams'**
+  String get msgTextCheckTitle;
+
+  /// No description provided for @msgTextCheckBody.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp, Telegram, SMS and other chat apps: the text of a new message is checked by FraudShield\'s model on your phone. The text is never sent anywhere. Apps you turn off below are skipped.'**
+  String get msgTextCheckBody;
+
+  /// No description provided for @msgTextCheckSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn me about scam messages'**
+  String get msgTextCheckSwitch;
+
+  /// No description provided for @inboxWhyScamMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A new message in a chat app or SMS reads like a known scam (for example a KYC block, prize, parcel, job or refund message). FraudShield\'s model checked the text on your phone only.'**
+  String get inboxWhyScamMessage;
+
+  /// No description provided for @inboxTodoScamMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not reply, open its link, pay or share any code. If it claims to be your bank or a company, call them on the number printed on your card or their official website. Block and report the sender.'**
+  String get inboxTodoScamMessage;
+
+  /// No description provided for @blockedNoInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked by FraudShield - this site has no internet access on your phone'**
+  String get blockedNoInternet;
+
+  /// No description provided for @termsOfUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of use'**
+  String get termsOfUse;
+
+  /// No description provided for @readTermsOfUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the terms of use'**
+  String get readTermsOfUse;
+
+  /// No description provided for @consentAgreeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'By tapping \"Agree and continue\" you accept FraudShield\'s Terms of Use and Privacy Policy. You must be 18 or older.'**
+  String get consentAgreeNote;
+
+  /// No description provided for @openSourceLicences.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licences'**
+  String get openSourceLicences;
 }
 
 class _AppLocalizationsDelegate

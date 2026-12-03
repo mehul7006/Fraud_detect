@@ -93,6 +93,20 @@ class TrafficStore private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "vp
         return out
     }
 
+    /** 12.8 check: one app's bytes (rx, tx) in a window on one network type, straight from Android's data counters -
+     *  the same numbers as Settings > Data usage. [type] = ConnectivityManager.TYPE_MOBILE / TYPE_WIFI. */
+    fun bytesFor(uid: Int, start: Long, end: Long, type: Int): Pair<Long, Long> {
+        val nsm = app.getSystemService(NetworkStatsManager::class.java) ?: return 0L to 0L
+        var rx = 0L; var tx = 0L
+        try {
+            nsm.querySummary(type, null, start, end).use { s ->
+                val b = NetworkStats.Bucket()
+                while (s.hasNextBucket()) { s.getNextBucket(b); if (b.uid == uid) { rx += b.rxBytes; tx += b.txBytes } }
+            }
+        } catch (e: Exception) { }
+        return rx to tx
+    }
+
     private fun today() = System.currentTimeMillis() / 86_400_000L
 
     companion object {

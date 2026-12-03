@@ -104,9 +104,11 @@ public class AuthController {
     }
 
     /** 8.2 / 7.11: an independent session for the background scanner, so it can renew itself while the app is closed. */
+    /** Body: {"refreshToken": the app's current refresh token} - proof of a full login (security review 2026-12-03). */
     @PostMapping("/background-session")
-    public TokenResponse backgroundSession(@org.springframework.security.core.annotation.AuthenticationPrincipal Long uid) {
+    public TokenResponse backgroundSession(@org.springframework.security.core.annotation.AuthenticationPrincipal Long uid,
+                                           @RequestBody(required = false) java.util.Map<String, String> body) {
         if (uid == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
-        return tokens.extraSession(uid, "background");
+        return tokens.extraSession(uid, "background", body == null ? null : body.get("refreshToken"));
     }
 }

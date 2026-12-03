@@ -138,6 +138,8 @@ class MainActivity : FlutterActivity() {
                     }.start()
                     "appFirewallSet" -> { AppFirewall.setBlocked(this, call.argument<String>("package") ?: "", call.argument<Boolean>("block") == true); result.success(true) }
                     "appFirewallList" -> result.success(AppFirewall.blocked(this).toList())
+                    "msgTextCheckGet" -> result.success(MessageTextCheck.isOn(this)) // 14.4
+                    "msgTextCheckSet" -> { MessageTextCheck.setOn(this, call.argument<Boolean>("on") ?: false); result.success(true) }
                     // owner request 2026-12-01: the "Blocked apps & files" screen
                     "apkGuardOverview" -> Thread {
                         val r = try { ApkGuard.overview(this) } catch (e: Exception) { null }
@@ -278,6 +280,10 @@ class MainActivity : FlutterActivity() {
                         BackgroundSession.save(this, call.argument<String>("apiBase") ?: "", call.argument<String>("token"),
                             call.argument<String>("refresh"),
                             call.argument<List<String>>("disabled") ?: emptyList(), call.argument<List<String>>("trusted") ?: emptyList())
+                        // trusted sites apply to the website protection at once (not only at the next VPN start)
+                        FraudVpnService.guard.trusted = (call.argument<List<String>>("trusted") ?: emptyList())
+                            .map { it.lowercase().trim().trimEnd('.') }.filter { it.contains('.') }.toSet()
+                        FraudVpnService.cache.clear()
                         result.success(true)
                     }
                     "clearBackgroundSession" -> { BackgroundSession.clear(this); result.success(true) }

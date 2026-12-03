@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fraudshield/core/api_client.dart';
 import 'package:fraudshield/core/protection_engine.dart';
@@ -26,6 +27,7 @@ void main() {
       if (r.url.path.endsWith('/auth/background-session')) {
         bgSessions++;
         expect(r.headers['Authorization'], 'Bearer app-access');
+        expect(jsonDecode(r.body), {'refreshToken': 'app-refresh'}, reason: 'proof of a full login (security review 2026-12-03)');
         return jsonResponse(200, {'token': 'bg-access-$bgSessions', 'refreshToken': 'bg-refresh-$bgSessions', 'expiresIn': 900});
       }
       return jsonResponse(200, {});

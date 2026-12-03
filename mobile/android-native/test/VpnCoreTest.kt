@@ -14,6 +14,16 @@ class VpnCoreTest {
     private val phone6 = ByteArray(16).also { it[0] = 0xfd.toByte(); it[1] = 0xfd.toByte(); it[15] = 2 }
     private val dns6 = ByteArray(16).also { it[0] = 0xfd.toByte(); it[1] = 0xfd.toByte(); it[15] = 1 }
 
+    /** Owner 2026-12-02: suspicious sites are blocked; a site the owner trusts still opens - unless it is on a scam list. */
+    @Test fun trusted_sites_open_despite_a_bad_verdict_but_never_past_the_scam_list() {
+        val g = DomainGuard()
+        g.remember("deals-shop.example", DomainGuard.Verdict(true, null, null, System.currentTimeMillis()))
+        assertEquals(DomainGuard.Action.BLOCK_VERDICT, g.decide("deals-shop.example"))
+        g.trusted = setOf("deals-shop.example")
+        assertEquals(DomainGuard.Action.ALLOW, g.decide("www.deals-shop.example"))
+        assertEquals(DomainGuard.Action.CHECK, g.decide("other.example"))
+    }
+
     @Test fun parses_ipv4_and_ipv6_dns_queries() {
         val q4 = DnsPacket.parse(DnsPacket.wrap(4, phone4, dns4, 40123, 53, DnsPacket.query(0x1234, "WWW.Fleepkart.com", DnsPacket.TYPE_A)))!!
         assertEquals("www.fleepkart.com", q4.name)

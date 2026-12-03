@@ -32,6 +32,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _cName = TextEditingController();
   final _cPhone = TextEditingController();
   String? _contactError;
+  bool _msgCheck = false; // 14.4
 
   @override
   void initState() {
@@ -57,7 +58,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final t = await store.trustedDomains();
     final lang = await store.language();
     final contact = await store.emergencyContact();
-    if (mounted) setState(() { _apps = apps; _disabled = d; _trusted = t; _language = lang; _contact = contact; _loading = false; });
+    bool msgCheck = false;
+    try { msgCheck = await NativeBridge.msgTextCheckGet(); } catch (_) {}
+    if (mounted) setState(() { _apps = apps; _disabled = d; _trusted = t; _language = lang; _contact = contact; _msgCheck = msgCheck; _loading = false; });
   }
 
   Future<void> _add() async {
@@ -224,6 +227,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           }),
                     ),
                 ]),
+                // 14.4: optional, off by default; the per-app list below applies to it too
+                _group(context, Icons.mark_chat_read_rounded, Feature.message, context.l10n.msgTextCheckTitle, context.l10n.msgTextCheckBody, [
+                  SwitchListTile(
+                    key: const Key('msg-text-check'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(context.l10n.msgTextCheckSwitch),
+                    value: _msgCheck,
+                    onChanged: (on) async {
+                      try { await NativeBridge.msgTextCheckSet(on); } catch (_) {}
+                      if (mounted) setState(() => _msgCheck = on);
+                    },
+                  ),
+                ]),
                 _group(context, Icons.apps_rounded, Feature.apps, context.l10n.appsToWatch, context.l10n.appsToWatchBody, [
                   if (_apps.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(context.l10n.noAppsFound)),
                   for (final a in _apps)
@@ -248,6 +264,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: Text(context.l10n.privacyPolicy),
                     trailing: const Icon(Icons.open_in_new_rounded),
                     onTap: () => NativeBridge.openUrl(kPrivacyUrl),
+                  ),
+                  ListTile(
+                    key: const Key('terms-of-use'),
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.gavel_rounded),
+                    title: Text(context.l10n.termsOfUse),
+                    trailing: const Icon(Icons.open_in_new_rounded),
+                    onTap: () => NativeBridge.openUrl(kTermsUrl),
+                  ),
+                  ListTile(
+                    key: const Key('licences'),
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.description_outlined),
+                    title: Text(context.l10n.openSourceLicences),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => showLicensePage(context: context, applicationName: 'FraudShield'),
                   ),
                   ListTile(
                     key: const Key('delete-account'),

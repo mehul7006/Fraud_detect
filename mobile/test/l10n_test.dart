@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fraudshield/screens/consent_screen.dart' show kConsentVersion;
 import 'package:fraudshield/core/api_client.dart';
 import 'package:fraudshield/core/protection_engine.dart';
 import 'package:fraudshield/core/settings_store.dart';
@@ -16,7 +17,7 @@ void main() {
   late FakeNative native;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({'consent_version': 1}); // privacy notice already accepted (9.4)
+    SharedPreferences.setMockInitialValues({'consent_version': kConsentVersion}); // privacy notice already accepted (9.4)
     appLocale.value = null;
     native = FakeNative()..install();
   });

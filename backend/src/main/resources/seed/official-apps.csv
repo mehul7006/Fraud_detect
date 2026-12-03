@@ -1,33 +1,33 @@
 # 13.13 official apps: brand -> official Android package (+ signing-cert SHA-256 when known).
 # Every package is from seed/known-good-apps.csv: checked on Google Play India on 2026-11-22 (developer matched).
-# cert_sha256: filled for 8 apps read from Play installs on 2026-11-25 (apksigner, source stamp excluded; ";" between a key-rotation lineage). Others empty = not verified yet.
+# cert_sha256: filled for 8 apps read from Play installs on 2026-11-25 (POCO) + 6 on 2026-12-02 (OnePlus Nord CE3 Lite, V22) + 15 bank / UPI apps on 2026-12-02 (OnePlus, V23) (apksigner, source stamp excluded; ";" between a key-rotation lineage). Others empty = not verified yet.
 brand,category,package_name,play_title,cert_sha256
-State Bank of India,BANK,com.sbi.lotusintouch,YONO SBI: Banking - UPI & Pay,
+State Bank of India,BANK,com.sbi.lotusintouch,YONO SBI: Banking - UPI & Pay,435776891f2ca214e3ed167c42f60e47d96fa49e0c9ea76dbd9936fa54f15f42
 State Bank of India,BANK,com.sbi.SBIFreedomPlus,Yono Lite SBI - Mobile Banking,
-State Bank of India,BANK,com.sbi.upi,BHIM SBI Pay:Retail & Business,
-ICICI Bank,BANK,com.csam.icici.bank.imobile,iMobile: Loan - Cards & Banking,
+State Bank of India,BANK,com.sbi.upi,BHIM SBI Pay:Retail & Business,84f03f70dd5bd12e7ef5f126d6623f85e3a7d66332cf6e4d2522fbfaf6b54a60
+ICICI Bank,BANK,com.csam.icici.bank.imobile,iMobile: Loan - Cards & Banking,c204492d7445d35231b2cf32b4f0693bb14cd648bf973ac912a2c13d230d4efc
 ICICI Bank,BANK,com.icicibank.pockets,Pockets by ICICI Bank,
-HDFC Bank,BANK,com.hdfcbank.payzapp,PayZapp UPI Wallet - Pixel Card,
-Axis Bank,BANK,com.axis.mobile,Axis Mobile: Pay - Invest & UPI,
-Kotak Mahindra Bank,BANK,com.msf.kbank.mobile,Kotak Bank (Old),
+HDFC Bank,BANK,com.hdfcbank.payzapp,PayZapp UPI Wallet - Pixel Card,334f9fb4e397f44312d885ef33039e18fdd18593c9732cce2e6b9a758308afac
+Axis Bank,BANK,com.axis.mobile,Axis Mobile: Pay - Invest & UPI,e64ef4a810b911497b4da58fbbc665cf161ef683015c5f4cf04713a3392e34d1;ea40b45b42db0453b93390f21f45a442ceac10bf55d7bc124cdc3b045b7a5cfe
+Kotak Mahindra Bank,BANK,com.msf.kbank.mobile,Kotak Bank (Old),013c4465b4ee501ee33086bfca2fda4f472ab30158edf996af8832e8c7de9ae3;d9ea830932457cf66cb95e4e8d17db75fceb4fe1ae5d2fa69d3b21902321ac50
 Kotak Mahindra Bank,BANK,com.kotak811mobilebankingapp.instantsavingsupiscanandpayrecharge,Kotak Bank: 811 Mobile App,
-Bank of Baroda,BANK,com.bankofbaroda.mconnect,bob World:Banking & Experience,
-Canara Bank,BANK,com.canarabank.mobility,Canara ai1- Mobile Banking App,
-IndusInd Bank,BANK,com.indusind.indie,IndusInd Bank: Savings A/C - FD,
+Bank of Baroda,BANK,com.bankofbaroda.mconnect,bob World:Banking & Experience,86734f0ce04de5bce31b1978b5dac7f938feecdfe01908f5a1ae3cdcceb43003
+Canara Bank,BANK,com.canarabank.mobility,Canara ai1- Mobile Banking App,cfe8e60dacd95c0ff2886231ef485d039aa3fee3483d33154631aba27327015a
+IndusInd Bank,BANK,com.indusind.indie,IndusInd Bank: Savings A/C - FD,8fc4fa88da32c933463320e01d6d480c59b73785b6ec4fd6ea0724126f107601
 RBL Bank,BANK,com.rblbank.mobank,RBL MyBank,
-IDFC FIRST Bank,BANK,com.idfcfirstbank.optimus,IDFC FIRST Bank: MobileBanking,
+IDFC FIRST Bank,BANK,com.idfcfirstbank.optimus,IDFC FIRST Bank: MobileBanking,59d113ad642acad5c24e321e4c05fb1356cd7568c91cf69100dc0fdefc40467a
 Citi,BANK,com.citi.citimobile,Citi Mobile®,
-PhonePe,PAYMENTS,com.phonepe.app,PhonePe UPI Payments - Loan App,
+PhonePe,PAYMENTS,com.phonepe.app,PhonePe UPI Payments - Loan App,5335bc4961580b2e39cfe661355386636840686ad00b8dc16061d22236aa7d13
 PhonePe,PAYMENTS,com.phonepe.app.business,PhonePe Business UPI - Loan App,
-Paytm,PAYMENTS,net.one97.paytm,Paytm: Secure UPI Payments,
+Paytm,PAYMENTS,net.one97.paytm,Paytm: Secure UPI Payments,6cc26cfce7ef3e839102d19da83be4caa855120b351d949287d05a06a2ea65ca
 Paytm,PAYMENTS,com.paytm.business,Paytm for Business,
 Paytm,PAYMENTS,com.paytmmoney,Paytm Money Stocks - MF - IPO,
-Google Pay,PAYMENTS,com.google.android.apps.nbu.paisa.user,Google Pay: Secure UPI payment,
+Google Pay,PAYMENTS,com.google.android.apps.nbu.paisa.user,Google Pay: Secure UPI payment,c17b8e3e427bfcd99cc65ec24ff53ae917424292d723615b74636468e3223c0b;ce738b164e974bc40d4605a59ff7aec1bcfca8c3a9b01e2333a6c73be5802e59
 Google Pay,PAYMENTS,com.google.android.apps.nbu.paisa.merchant,Google Pay for Business,
 BHIM UPI / NPCI,PAYMENTS,in.org.npci.upiapp,BHIM Bharat's Own Payments App,
-CRED,PAYMENTS,com.dreamplug.androidapp,CRED: Credit Cards - Bills - UPI,
-MobiKwik,PAYMENTS,com.mobikwik_new,MobiKwik: Loans - UPI & Wallet,
-Freecharge,PAYMENTS,com.freecharge.android,Freecharge UPI & Bill Payments,
+CRED,PAYMENTS,com.dreamplug.androidapp,CRED: Credit Cards - Bills - UPI,6ed23b474eac65e9a24ee55340853d662e004312ff4fdafc483329a0c80bd9f2
+MobiKwik,PAYMENTS,com.mobikwik_new,MobiKwik: Loans - UPI & Wallet,ae28956665d15980bb81d08276e16351f9e1af5a91a0076fa809d6e9226345b5
+Freecharge,PAYMENTS,com.freecharge.android,Freecharge UPI & Bill Payments,44de06ef8a92fa78518fc228a3542f357b54a9582cc356456dbac8521954a429;788100880e87be67072303ebccbf0541618613d908af0866617745ded158b9e1
 PayPal,PAYMENTS,com.paypal.android.p2pmobile,PayPal - Pay - Send - Save,
 BharatPe,PAYMENTS,com.bharatpe.app,BharatPe for Business,
 Razorpay,PAYMENTS,com.razorpay.payments.app,Razorpay Payments for Business,
@@ -46,8 +46,8 @@ Bajaj Finserv,LOAN,org.altruist.BajajExperia,Bajaj Finance : UPI & Loan App,
 KreditBee,LOAN,com.kreditbee.android,KreditBee: Personal Loans - UPI,
 mPokket,LOAN,com.mpokket.app,mPokket: Instant Loan App,
 Amazon,SHOPPING,com.amazon.mShop.android.shopping,Amazon Shopping,
-Amazon,SHOPPING,in.amazon.mShop.android.shopping,Amazon India Shop - Pay - miniTV,
-Flipkart,SHOPPING,com.flipkart.android,Flipkart Online Shopping App,
+Amazon,SHOPPING,in.amazon.mShop.android.shopping,Amazon India Shop - Pay - miniTV,2f19adeb284eb36f7f07786152b9a1d14b21653203ad0b04ebbf9c73ab6d7625
+Flipkart,SHOPPING,com.flipkart.android,Flipkart Online Shopping App,5dfba3d8d6cb06f39a2e12db6bac64cedface46811ecd093717aa051ac65ce31
 Flipkart,SHOPPING,com.flipkart.shopsy,Shopsy Shopping App - Flipkart,
 Myntra,SHOPPING,com.myntra.android,Myntra - Fashion Shopping App,
 Meesho,SHOPPING,com.meesho.supply,Meesho: Online Shopping App,
@@ -76,13 +76,13 @@ Facebook,SOCIAL,com.facebook.lite,Facebook Lite,
 Snapchat,SOCIAL,com.snapchat.android,Snapchat,
 X (Twitter),SOCIAL,com.twitter.android,X,
 LinkedIn,SOCIAL,com.linkedin.android,LinkedIn: Community & Network,
-ShareChat,SOCIAL,in.mohalla.sharechat,ShareChat Status - Video & Live,
+ShareChat,SOCIAL,in.mohalla.sharechat,ShareChat Status - Video & Live,7057f0c211efdafad1c9ddcf94151cd4b7645118032540c24cdc2f76b5d4927a
 Signal,SOCIAL,org.thoughtcrime.securesms,Signal Private Messenger,
 Truecaller,SOCIAL,com.truecaller,Truecaller: Phone Call Blocker,
 Discord,SOCIAL,com.discord,Discord - Talk - Play - Hang Out,
 Reddit,SOCIAL,com.reddit.frontpage,Reddit: Recommended By Sachin,
 Pinterest,SOCIAL,com.pinterest,Pinterest,
-Reliance Jio,TELECOM,com.jio.myjio,MyJio: For Everything Jio,
+Reliance Jio,TELECOM,com.jio.myjio,MyJio: For Everything Jio,fbbd7cc8e99bf58cdc03d6fc006b9dabfb5d2b7aea00b69dbcbc783a15aa455b
 Reliance Jio,TELECOM,com.jio.jioplay.tv,JioTV: Live TV - OTT & Catch-up,
 Reliance Jio,TELECOM,com.jio.media.jiobeats,JioSaavn - Music & Podcasts,
 Airtel,TELECOM,com.myairtelapp,Airtel: Recharge - Bank & Loans,
@@ -103,7 +103,7 @@ ixigo,TRAVEL,com.ixigo.train.ixitrain,ixigo Trains - Bus Ticket Book,
 Cleartrip,TRAVEL,com.cleartrip.android,Cleartrip - Flight Hotel Train,
 EaseMyTrip,TRAVEL,com.easemytrip.android,EaseMyTrip Flight - Hotel - Bus,
 OYO,TRAVEL,com.oyo.consumer,OYO : Hotel Booking App,
-Netflix,STREAMING,com.netflix.mediaclient,Netflix,
+Netflix,STREAMING,com.netflix.mediaclient,Netflix,363863596ea99241eb71b1a985553aa604de3ea3c5f0c546742390e682164e6b;86e17577ebe94bd64ff61590651863fb5a2d125f405fcbbf76ba0fe483a31d91
 JioHotstar,STREAMING,in.startv.hotstar,JioHotstar,b2e6bc0c730b88aaffbd5bf522f792dda5c82f5fb814e5c3688c32670c28681e
 ZEE5,STREAMING,com.graymatrix.did,Zee 5,
 SonyLIV,STREAMING,com.sonyliv,Sony LIV: Sports & Entmt,

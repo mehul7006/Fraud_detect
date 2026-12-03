@@ -38,6 +38,29 @@ class SecurityHeadersIT {
             .andExpect(header().doesNotExist("Strict-Transport-Security")); // plain http: no HSTS
     }
 
+    /** Google Play: public privacy policy + account-deletion pages, no login, no scripts allowed. */
+    @Test
+    void publicPrivacyAndDeletionPages_noLogin_noScripts() throws Exception {
+        mvc.perform(get("/privacy")).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl("/privacy/index.html"));
+        mvc.perform(get("/delete-account")).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl("/delete-account/index.html"));
+        mvc.perform(get("/privacy/index.html")).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(
+                        org.hamcrest.Matchers.containsString("FraudShield Privacy Policy")))
+                .andExpect(header().string("Content-Security-Policy", org.hamcrest.Matchers.containsString("style-src 'self'")))
+                .andExpect(header().string("Content-Security-Policy", org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("script-src"))));
+        mvc.perform(get("/delete-account/index.html")).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(
+                        org.hamcrest.Matchers.containsString("Delete my account")));
+        mvc.perform(get("/terms")).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl("/terms/index.html"));
+        mvc.perform(get("/terms/index.html")).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(
+                        org.hamcrest.Matchers.containsString("FraudShield Terms of Use")));
+        mvc.perform(get("/public.css")).andExpect(status().isOk());
+    }
+
     @Test
     void hstsOnlyOverHttps() throws Exception {
         mvc.perform(get("/api/v1/threats").secure(true))

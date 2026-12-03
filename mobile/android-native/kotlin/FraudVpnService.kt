@@ -67,6 +67,7 @@ class FraudVpnService : VpnService() {
         loadBlocklist(this)
         AdBlocker.init(this, BuildConfig.FS_FLAVOUR) // 18.3: ad / tracker / malware list (Play build: no ads)
         guard.neverCheck = BackgroundSession.load(this)?.apiBase?.let { setOfNotNull(android.net.Uri.parse(it).host) } ?: emptySet()
+        guard.trusted = BackgroundSession.load(this)?.trusted?.map { it.lowercase().trim().trimEnd('.') }?.filter { it.contains('.') }?.toSet() ?: emptySet()
         if (!establishTun()) { stopSelf(); return }
         startedAt = System.currentTimeMillis()
         prefs(this).edit().putBoolean(KEY_ENABLED, true).remove(KEY_LAST_STOP).remove(KEY_PAUSED_UNTIL).apply()
@@ -257,9 +258,9 @@ class FraudVpnService : VpnService() {
                     val (code, body) = BackgroundScanner.request(this, "/scan/domain", JSONObject().put("domain", key))
                     if (code == 200 && body != null) {
                         val j = JSONObject(body)
-                        // a SUSPICIOUS site that imitates a brand (fake bank / UPI / shop) is blocked with the warning too
-                        val bad = j.optString("verdict") == "MALICIOUS" ||
-                            (j.optString("verdict") == "SUSPICIOUS" && j.optString("impersonatedBrand").isNotBlank())
+                        // owner request 2026-12-02: SUSPICIOUS sites are blocked too (was: only those imitating a brand); a site
+                        // the owner trusts (Settings > Trusted sites) still opens - DomainGuard.trusted
+                        val bad = j.optString("verdict") == "MALICIOUS" || j.optString("verdict") == "SUSPICIOUS"
                         val v = DomainGuard.Verdict(bad, j.optString("impersonatedBrand").ifBlank { null },
                             j.optString("officialUrl").ifBlank { null }, System.currentTimeMillis())
                         guard.remember(key, v)
@@ -276,12 +277,15 @@ class FraudVpnService : VpnService() {
         // Apps look the same name up again and again (every few seconds while open). The block always applies; the
         // alert does not repeat: notification + threat record once per site per day, the warning page at most every
         // 30 min. Saved, so a VPN restart does not reset it (device finding 2026-11-28: alert every minute).
-        if ((lastAlert[name] ?: 0) > now - PAGE_EVERY_MS) return
+        // owner request 2026-12-02: opened by the app on screen (a browser, WhatsApp ...) -> the page EVERY time (one
+        // open's retries merged); background look-ups keep the 30-min pace (BlockPagePolicy)
+        val onScreen = BlockPagePolicy.onScreen(this, uid)
+        if (!BlockPagePolicy.showPage(now, lastAlert[name] ?: 0, onScreen)) return
         lastAlert[name] = now
         val ap = getSharedPreferences(ALERT_PREFS, MODE_PRIVATE)
         val pageAt = ap.getLong("page_$name", 0)
         val noteAt = ap.getLong("note_$name", 0)
-        if (pageAt > now - PAGE_EVERY_MS) return
+        if (!BlockPagePolicy.showPage(now, pageAt, onScreen)) return
         val notify = noteAt <= now - NOTE_EVERY_MS
         val ed = ap.edit().putLong("page_$name", now)
         if (notify) ed.putLong("note_$name", now)
@@ -299,13 +303,15 @@ class FraudVpnService : VpnService() {
         val site = mapOf(BlockedSite.DOMAIN to name, BlockedSite.BRAND to (v?.brand ?: ""), BlockedSite.OFFICIAL to (v?.officialUrl ?: ""),
             BlockedSite.APP to (app ?: ""))
         if (notify) {
-            AlertNotifier.show(this, title, body, name.hashCode(), site, kind = "fakeSite") // tap = the full warning page
+            AlertNotifier.show(this, title, body, name.hashCode(), BlockedSite.extrasFor(site), kind = "fakeSite") // tap = the full warning page
             recordBlocked(this, name, v, app)
         }
         // The browser itself can only say "Address not found" (HTTPS pages cannot be replaced). So FraudShield puts its
         // own warning page ON TOP of the browser - Android allows that with "Display over other apps" (device finding
         // 2026-11-25: a notification alone looked like "the site was not blocked").
-        BlockedSite.showNow(this, site)
+        // Android 14+ will not let a background app OPEN a screen (BAL_BLOCK, device 2026-12-02) - the page is drawn as an
+        // overlay instead; the old way stays as the fallback where no overlay is allowed
+        if (!BlockOverlay.show(this, site)) BlockedSite.showNow(this, site)
     }
 
     /** Keeps the alert log small: drops entries older than a day. */
