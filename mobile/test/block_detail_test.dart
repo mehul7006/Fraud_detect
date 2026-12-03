@@ -77,6 +77,36 @@ void main() {
     expect(find.byType(AppBlocksScreen), findsOneWidget);
   });
 
+  testWidgets('older blocks (before exact times were kept) show their days, and the counts match the list', (t) async {
+    final older = {...flipkart(), 'domains': [
+      {'domain': 'ads.flipkart.net', 'category': 'ads', 'count': 8479, 'firstAt': DateTime(2026, 11, 27).millisecondsSinceEpoch,
+        'lastAt': DateTime(2026, 12, 3, 23, 59).millisecondsSinceEpoch, 'exact': false}], 'byCategory': {'ads': 8479}, 'total': 8479, 'recent': []};
+    await pump(t, AppBlocksScreen(uid: 10234, label: 'Flipkart', loader: (u, d) async => older));
+    expect(find.textContaining('8479 time(s) · 27 Nov – 3 Dec'), findsOneWidget);
+    expect(find.text('8479 Ads'), findsOneWidget);
+    expect(find.textContaining('Nothing blocked'), findsNothing);
+  });
+
+  testWidgets('statistics also show everything else FraudShield stopped, with counts', (t) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(ch, (c) async {
+      switch (c.method) {
+        case 'blockStats': return {'total': 0, 'byCategory': {}, 'byApp': [], 'topDomains': [], 'estimatedBytesSaved': 0, 'recent': []};
+        case 'apkGuardOverview': return {'files': [{'id': 'a'}, {'id': 'b'}], 'apps': [{'installed': true, 'internetBlocked': true}]};
+        case 'callGuardLog': return [{'action': 'REJECT'}, {'action': 'SILENCE'}, {'action': 'ALLOW'}];
+        case 'inbox': return [{'title': 'Scam message in Messages?', 'text': 'x', 'kind': 'scamMessage'}, {'title': 'Your week', 'text': '', 'kind': 'weekly'}];
+      }
+      return null;
+    });
+    await pump(t, const BlockingStatsScreen());
+    expect(find.text('Everything FraudShield stopped'), findsOneWidget);
+    Text pill(String key) => t.widget<Text>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(Text)).last);
+    expect(find.descendant(of: find.byKey(const Key('stopped-files')), matching: find.text('2')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('stopped-apps')), matching: find.text('1')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('stopped-calls')), matching: find.text('2')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('stopped-warnings')), matching: find.text('1')), findsOneWidget, reason: 'the weekly summary is not a warning');
+    pill('stopped-files');
+  });
+
   testWidgets('a failed load says so instead of spinning for ever (device 2026-12-03)', (t) async {
     await pump(t, AppBlocksScreen(uid: 1, label: 'X', loader: (u, d) async => throw MissingPluginException('blockAppDetail')));
     expect(find.byKey(const Key('block-load-error')), findsOneWidget);

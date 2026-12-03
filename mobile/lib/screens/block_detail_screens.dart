@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../core/call_guard.dart';
+import '../core/inbox_kind.dart';
 import '../core/native_bridge.dart';
 import '../ui/components.dart';
 import '../ui/theme.dart';
+import 'app_guard_screen.dart' show AppGuardScreen;
+import 'blocked_calls_screen.dart' show BlockedCallsScreen;
 import 'blocking_screen.dart' show BlockingStatsScreen;
+import 'notifications_screen.dart' show NotificationsScreen;
 
 /// Owner request 2026-12-03 - "show the customer what FraudShield does": every block, per app and per type, with the
 /// time and the reason. Everything is counted on the phone (BlockStats.kt, 30 days) and never leaves it.
@@ -55,6 +60,16 @@ Widget _loadError(BuildContext c) => Center(child: Padding(padding: const EdgeIn
       Text(_hi(c) ? 'यह जानकारी अभी नहीं खुल सकी। पीछे जाकर फिर से खोलें।' : 'Could not load this right now. Go back and open it again.',
           key: const Key('block-load-error'), textAlign: TextAlign.center),
     ])));
+
+/// "3 Dec" - for blocks counted before exact times were kept (only the day is known).
+String blockDate(BuildContext c, Object? ms) {
+  final v = (ms as num?)?.toInt() ?? 0;
+  if (v <= 0) return '';
+  final d = DateTime.fromMillisecondsSinceEpoch(v);
+  const en = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const hi = ['जन', 'फ़र', 'मार्च', 'अप्रै', 'मई', 'जून', 'जुला', 'अग', 'सित', 'अक्टू', 'नव', 'दिस'];
+  return '${d.day} ${(_hi(c) ? hi : en)[d.month - 1]}';
+}
 
 List<Map<String, dynamic>> _maps(Object? v) => ((v as List?) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
 
@@ -128,8 +143,12 @@ class AppBlocksScreen extends StatelessWidget {
                     key: Key('app-block-${e['domain']}'), dense: true,
                     leading: Icon(blockKind(context, '${e['category']}').icon, color: blockKind(context, '${e['category']}').tone.fg(context)),
                     title: Text('${e['domain']}'),
-                    subtitle: Text(t('${blockKind(context, '${e['category']}').name} · ${e['count']} time(s) · first ${blockTime(context, e['firstAt'])} · last ${blockTime(context, e['lastAt'])}',
-                        '${blockKind(context, '${e['category']}').name} · ${e['count']} बार · पहली बार ${blockTime(context, e['firstAt'])} · आख़िरी ${blockTime(context, e['lastAt'])}')),
+                    // exact time when kept (since 3 Dec 2026), otherwise the days from the daily totals
+                    subtitle: Text(e['exact'] == false
+                        ? t('${blockKind(context, '${e['category']}').name} · ${e['count']} time(s) · ${blockDate(context, e['firstAt'])} – ${blockDate(context, e['lastAt'])}',
+                            '${blockKind(context, '${e['category']}').name} · ${e['count']} बार · ${blockDate(context, e['firstAt'])} – ${blockDate(context, e['lastAt'])}')
+                        : t('${blockKind(context, '${e['category']}').name} · ${e['count']} time(s) · first ${blockTime(context, e['firstAt'])} · last ${blockTime(context, e['lastAt'])}',
+                            '${blockKind(context, '${e['category']}').name} · ${e['count']} बार · पहली बार ${blockTime(context, e['firstAt'])} · आख़िरी ${blockTime(context, e['lastAt'])}')),
                   ),
               ])),
             ],
@@ -255,5 +274,70 @@ class _BlockedForYouTileState extends State<BlockedForYouTile> {
         _load();
       },
     );
+  }
+}
+
+/// Owner request 2026-12-03: the statistics page shows EVERYTHING FraudShield stopped, not only websites - app files,
+/// apps without internet, scam calls, warnings - each with its count and one tap to its own page.
+class StoppedSummary extends StatefulWidget {
+  const StoppedSummary({super.key});
+  @override
+  State<StoppedSummary> createState() => _StoppedSummaryState();
+}
+
+class _StoppedSummaryState extends State<StoppedSummary> {
+  int? _files, _apps, _calls, _warnings;
+  static const _warningKinds = {InboxKind.callEnded, InboxKind.callWarning, InboxKind.scamMessage, InboxKind.fakeSms,
+    InboxKind.fakeSite, InboxKind.dangerousApp, InboxKind.dangerousFile, InboxKind.account, InboxKind.forwarding,
+    InboxKind.sim, InboxKind.appAccess, InboxKind.adSpam};
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final g = await NativeBridge.apkGuardOverview();
+      _files = ((g['files'] as List?) ?? const []).length;
+      _apps = ((g['apps'] as List?) ?? const []).cast<Map>().where((a) => a['installed'] == true && a['internetBlocked'] == true).length;
+    } catch (_) {}
+    try {
+      final log = await CallGuardNative.log(days: 7);
+      _calls = log.where((r) => r['action'] == 'REJECT' || r['action'] == 'SILENCE').length;
+    } catch (_) {}
+    try {
+      final inbox = await NativeBridge.inbox();
+      _warnings = inbox.where((n) => _warningKinds.contains(inboxKindOf('${n['title'] ?? ''}', '${n['text'] ?? ''}', n['kind'] as String?))).length;
+    } catch (_) {}
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hi = _hi(context);
+    String t(String en, String h) => hi ? h : en;
+    Widget row(Key key, IconData icon, Tone tone, String title, int? n, String sub, Widget Function() open) => ListTile(
+          key: key, dense: true, leading: Icon(icon, color: tone.fg(context)), title: Text(title), subtitle: Text(sub),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            Pill(n == null ? '–' : '$n', tone: (n ?? 0) > 0 ? tone : Tone.safe), const Icon(Icons.chevron_right_rounded)]),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => open())),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionTitle(t('Everything FraudShield stopped', 'FraudShield ने और क्या रोका'),
+          subtitle: t('Besides websites: files, apps, calls and warnings.', 'वेबसाइट के अलावा: फ़ाइलें, ऐप, कॉल और चेतावनियाँ।')),
+      Card(child: Column(children: [
+        row(const Key('stopped-files'), Icons.folder_off_rounded, Tone.danger, t('App files blocked', 'रोकी गई ऐप फ़ाइलें'), _files,
+            t('APK files taken out of WhatsApp, Telegram, Download', 'WhatsApp, Telegram, Download से हटाई गई APK फ़ाइलें'), () => const AppGuardScreen()),
+        row(const Key('stopped-apps'), Icons.wifi_off_rounded, Tone.warn, t('Apps without internet', 'बिना इंटरनेट वाले ऐप'), _apps,
+            t('Installed from outside a store or found dangerous', 'स्टोर के बाहर से इंस्टॉल या ख़तरनाक पाए गए'), () => const AppGuardScreen()),
+        row(const Key('stopped-calls'), Icons.phone_disabled_rounded, Tone.danger, t('Scam calls blocked or silenced', 'रोकी / चुप कराई गई ठगी वाली कॉल'), _calls,
+            t('Last 7 days', 'पिछले 7 दिन'), () => const BlockedCallsScreen()),
+        row(const Key('stopped-warnings'), Icons.notifications_active_rounded, Tone.warn, t('Warnings sent to you', 'आपको भेजी गई चेतावनियाँ'), _warnings,
+            t('Scam messages, calls, fake sites, risky apps - last 36 hours', 'ठगी वाले मैसेज, कॉल, नकली साइट, जोखिम वाले ऐप - पिछले 36 घंटे'),
+            () => const NotificationsScreen()),
+      ])),
+    ]);
   }
 }

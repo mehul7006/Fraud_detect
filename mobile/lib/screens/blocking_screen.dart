@@ -226,8 +226,10 @@ class _BlockingStatsScreenState extends State<BlockingStatsScreen> {
         key: ValueKey(_days),
         future: NativeBridge.blockStats(_days),
         builder: (c, snap) {
-          if (snap.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24),
-              child: Text(l.couldntCheck, key: const Key('stats-load-error'), textAlign: TextAlign.center)));
+          if (snap.hasError) {
+            return Center(child: Padding(padding: const EdgeInsets.all(24),
+                child: Text(l.couldntCheck, key: const Key('stats-load-error'), textAlign: TextAlign.center)));
+          }
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           final s = snap.data!;
           final total = ((s['total'] as num?) ?? 0).toInt();
@@ -261,6 +263,7 @@ class _BlockingStatsScreenState extends State<BlockingStatsScreen> {
                   Icon(Icons.lock_rounded, size: 16, color: t.colorScheme.onSurfaceVariant), const SizedBox(width: 6),
                   Expanded(child: Text(l.blockStatsLocal, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant))),
                 ])),
+            const StoppedSummary(), // owner request 2026-12-03: files, apps, calls, warnings too
             if (total == 0) Card(margin: const EdgeInsets.only(top: 16), child: ListTile(leading: Icon(Icons.check_circle_rounded, color: Tone.safe.fg(context)), title: Text(l.blockStatsEmpty))),
             if (total > 0) ...[
               head(l.blockStatsByCat),

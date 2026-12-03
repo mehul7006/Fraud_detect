@@ -104,15 +104,28 @@ class BlockStats private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "bloc
     /** One app: every blocked address with count + first / last time, totals per category, its latest blocks. */
     fun appDetail(uid: Int, days: Int): Map<String, Any?> {
         flush()
-        val since = System.currentTimeMillis() - days * 86_400_000L
+        // Device 2026-12-03: the app LIST counts from the daily totals (weeks back), the page read only the time-stamped
+        // records (new since that update) -> "nothing blocked" for an app the list showed thousands for. Now the page
+        // counts from the SAME daily totals; exact first / last times are added where they exist, otherwise the days.
+        val times = HashMap<String, Pair<Long, Long>>()
+        readableDatabase.rawQuery("SELECT cat, domain, first_at, last_at FROM seen WHERE uid = ?", arrayOf(uid.toString())).use { c ->
+            while (c.moveToNext()) times["${c.getInt(0)}|${c.getString(1)}"] = c.getLong(2) to c.getLong(3)
+        }
         val domains = ArrayList<Map<String, Any>>()
         val byCat = HashMap<String, Int>()
-        readableDatabase.rawQuery("SELECT cat, domain, n, first_at, last_at FROM seen WHERE uid = ? AND last_at >= ? ORDER BY last_at DESC LIMIT 300",
-            arrayOf(uid.toString(), since.toString())).use { c ->
+        readableDatabase.rawQuery("SELECT cat, domain, SUM(n) AS t, MIN(day), MAX(day) FROM blocked WHERE uid = ? AND day > ? " +
+            "GROUP BY cat, domain ORDER BY MAX(day) DESC, t DESC", arrayOf(uid.toString(), (today() - days).toString())).use { c ->
             while (c.moveToNext()) {
                 val cat = NAMES[c.getInt(0)] ?: "other"
-                domains += mapOf("domain" to c.getString(1), "category" to cat, "count" to c.getInt(2), "firstAt" to c.getLong(3), "lastAt" to c.getLong(4))
-                byCat[cat] = (byCat[cat] ?: 0) + c.getInt(2)
+                val n = c.getInt(2)
+                byCat[cat] = (byCat[cat] ?: 0) + n
+                if (domains.size >= 300) continue // totals stay complete; the list shows the 300 most recent addresses
+                val exact = times["${c.getInt(0)}|${c.getString(1)}"]
+                val firstDay = c.getLong(3) * 86_400_000L; val lastDay = c.getLong(4) * 86_400_000L
+                domains += mapOf("domain" to c.getString(1), "category" to cat, "count" to n,
+                    "firstAt" to (exact?.first?.takeIf { it >= firstDay } ?: firstDay),
+                    "lastAt" to (exact?.second ?: (lastDay + 86_399_999L)),
+                    "exact" to (exact != null))
             }
         }
         return appInfo(uid) + mapOf("domains" to domains, "byCategory" to byCat, "total" to byCat.values.sum(), "recent" to recent(100, uid = uid))
