@@ -77,6 +77,12 @@ void main() {
     expect(find.byType(AppBlocksScreen), findsOneWidget);
   });
 
+  testWidgets('a failed load says so instead of spinning for ever (device 2026-12-03)', (t) async {
+    await pump(t, AppBlocksScreen(uid: 1, label: 'X', loader: (u, d) async => throw MissingPluginException('blockAppDetail')));
+    expect(find.byKey(const Key('block-load-error')), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
   testWidgets('timeline: every block newest first, filter by type', (t) async {
     await pump(t, const BlockTimelineScreen());
     expect(find.text('Each block, newest first'), findsOneWidget);

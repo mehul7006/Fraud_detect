@@ -6,8 +6,10 @@ import io.flutter.plugin.common.MethodChannel
 
 /** 18.4 / 18.5: the app's calls for ad / tracker blocking (one branch in MainActivity routes here). */
 object BlockChannel {
+    /** Every method [handle] answers - MainActivity routes ONLY these here (device 2026-12-03: the two new ones were
+     *  missing, the per-app page spun forever; BlockChannelTest now checks the list against the handler). */
     val METHODS = setOf("blockSettings", "blockSetCategory", "blockPause", "blockAllowApp", "blockAllowSite",
-        "blockAppBroke", "blockStats", "blockSync")
+        "blockAppBroke", "blockStats", "blockAppDetail", "blockRecent", "blockSync")
 
     fun handle(a: Activity, call: MethodCall, result: MethodChannel.Result) {
         AdBlocker.init(a, BuildConfig.FS_FLAVOUR)

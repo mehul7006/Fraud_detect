@@ -226,6 +226,8 @@ class _BlockingStatsScreenState extends State<BlockingStatsScreen> {
         key: ValueKey(_days),
         future: NativeBridge.blockStats(_days),
         builder: (c, snap) {
+          if (snap.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24),
+              child: Text(l.couldntCheck, key: const Key('stats-load-error'), textAlign: TextAlign.center)));
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           final s = snap.data!;
           final total = ((s['total'] as num?) ?? 0).toInt();

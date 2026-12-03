@@ -48,6 +48,14 @@ String blockTime(BuildContext c, Object? ms) {
   return '${d.day} ${(_hi(c) ? hi : en)[d.month - 1]}, $hm';
 }
 
+/// A failed load says so (device 2026-12-03: a missing native method left the page spinning for ever).
+Widget _loadError(BuildContext c) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Icon(Icons.error_outline_rounded, size: 40, color: Tone.warn.fg(c)),
+      const SizedBox(height: 10),
+      Text(_hi(c) ? 'यह जानकारी अभी नहीं खुल सकी। पीछे जाकर फिर से खोलें।' : 'Could not load this right now. Go back and open it again.',
+          key: const Key('block-load-error'), textAlign: TextAlign.center),
+    ])));
+
 List<Map<String, dynamic>> _maps(Object? v) => ((v as List?) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
 
 /// Small pills "12 ads · 3 trackers".
@@ -87,6 +95,7 @@ class AppBlocksScreen extends StatelessWidget {
       body: FutureBuilder<Map<String, dynamic>>(
         future: (loader ?? NativeBridge.blockAppDetail)(uid, days),
         builder: (c, snap) {
+          if (snap.hasError) return _loadError(context);
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           final d = snap.data!;
           final domains = _maps(d['domains']);
@@ -161,6 +170,7 @@ class _BlockTimelineScreenState extends State<BlockTimelineScreen> {
         key: ValueKey(_cat),
         future: (widget.loader ?? NativeBridge.blockRecent)(500, _cat),
         builder: (c, snap) {
+          if (snap.hasError) return _loadError(context);
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           final items = snap.data!;
           // per app in this view
