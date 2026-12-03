@@ -17,6 +17,11 @@ class PermissionsScreen extends StatefulWidget {
 
 class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindingObserver {
   List<PermItem>? _items;
+  // "Allow all" run: items tried in this run, the one whose page / dialog is open now, step counter
+  bool _guided = false;
+  final Set<String> _tried = {};
+  String? _awaiting;
+  int _step = 0, _steps = 0;
 
   @override
   void initState() {
@@ -33,7 +38,73 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.resumed) _load(); // back from Settings: show the new state at once
+    if (s != AppLifecycleState.resumed) return;
+    if (_guided && _awaiting != null) {
+      _afterStep(); // back from a page / dialog of "Allow all": next one
+    } else {
+      _load(); // back from Settings: show the new state at once
+    }
+  }
+
+  /// Owner request 2026-12-04: one tap walks through everything still off. Android lets no app switch these on by
+  /// itself - so FraudShield opens each one in turn and the user only taps Allow / flips the switch.
+  Future<void> _allowAll() async {
+    final items = _items ?? await Permissions.load();
+    _tried.clear();
+    _steps = items.where((p) => !p.granted).length;
+    _step = 0;
+    setState(() => _guided = true);
+    final asked = await NativeBridge.permAskAll(); // all pop-up permissions in ONE request
+    _tried.addAll(asked);
+    if (asked.isNotEmpty) {
+      _step += asked.length;
+      _awaiting = 'dialogs'; // Android's pop-ups are open; continue when the app comes back
+    } else {
+      await _next();
+    }
+  }
+
+  Future<void> _afterStep() async {
+    final id = _awaiting;
+    _awaiting = null;
+    await _load();
+    if (!mounted) return;
+    final p = _items?.where((e) => e.id == id).firstOrNull;
+    if (p != null && p.unknown) { // the maker keeps it private: one "Yes, done" instead of finding the button later
+      final l = context.l10n;
+      final yes = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+            content: Text(l.permDidYou(p.title(l))),
+            actions: [
+              TextButton(key: const Key('perm-guided-notnow'), onPressed: () => Navigator.pop(c, false), child: Text(l.permNotNow)),
+              FilledButton(key: const Key('perm-guided-yes'), onPressed: () => Navigator.pop(c, true), child: Text(l.permYesDone)),
+            ]));
+      if (yes == true) { await NativeBridge.permConfirm(p.id); await _load(); }
+    }
+    await _next();
+  }
+
+  Future<void> _next() async {
+    if (!mounted) return;
+    final l = context.l10n;
+    final p = nextGuided(_items ?? const [], _tried);
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    if (p == null) {
+      setState(() => _guided = false);
+      messenger.showSnackBar(SnackBar(content: Text(l.permGuidedFinished)));
+      return;
+    }
+    _tried.add(p.id);
+    _step++;
+    messenger.showSnackBar(SnackBar(duration: const Duration(seconds: 6),
+        content: Text(l.permStep(_step.clamp(1, _steps), _steps, p.title(l)), key: const Key('perm-guided-step'))));
+    if (p.kind == 'screen') { // VPN: its own explanation screen, then Android's dialog
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => const VpnStateScreen()));
+      await _load();
+      return _next();
+    }
+    _awaiting = p.id;
+    final how = await NativeBridge.permOpen(p.id);
+    if (how == 'none') { _awaiting = null; await _next(); } // nothing to open on this Android version
   }
 
   Future<void> _load() async {
@@ -63,6 +134,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
                 _summary(context, Permissions.count(items)),
+                if (Permissions.count(items).pending > 0) _allowAllCard(context),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
                   child: Text(l.permIntro, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
@@ -81,6 +153,26 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
                   ]),
               ]),
             ),
+    );
+  }
+
+  Widget _allowAllCard(BuildContext context) {
+    final l = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        FilledButton.icon(
+          key: const Key('perm-allow-all'),
+          style: FilledButton.styleFrom(minimumSize: const Size(48, 52)),
+          onPressed: _guided ? null : _allowAll,
+          icon: const Icon(Icons.done_all_rounded),
+          label: Text(l.permAllowAll),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+          child: Text(l.permAllowAllHint, style: Theme.of(context).textTheme.bodySmall),
+        ),
+      ]),
     );
   }
 

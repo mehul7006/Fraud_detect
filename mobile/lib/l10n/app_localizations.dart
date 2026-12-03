@@ -5665,6 +5665,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'See every block'**
   String get blockStatsSeeAll;
+
+  /// No description provided for @permAllowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow all'**
+  String get permAllowAll;
+
+  /// No description provided for @permAllowAllHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One tap: FraudShield opens each setting in turn. Just tap Allow, or switch FraudShield on, and come back - the next one opens by itself.'**
+  String get permAllowAllHint;
+
+  /// No description provided for @permStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}: {name} - tap Allow or switch FraudShield on, then come back'**
+  String permStep(int step, int total, String name);
+
+  /// No description provided for @permDidYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you turn on \"{name}\"?'**
+  String permDidYou(String name);
+
+  /// No description provided for @permYesDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, done'**
+  String get permYesDone;
+
+  /// No description provided for @permNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get permNotNow;
+
+  /// No description provided for @permGuidedFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Done. Anything you skipped stays in the list below - tap it any time.'**
+  String get permGuidedFinished;
 }
 
 class _AppLocalizationsDelegate

@@ -3250,4 +3250,31 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get blockStatsSeeAll => 'हर रोक देखें';
+
+  @override
+  String get permAllowAll => 'सभी अनुमति दें';
+
+  @override
+  String get permAllowAllHint =>
+      'एक टैप: FraudShield हर सेटिंग बारी-बारी से खोलेगा। बस \"Allow\" दबाएँ या FraudShield चालू करें और वापस आएँ - अगली सेटिंग अपने आप खुलेगी।';
+
+  @override
+  String permStep(int step, int total, String name) {
+    return 'चरण $step / $total: $name - \"Allow\" दबाएँ या FraudShield चालू करें, फिर वापस आएँ';
+  }
+
+  @override
+  String permDidYou(String name) {
+    return 'क्या आपने \"$name\" चालू किया?';
+  }
+
+  @override
+  String get permYesDone => 'हाँ, कर दिया';
+
+  @override
+  String get permNotNow => 'अभी नहीं';
+
+  @override
+  String get permGuidedFinished =>
+      'हो गया। जो छूट गया वह नीचे सूची में है - कभी भी दबाएँ।';
 }

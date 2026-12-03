@@ -3263,4 +3263,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blockStatsSeeAll => 'See every block';
+
+  @override
+  String get permAllowAll => 'Allow all';
+
+  @override
+  String get permAllowAllHint =>
+      'One tap: FraudShield opens each setting in turn. Just tap Allow, or switch FraudShield on, and come back - the next one opens by itself.';
+
+  @override
+  String permStep(int step, int total, String name) {
+    return 'Step $step of $total: $name - tap Allow or switch FraudShield on, then come back';
+  }
+
+  @override
+  String permDidYou(String name) {
+    return 'Did you turn on \"$name\"?';
+  }
+
+  @override
+  String get permYesDone => 'Yes, done';
+
+  @override
+  String get permNotNow => 'Not now';
+
+  @override
+  String get permGuidedFinished =>
+      'Done. Anything you skipped stays in the list below - tap it any time.';
 }

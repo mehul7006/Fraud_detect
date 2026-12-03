@@ -927,5 +927,12 @@
   "consentAgreeNote": "\"सहमत हूँ और आगे बढ़ें\" दबाकर आप FraudShield की उपयोग की शर्तें और गोपनीयता नीति स्वीकार करते हैं। आपकी उम्र 18 वर्ष या उससे अधिक होनी चाहिए।",
   "openSourceLicences": "ओपन-सोर्स लाइसेंस",
   "blockStatsLatest": "हाल में रोके गए",
-  "blockStatsSeeAll": "हर रोक देखें"
+  "blockStatsSeeAll": "हर रोक देखें",
+  "permAllowAll": "सभी अनुमति दें",
+  "permAllowAllHint": "एक टैप: FraudShield हर सेटिंग बारी-बारी से खोलेगा। बस \"Allow\" दबाएँ या FraudShield चालू करें और वापस आएँ - अगली सेटिंग अपने आप खुलेगी।",
+  "permStep": "चरण {step} / {total}: {name} - \"Allow\" दबाएँ या FraudShield चालू करें, फिर वापस आएँ",
+  "permDidYou": "क्या आपने \"{name}\" चालू किया?",
+  "permYesDone": "हाँ, कर दिया",
+  "permNotNow": "अभी नहीं",
+  "permGuidedFinished": "हो गया। जो छूट गया वह नीचे सूची में है - कभी भी दबाएँ।"
 }

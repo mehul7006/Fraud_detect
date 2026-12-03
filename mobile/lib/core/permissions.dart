@@ -79,3 +79,16 @@ class Permissions {
     return (allowed: allowed, total: counted.length, pending: counted.length - allowed);
   }
 }
+
+/// "Allow all" (owner request 2026-12-04): the order FraudShield walks through what is still off - the pop-up
+/// permissions first (asked together), then the one-tap dialogs, then the settings switches.
+const kGuidedOrder = ['notifications', 'phone', 'contacts', 'callLog', 'callCut', 'callScreening', 'vpn',
+  'notificationAccess', 'overlay', 'allFiles', 'fullScreen', 'usage', 'battery', 'autostart', 'bgPopup'];
+
+/// The next item to open in "Allow all": still off, not tried in this run; required ones before optional ones.
+PermItem? nextGuided(List<PermItem> items, Set<String> tried) {
+  int rank(PermItem p) { final i = kGuidedOrder.indexOf(p.id); return i < 0 ? 999 : i; }
+  final left = items.where((p) => !p.granted && !tried.contains(p.id)).toList()
+    ..sort((a, b) => a.required == b.required ? rank(a).compareTo(rank(b)) : (a.required ? -1 : 1));
+  return left.isEmpty ? null : left.first;
+}

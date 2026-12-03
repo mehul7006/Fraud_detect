@@ -1488,5 +1488,32 @@
   "consentAgreeNote": "By tapping \"Agree and continue\" you accept FraudShield's Terms of Use and Privacy Policy. You must be 18 or older.",
   "openSourceLicences": "Open-source licences",
   "blockStatsLatest": "Latest blocks",
-  "blockStatsSeeAll": "See every block"
+  "blockStatsSeeAll": "See every block",
+  "permAllowAll": "Allow all",
+  "permAllowAllHint": "One tap: FraudShield opens each setting in turn. Just tap Allow, or switch FraudShield on, and come back - the next one opens by itself.",
+  "permStep": "Step {step} of {total}: {name} - tap Allow or switch FraudShield on, then come back",
+  "@permStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "permDidYou": "Did you turn on \"{name}\"?",
+  "@permDidYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "permYesDone": "Yes, done",
+  "permNotNow": "Not now",
+  "permGuidedFinished": "Done. Anything you skipped stays in the list below - tap it any time."
 }

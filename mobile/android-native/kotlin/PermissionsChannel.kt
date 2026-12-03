@@ -25,7 +25,7 @@ import io.flutter.plugin.common.MethodChannel
  * per-app toggle page directly wherever Android has one (notification access, all-files, usage, full-screen).
  */
 object PermissionsChannel {
-    val METHODS = setOf("permStatus", "permOpen", "permConfirm")
+    val METHODS = setOf("permStatus", "permOpen", "permConfirm", "permAskAll")
     private const val PREFS = "fraudshield_perms"
     /** Settings no app can read on these phones (the maker keeps them private): the user confirms them once. */
     private val CONFIRMABLE = setOf("battery", "autostart", "bgPopup")
@@ -39,6 +39,7 @@ object PermissionsChannel {
                 result.success(status(a))
             }
             "permOpen" -> result.success(try { open(a, call.argument<String>("id") ?: "") } catch (e: Exception) { appDetails(a); "details" })
+            "permAskAll" -> result.success(askAll(a))
             else -> result.notImplemented()
         }
     }
@@ -118,6 +119,32 @@ object PermissionsChannel {
             prefs(a).edit().putInt("asked_$key", asked + 1).apply()
             a.requestPermissions(perms, code); "dialog"
         } else { appPermissionsPage(a); "details" }
+    }
+
+    /** Owner request 2026-12-04 ("15 permissions irritate the customer"): every runtime permission still missing is
+     *  asked in ONE request - Android shows its pop-ups back to back (Allow, Allow, ...) without leaving the app.
+     *  Same rules as [askOrPage]: a group Android no longer shows a dialog for is left out (its page opens later).
+     *  Returns the item ids that were asked. */
+    fun askAll(a: Activity): List<String> {
+        val perms = ArrayList<String>(); val ids = ArrayList<String>()
+        val e = prefs(a).edit()
+        fun add(id: String, key: String, vararg p: String) {
+            val missing = p.filter { !granted(a, it) }
+            if (missing.isEmpty()) return
+            val asked = prefs(a).getInt("asked_$key", 0)
+            if ((asked == 0 || missing.any { a.shouldShowRequestPermissionRationale(it) }) && asked < 2) {
+                perms += missing; ids += id; e.putInt("asked_$key", asked + 1)
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 33) add("notifications", "notif", Manifest.permission.POST_NOTIFICATIONS)
+        add("phone", "phone", Manifest.permission.READ_PHONE_STATE, Manifest.permission.CALL_PHONE)
+        add("contacts", "contacts", Manifest.permission.READ_CONTACTS)
+        add("callLog", "calllog", Manifest.permission.READ_CALL_LOG)
+        if (Build.VERSION.SDK_INT >= 28) add("callCut", "callcut", Manifest.permission.ANSWER_PHONE_CALLS)
+        if (Build.VERSION.SDK_INT < 30) add("allFiles", "files", Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        e.apply()
+        if (perms.isNotEmpty()) a.requestPermissions(perms.toTypedArray(), 18)
+        return ids
     }
 
     private fun appDetails(a: Activity) =

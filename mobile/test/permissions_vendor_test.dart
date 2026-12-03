@@ -14,7 +14,7 @@ void main() {
   tearDown(() => native.remove());
 
   Future<void> pump(WidgetTester t) async {
-    t.view.physicalSize = const Size(1080, 7000);
+    t.view.physicalSize = const Size(1080, 9000);
     t.view.devicePixelRatio = 2.75;
     addTearDown(t.view.reset);
     await t.pumpWidget(const MaterialApp(

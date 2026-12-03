@@ -139,6 +139,10 @@ class FakeNative {
           final a = call.arguments as Map;
           if ((a['on'] as bool?) ?? true) { permConfirmed.add(a['id'] as String); } else { permConfirmed.remove(a['id']); }
           return null;
+        case 'permAskAll': // "Allow all": the pop-up permissions in one request; the fake user taps Allow on each
+          final asked = [if (!notifPermission) 'notifications', if (!phone) 'phone', if (!permContacts) 'contacts', if (!permCallLog) 'callLog'];
+          notifPermission = phone = permContacts = permCallLog = true;
+          return asked;
         case 'permOpen':
           return 'page';
         case 'hasNotificationAccess':

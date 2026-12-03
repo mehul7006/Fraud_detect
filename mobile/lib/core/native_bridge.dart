@@ -187,6 +187,9 @@ class NativeBridge {
   static Future<String?> permOpen(String id) => _ch.invokeMethod<String>('permOpen', {'id': id});
   /// Battery / autostart on Xiaomi, Oppo, Vivo...: the maker keeps the setting private, so the user confirms it once.
   static Future<void> permConfirm(String id, {bool on = true}) => _ch.invokeMethod('permConfirm', {'id': id, 'on': on});
+  /// One request for every missing runtime permission (pop-ups back to back); returns the item ids asked.
+  static Future<List<String>> permAskAll() async =>
+      ((await _ch.invokeMethod<List>('permAskAll')) ?? const []).map((e) => '$e').toList();
 
   static Future<bool> canUseFullScreenAlerts() async => (await _ch.invokeMethod<bool>('canUseFullScreenAlerts')) ?? true;
   static Future<void> openFullScreenAlertSettings() => _ch.invokeMethod('openFullScreenAlertSettings');
