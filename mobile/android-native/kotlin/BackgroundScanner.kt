@@ -28,13 +28,23 @@ object BackgroundScanner {
             BackgroundPolicy.Action.SCAN -> Unit
         }
         val s = session!!
+        // owner request 2026-12-03: one check / alert per link per day, also after a restart (deal channels re-post)
+        if (!LinkAlertLog.firstToday(ctx, url)) return true
+        val seenAt = System.currentTimeMillis()
         worker.execute {
             val (status, body) = post(s, "/scan/url", JSONObject().put("url", url).put("sourceApp", pkg))
             if (status in 200..299 && body != null) {
                 val r = JSONObject(body)
                 val reasons = r.optJSONArray("reasons")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
-                BackgroundPolicy.alertFor(r.optString("verdict"), url, reasons)?.let { (title, text) ->
-                    AlertNotifier.show(ctx, title, text, url.hashCode(), kind = "fakeSite")
+                val verdict = r.optString("verdict")
+                val host = BackgroundPolicy.hostOf(url) ?: ""
+                val flagged = verdict == "MALICIOUS" || verdict == "SUSPICIOUS"
+                val sameSite = if (flagged) LinkAlertLog.flaggedToday(ctx, pkg, host, url) else 0
+                val appName = try { ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(pkg, 0)).toString() } catch (e: Exception) { pkg }
+                val at = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(seenAt))
+                BackgroundPolicy.alertFor(verdict, url, reasons, appName, at, host, sameSite, CallNotifier.hindi())?.let { (title, text) ->
+                    // one alert per app + site: another flagged link from the same site updates it (no new pop-up)
+                    AlertNotifier.show(ctx, title, text, "link:$pkg|$host".hashCode(), kind = "fakeSite")
                     // owner request 2026-12-01: a link flagged in a chat must not open later - in WhatsApp, another chat
                     // app or any browser. The on-device VPN refuses its site (warning page) for every app.
                     if (ApkGuard.isOn(ctx, "links")) BackgroundPolicy.siteToBlock(url)?.let { host ->

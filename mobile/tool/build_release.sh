@@ -2,7 +2,7 @@
 # Google Play release build in one step (docs/GO-LIVE-GUIDE.md, step 6). Run from the repo root in Git Bash:
 #
 #     bash mobile/tool/build_release.sh api.yourdomain.in            # the Play Store file (.aab)
-#     bash mobile/tool/build_release.sh api.yourdomain.in --apk      # also a release .apk to try on a phone first
+#     bash mobile/tool/build_release.sh api.yourdomain.in --apk      # also a universal release .apk (testers / your phone)
 #     bash mobile/tool/build_release.sh api.yourdomain.in --web      # website "Pro" edition: .apk WITH ad blocking
 #                                                                      (never upload this one to Google Play - 22.4)
 #
@@ -34,8 +34,8 @@ if [ "$EDITION" = web ]; then   # website download: one universal APK, ads block
   exit 0
 fi
 "$FLUTTER" build appbundle --release --obfuscate --split-debug-info="build/symbols/$VER" "${DEFINES[@]}"
-if [ "${2:-}" = "--apk" ]; then
-  "$FLUTTER" build apk --release --target-platform android-arm64 --obfuscate --split-debug-info="build/symbols/$VER" "${DEFINES[@]}"
+if [ "${2:-}" = "--apk" ]; then   # universal APK (arm64 + armv7 + x86_64): installs on any phone, e.g. shared on WhatsApp for testers
+  "$FLUTTER" build apk --release --obfuscate --split-debug-info="build/symbols/$VER" "${DEFINES[@]}"
 fi
 mkdir -p "build/release/$VER"
 cp build/app/outputs/bundle/release/app-release.aab "build/release/$VER/FraudShield-$VER.aab"

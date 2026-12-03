@@ -29,11 +29,23 @@ object BackgroundPolicy {
         return trusted.any { d -> val t = d.lowercase().trim().trimEnd('.'); t.isNotEmpty() && (h == t || h.endsWith(".$t")) }
     }
 
-    /** Notification text for a background verdict; null = safe, stay quiet (same as the app). */
-    fun alertFor(verdict: String, url: String, reasons: List<String>): Pair<String, String>? = when (verdict) {
-        "MALICIOUS" -> "Dangerous link!" to "$url\n${reasons.joinToString(", ")}\nDo not open it."
-        "SUSPICIOUS" -> "Suspicious link" to "$url\n${reasons.joinToString(", ")}"
-        else -> null
+    /** Notification text for a background verdict; null = safe, stay quiet (same as the app).
+     *  Owner request 2026-12-03: says WHERE the link was seen and WHEN, and how many from that site today. */
+    fun alertFor(verdict: String, url: String, reasons: List<String>, app: String? = null, at: String? = null,
+                 site: String? = null, sameSiteToday: Int = 1, hi: Boolean = false): Pair<String, String>? {
+        val where = when {
+            app == null -> ""
+            hi -> "$app में${if (at != null) " $at बजे" else ""} मिला"
+            else -> "Seen in $app${if (at != null) " at $at" else ""}"
+        }
+        val more = if (sameSiteToday > 1 && site != null) (if (hi) " · आज $site के $sameSiteToday लिंक" else " · $sameSiteToday links from $site today") else ""
+        fun lines(last: String?) = listOfNotNull(url, (where + more).ifBlank { null }, reasons.joinToString(", ").ifBlank { null }, last).joinToString("\n")
+        return when (verdict) {
+            "MALICIOUS" -> (if (hi) "ख़तरनाक लिंक${app?.let { " - $it" } ?: ""}!" else "Dangerous link${app?.let { " in $it" } ?: ""}!") to
+                lines(if (hi) "इसे न खोलें।" else "Do not open it.")
+            "SUSPICIOUS" -> (if (hi) "संदिग्ध लिंक${app?.let { " - $it" } ?: ""}" else "Suspicious link${app?.let { " in $it" } ?: ""}") to lines(null)
+            else -> null
+        }
     }
 
     /** Public link shorteners: one bad bit.ly link must not block every bit.ly link (the warning still comes per link). */
