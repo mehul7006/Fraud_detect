@@ -3,6 +3,8 @@
 #
 #     bash mobile/tool/build_release.sh api.yourdomain.in            # the Play Store file (.aab)
 #     bash mobile/tool/build_release.sh api.yourdomain.in --apk      # also a release .apk to try on a phone first
+#     bash mobile/tool/build_release.sh api.yourdomain.in --web      # website "Pro" edition: .apk WITH ad blocking
+#                                                                      (never upload this one to Google Play - 22.4)
 #
 # Uses the version in mobile/pubspec.yaml (raise the number after "+" for EVERY upload), signs with the upload key in
 # _devtools/keys (passwords in mobile/android/key.properties), builds the Play edition (no ad blocking), and keeps the
@@ -19,8 +21,18 @@ FLUTTER="${FLUTTER:-$(command -v flutter || echo /e/flutter/bin/flutter)}"
 bash tool/setup_android.sh >/dev/null                               # native code + manifest into android/
 cp android-native/kotlin/*.kt android/app/src/main/kotlin/com/fraudshield/app/
 VER=$(grep -m1 '^version:' pubspec.yaml | awk '{print $2}')
-DEFINES=(--dart-define=API_BASE="https://$HOST/api/v1" --dart-define=PRIVACY_URL="https://$HOST/privacy" --dart-define=TERMS_URL="https://$HOST/terms" --dart-define=FS_FLAVOUR=play)
-echo "== FraudShield $VER for https://$HOST"
+EDITION=play; [ "${2:-}" = "--web" ] && EDITION=web
+DEFINES=(--dart-define=API_BASE="https://$HOST/api/v1" --dart-define=PRIVACY_URL="https://$HOST/privacy" --dart-define=TERMS_URL="https://$HOST/terms" --dart-define=FS_FLAVOUR=$EDITION)
+echo "== FraudShield $VER ($EDITION edition) for https://$HOST"
+if [ "$EDITION" = web ]; then   # website download: one universal APK, ads blocked too; not for Google Play
+  "$FLUTTER" build apk --release --obfuscate --split-debug-info="build/symbols/$VER-web" "${DEFINES[@]}"
+  mkdir -p "build/release/$VER"
+  cp build/app/outputs/flutter-apk/app-release.apk "build/release/$VER/FraudShield-Pro-$VER.apk"
+  KEYTOOL="${KEYTOOL:-$(command -v keytool || echo /e/Android/jdk-17.0.2/bin/keytool)}"
+  echo "== signed by:"; "$KEYTOOL" -printcert -jarfile "build/release/$VER/FraudShield-Pro-$VER.apk" | grep -m2 -E "Owner|SHA256"
+  echo "== done: mobile/build/release/$VER/FraudShield-Pro-$VER.apk (website edition - do NOT upload to Google Play)"
+  exit 0
+fi
 "$FLUTTER" build appbundle --release --obfuscate --split-debug-info="build/symbols/$VER" "${DEFINES[@]}"
 if [ "${2:-}" = "--apk" ]; then
   "$FLUTTER" build apk --release --target-platform android-arm64 --obfuscate --split-debug-info="build/symbols/$VER" "${DEFINES[@]}"
