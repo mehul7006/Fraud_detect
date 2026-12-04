@@ -225,7 +225,11 @@ public class UrlScanService {
         if (p == null) return;
         r.mlScore = (int) Math.round(p * 100);
         if (p >= ml.threshold())
-            r.add(p >= 0.99 ? 45 : 35, Codes.ML_MODEL, "Looks like known phishing links (AI model, " + r.mlScore + "% sure)");
+            // legal review 2026-12-04: never claim certainty ("100% sure") about someone else's site - an automated
+            // opinion, worded as one (the score stays in mlScore for the app / admin)
+            r.add(p >= 0.99 ? 45 : 35, Codes.ML_MODEL, p >= 0.99
+                    ? "Very similar to known phishing links (automated check)"
+                    : "Similar to known phishing links (automated check)");
     }
 
     /** Asks the reputation provider about the full URL. A provider failure counts as 0: the scan still works. */
