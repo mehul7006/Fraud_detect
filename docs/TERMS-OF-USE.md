@@ -1,10 +1,8 @@
 # FraudShield Terms of Use
 
-_Version 1 – 3 December 2026. Draft prepared for review by an Indian advocate before publication. Replace the bracketed
-items: **[Company name]** (the legal name exactly as registered / on the D-U-N-S record), **[registered address]**,
-**[contact email]**, **[city]** (courts), **[grievance officer name]**._
+_Version 1 – 3 December 2026. Company details filled in 4 December 2026; review by an Indian advocate pending before publication._
 
-These Terms are an agreement between you and **[Company name]**, **[registered address]** ("we", "us"), the publisher of
+These Terms are an agreement between you and **Dixmora Softech**, **B-437, Nishit Park Society, Adinath Nagar, Odhav, Ahmedabad, Gujarat – 382415** ("we", "us"), the publisher of
 the FraudShield mobile application and its server (together, the "Service"). By creating an account or tapping
 **Agree and continue** in the app you accept these Terms and our Privacy Policy (`/privacy`). If you do not agree, do
 not use the Service. These Terms are an electronic record under the Information Technology Act, 2000 and the rules made
@@ -16,7 +14,7 @@ under it, and do not need a physical or digital signature.
    example a parent), they must know about it and agree to it; the guardian feature (section 6) needs their own
    consent in the app.
 3. One account per person. You are responsible for keeping your sign-in details secret and for everything done
-   with your account. Tell us at once at **[contact email]** if you think your account was misused.
+   with your account. Tell us at once at **support@dixmora.in** if you think your account was misused.
 
 ## 2. What FraudShield does
 FraudShield helps you notice and avoid frauds: it checks web links, blocks websites found fake or dangerous, warns
@@ -70,7 +68,7 @@ message.
 ## 7. Community reports
 When you report a number or link, you confirm that you honestly believe it is used for fraud. Reports are combined
 with other users' reports and checks before they affect anyone; we may remove a report that is wrong. A person or
-business that believes their number or website was wrongly reported can write to **[contact email]**; we review and
+business that believes their number or website was wrongly reported can write to **support@dixmora.in**; we review and
 correct it.
 
 ## 8. Third-party services
@@ -84,7 +82,7 @@ you pay, and payment handled through Google Play under Google's terms. Existing 
 away without notice.
 
 ## 10. Intellectual property
-The app, its design, code, block lists and documentation belong to [Company name] or its licensors. You get a personal,
+The app, its design, code, block lists and documentation belong to Dixmora Softech or its licensors. You get a personal,
 non-transferable, revocable right to use the app on your devices under these Terms. Open-source components keep their
 own licences (listed in the app's "About" / licence screen).
 
@@ -114,12 +112,12 @@ before they apply; continuing to use the Service after that means you accept the
 current version.
 
 ## 15. Law, disputes and grievances
-1. These Terms are governed by the laws of India. Courts at **[city]** have jurisdiction, subject to any right you have
+1. These Terms are governed by the laws of India. Courts at **Ahmedabad** have jurisdiction, subject to any right you have
    to approach a consumer commission or court near you.
 2. **Grievance Officer** (Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 and
-   the Digital Personal Data Protection Act, 2023): **[grievance officer name]**, **[contact email]**, **[registered
+   the Digital Personal Data Protection Act, 2023): **Mehulsinh**, **support@dixmora.in**, **[registered
    address]**. We acknowledge a complaint within **24 hours** and resolve it within **15 days**.
 3. For personal-data complaints you may also approach the Data Protection Board of India after using our grievance
    process.
 
-Contact: **[Company name]**, **[registered address]**, **[contact email]**.
+Contact: **Dixmora Softech**, **B-437, Nishit Park Society, Adinath Nagar, Odhav, Ahmedabad, Gujarat – 382415**, **support@dixmora.in**.

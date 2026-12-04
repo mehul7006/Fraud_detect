@@ -152,6 +152,10 @@ Also add a free uptime monitor (e.g. UptimeRobot) on `https://api.yourdomain.in/
 
 ## 5. Fill in your company details in the privacy policy and the Terms of Use
 
+**Status 4 Dec 2026:** company name, address, contact email, courts city and grievance officer are already filled in
+(Dixmora Softech, Ahmedabad). Only two items are left, and they are known once the server is live: `[region]` and
+`[web deletion page]` in `docs/PRIVACY-POLICY.md`. Then do the advocate review, and steps 2-3 below.
+
 Play and Indian law (IT Rules 2021, DPDP Act 2023) require a real contact and a grievance officer. On your **PC**:
 1. Open `docs/PRIVACY-POLICY.md`, `docs/TERMS-OF-USE.md` and `docs/ACCOUNT-DELETION.md` (Notepad or VS Code). Replace
    every `[Company name]` (legal name exactly as on the D-U-N-S record), `[registered address]` / `[address]`,

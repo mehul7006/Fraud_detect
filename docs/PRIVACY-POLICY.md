@@ -1,8 +1,8 @@
 # FraudShield Privacy Policy
 
 _Version 2 – 2 December 2026 (roadmap 22.6: Phases 19-21 + app-file guard). Version 1: 22 November 2026.
-Draft for owner / legal review before publication (roadmap 9.4). Replace the bracketed items
-before going live: **[Company name]**, **[contact email]**, **[address]**, **[web deletion page]**._
+Company details filled in 4 December 2026; review by an advocate pending before publication (roadmap 9.4).
+Still to fill when the server is live: **[region]** (where the server is) and **[web deletion page]**._
 
 FraudShield protects your phone against scams: dangerous links, harmful files, call forwarding, risky apps and account
 takeover. This policy explains exactly what the app reads on your phone, what it sends to our server, and why.
@@ -143,8 +143,8 @@ English and Hindi.
 - **Delete your account and all its data** at any time: FraudShield > Settings > **Delete my account**, or on the
   web at **[web deletion page]**. This removes every record linked to you from our database immediately (tested
   automatically: no row of a deleted user remains).
-- To get a copy of your data or ask a question: **[contact email]**.
-- Grievance officer (India, IT Rules 2021 / DPDP Act 2023): **[name, contact email, address]**. We acknowledge a
+- To get a copy of your data or ask a question: **support@dixmora.in**.
+- Grievance officer (India, IT Rules 2021 / DPDP Act 2023): **Mehulsinh, support@dixmora.in, B-437, Nishit Park Society, Adinath Nagar, Odhav, Ahmedabad, Gujarat – 382415**. We acknowledge a
   complaint within 24 hours and resolve it within 15 days.
 - If there is a personal-data breach we inform the Data Protection Board and the affected users as the law requires.
 - Using FraudShield is also subject to our Terms of Use (`/terms`).
@@ -157,4 +157,4 @@ anyone. If you believe a child created an account, write to us and we delete it.
 ## 8. Changes
 If this policy changes in a way that affects your data, the app asks you to read and accept the new version.
 
-Contact: **[Company name]**, **[address]**, **[contact email]**.
+Contact: **Dixmora Softech**, **B-437, Nishit Park Society, Adinath Nagar, Odhav, Ahmedabad, Gujarat – 382415**, **support@dixmora.in**.

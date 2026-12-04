@@ -11,7 +11,7 @@ Your account is deleted at once. This removes from our server: your account (ema
 history, your app checks, your guardian links and invites, your reports and your feedback.
 
 ## Without the app
-Send an email to **[contact email]** from the email address of your FraudShield account with the subject
+Send an email to **support@dixmora.in** from the email address of your FraudShield account with the subject
 **"Delete my account"**. We delete the account and all linked data within **7 days** and reply to confirm.
 
 ## What is kept
@@ -21,4 +21,4 @@ Send an email to **[contact email]** from the email address of your FraudShield 
 - Data that stays only on your phone (website look-ups, blocked calls, quarantined app files, the notification inbox) is
   removed when you uninstall FraudShield.
 
-Questions: **[contact email]** - [Company name], [address].
+Questions: **support@dixmora.in** - Dixmora Softech, B-437, Nishit Park Society, Adinath Nagar, Odhav, Ahmedabad, Gujarat – 382415.
