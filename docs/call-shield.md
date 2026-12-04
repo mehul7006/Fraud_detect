@@ -27,7 +27,9 @@ So Call Shield acts on what the phone **can see**: an OTP arriving, a screen-sha
 | User taps **"Scam call? Tap here"** (ongoing notification during every call from an unsaved number) | End + block the number | - |
 
 **A saved contact is never cut or declined** - at most a warning (a code or "police" words on a family call can still be a trick).
-Outgoing calls are never cut.
+Outgoing calls are never cut. **Emergency and helpline numbers are never cut or blocked** (100, 101, 102, 108, 112, 1091,
+1098, 1930, 181, 14567, 1800 - `CallCutLogic.PROTECTED`), and neither is a second call while one is already going on
+(call waiting: the phone cannot tell which caller is which).
 
 ## After every cut (21.10)
 1. Alert: "FraudShield ended a call from +9198•••••10 - why" (number masked, never stored).

@@ -115,8 +115,7 @@ current version.
 1. These Terms are governed by the laws of India. Courts at **Ahmedabad** have jurisdiction, subject to any right you have
    to approach a consumer commission or court near you.
 2. **Grievance Officer** (Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 and
-   the Digital Personal Data Protection Act, 2023): **Mehulsinh**, **support@dixmora.in**, **[registered
-   address]**. We acknowledge a complaint within **24 hours** and resolve it within **15 days**.
+   the Digital Personal Data Protection Act, 2023): **Mehulsinh**, **support@dixmora.in**, **B-437, Nishit Park Society, Adinath Nagar, Odhav, Ahmedabad, Gujarat – 382415**. We acknowledge a complaint within **24 hours** and resolve it within **15 days**.
 3. For personal-data complaints you may also approach the Data Protection Board of India after using our grievance
    process.
 
