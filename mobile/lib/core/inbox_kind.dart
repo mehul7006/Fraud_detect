@@ -20,16 +20,22 @@ InboxKind inboxKindOf(String title, String text, [String? kind]) {
   // summaries and status first: their text mentions "fake site", "scam" and "SIM" in passing
   if (titled(['your week with fraudshield', 'आपका हफ़्ता'])) return InboxKind.weekly;
   if (titled(['cannot reach its server', 'web protection stopped', 'cannot read alerts', 'is signed out',
-    'block lists are out of date', 'protection is paused', 'सुरक्षा रुकी'])) return InboxKind.protection;
+    'block lists are out of date', 'protection is paused', 'सुरक्षा रुकी'])) {
+    return InboxKind.protection;
+  }
   if (titled(['leftover', 'बची हुई फ़ाइल'])) return InboxKind.cleanup;
   if (has(['ended a call', 'ended the call', 'की कॉल काट', 'could not end the call', 'कॉल नहीं कट'])) return InboxKind.callEnded;
   if (has(['careful - this may be a scam', 'stop - this looks like a scam', 'do not read this code out', 'सावधान - यह स्कैम',
-    'सावधान: यह धोखा', 'रुकिए! यह धोखा', 'यह कोड किसी को न बताएँ'])) return InboxKind.callWarning;
+    'सावधान: यह धोखा', 'रुकिए! यह धोखा', 'यह कोड किसी को न बताएँ'])) {
+    return InboxKind.callWarning;
+  }
   if (has(['· call allowed', '· call rejected', '· call blocked', 'कॉल आने दी गई', 'number you blocked'])) return InboxKind.callScreened;
   if (has(['call forwarding', 'call-forwarding', 'कॉल फ़ॉरवर्ड', 'कॉल फॉरवर्ड'])) return InboxKind.forwarding;
   if (has(['flood you with ads'])) return InboxKind.adSpam;
   if (has(['can read your sms', 'control your screen', 'read your notifications', 'remote control of your phone',
-    'device administrator', 'draw over other apps', 'gained access', 'sms और', 'स्क्रीन नियंत्रित'])) return InboxKind.appAccess;
+    'device administrator', 'draw over other apps', 'gained access', 'sms और', 'स्क्रीन नियंत्रित'])) {
+    return InboxKind.appAccess;
+  }
   if (has(['sms came from an ordinary mobile number', 'आम मोबाइल नंबर से आया'])) return InboxKind.fakeSms;
   if (titled(['scam message in', 'ठगी वाला मैसेज'])) return InboxKind.scamMessage;
   if (RegExp(r'\bsim\b').hasMatch(t) || t.contains('सिम')) return InboxKind.sim;
