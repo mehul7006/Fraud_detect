@@ -1,5 +1,13 @@
 # Business model and distribution – recommendation (roadmap 22.3, 22.4)
 
+## Owner decision (2026-12-04)
+
+* **22.4 Distribution:** launch on Google Play only (no ad blocking). Website "Pro" build with ad blocking later;
+  when it comes, ad blocking is on by default there.
+* **22.3 Business model:** **completely free for now** - no payments, no subscriptions, **no ads** inside FraudShield.
+  The Family plan / partnerships below stay as options to decide after launch, once real users and running costs are
+  known. Nothing to build for payments now (no Play Billing, no paywall).
+
 Prepared 3 December 2026 for the owner's decision. Nothing here is switched on in the app yet; the app is free and has
 no payments today.
 

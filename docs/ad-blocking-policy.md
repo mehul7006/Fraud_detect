@@ -53,7 +53,16 @@ on Play do this today. Risk remains: a reviewer could see attribution as part of
 * The tracker switch can be shipped OFF by default in the Play build if the review objects (one-line change in
   `BlockPolicy.defaults`).
 
-## Decision (proposed)
+## Owner decision (2026-12-04)
+
+* **Approved:** Play build = trackers + malware / phishing / scam, **no ad blocking**. Launch on Play first.
+* The website "Pro" build (with ad blocking) stays buildable and is offered **later**, not at launch.
+* In the website build ad blocking stays **on by default** (owner's choice; the user can switch it off per category
+  and per app). Note for the legal review: an opt-in default (off until the user turns it on) would make the
+  "the user chose to block" argument stronger - see the liability notes given to the owner on 2026-12-04.
+* Still open (not part of this decision): licence points 3 and 4 below.
+
+## Decision (as proposed and approved)
 
 | Build | How it is made | Blocks | Where it is offered |
 |---|---|---|---|
@@ -71,8 +80,8 @@ on Play do this today. Risk remains: a reviewer could see attribution as part of
 
 ## Open points for the owner
 
-1. Approve the decision above (or choose "Play: malware only").
-2. Approve publishing the website build (support load, update channel, Play Protect warnings for sideloads).
+1. ~~Approve the decision above~~ - approved 2026-12-04.
+2. ~~Approve publishing the website build~~ - later, not at launch (2026-12-04). When it is published: approve (support load, update channel, Play Protect warnings for sideloads).
 3. Licences of the list sources: see `ml/blocklists/DATA-LICENSES.md`. 1Hosts is MPL-2.0: we publish the derived
    list (`domains.tsv.gz`) to meet it - confirm that is acceptable.
 4. **Found while checking licences:** abuse.ch's current terms of use (<https://abuse.ch/terms-of-use/>, section 4)
