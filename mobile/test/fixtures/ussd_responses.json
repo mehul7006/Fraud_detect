@@ -293,6 +293,14 @@
       "expected": "ACTIVE",
       "source": "synthetic",
       "note": "Hindi Android template, voice forwarded"
+    },
+    {
+      "carrier": "Vi",
+      "code": "*#21#",
+      "text": "Call forwarding\nVoice: Not forwarded\nData: Not forwarded\nFAX: Not forwarded\nSMS: Not forwarded\nSync: Not forwarded\nAsync: Not forwarded\nPacket: Not forwarded\nPAD: Not forwarded\n",
+      "expected": "INACTIVE",
+      "source": "real",
+      "note": "POCO F5 (23076PC4BI), HyperOS Android 15, Vi India, 2026-12-04, owner dialled *#21#, forwarding OFF; text read from the MMI dialog (uiautomator)"
     }
   ]
 }
