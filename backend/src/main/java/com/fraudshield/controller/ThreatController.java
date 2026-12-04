@@ -49,6 +49,14 @@ public class ThreatController {
         return ResponseEntity.status(res.created() ? HttpStatus.CREATED : HttpStatus.OK).body(res.threat());
     }
 
+    /** Mark every open entry resolved (live dangers such as call forwarding stay open). Returns how many. */
+    @PostMapping("/threats/resolve-all")
+    public java.util.Map<String, Integer> resolveAll(@AuthenticationPrincipal Long uid) { return java.util.Map.of("resolved", threats.resolveAll(uid)); }
+
+    /** Delete the user's threat history (live dangers still open are kept). Returns how many were deleted. */
+    @DeleteMapping("/threats")
+    public java.util.Map<String, Integer> clear(@AuthenticationPrincipal Long uid) { return java.util.Map.of("deleted", threats.clearHistory(uid)); }
+
     @PostMapping("/threats/{id}/resolve")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resolve(@AuthenticationPrincipal Long uid, @PathVariable Long id) { threats.resolve(uid, id); }

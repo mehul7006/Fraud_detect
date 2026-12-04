@@ -48,6 +48,34 @@ void main() {
     expect(find.byIcon(Icons.check), findsOneWidget, reason: 'resolved threat shows a check');
   });
 
+  /// Owner request 2026-12-04: the history grew to 211 entries - "Clear history" and "Mark all resolved".
+  for (final (item, method, path, reply) in [
+    ('history-clear', 'DELETE', '/api/v1/threats', '{"deleted":211}'),
+    ('history-resolve-all', 'POST', '/api/v1/threats/resolve-all', '{"resolved":211}'),
+  ]) {
+    testWidgets('menu: $item asks first, calls the server once, then reloads the list', (t) async {
+      final calls = <String>[];
+      var cleared = false;
+      final api = _api((r) async {
+        calls.add('${r.method} ${r.url.path}');
+        if (r.method == method && r.url.path == path) { cleared = true; return http.Response(reply, 200); }
+        return http.Response(jsonEncode(cleared ? [] : [_threat(2, 'Dangerous link blocked', 'MEDIUM', 'OPEN')]), 200);
+      });
+      await t.pumpWidget(MaterialApp(home: ThreatsScreen(api: api)));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('history-menu')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(Key(item)));
+      await t.pumpAndSettle();
+      expect(calls.where((c) => c.startsWith(method) && c.endsWith(path)), isEmpty, reason: 'nothing happens before the OK');
+      await t.tap(find.byKey(const Key('history-confirm')));
+      await t.pumpAndSettle();
+      expect(calls.where((c) => c == '$method $path').length, 1);
+      expect(find.textContaining('211'), findsOneWidget, reason: 'says how many');
+      expect(find.text('Dangerous link blocked'), findsNothing, reason: 'list reloaded');
+    });
+  }
+
   testWidgets('2.7 empty list shows the safe message', (t) async {
     await t.pumpWidget(MaterialApp(home: ThreatsScreen(api: _api((r) async => http.Response('[]', 200)))));
     await t.pumpAndSettle();

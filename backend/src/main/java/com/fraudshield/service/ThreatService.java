@@ -129,6 +129,30 @@ public class ThreatService {
         return rows.stream().map(ThreatService::toDto).toList();
     }
 
+    /**
+     * Device 2026-12-04: a Telegram deal channel produced 211 history entries - 135 for one site. A flagged link is
+     * recorded once per site + app + day; more links from that site that day add nothing new to the history.
+     * @return false when the site was already in today's open history (nothing stored)
+     */
+    public boolean recordLink(Long userId, Severity sev, String site, String reasons, String src, java.util.Map<String, String> explanation) {
+        String prefix = site + " - ";
+        java.time.Instant dayAgo = java.time.Instant.now().minus(java.time.Duration.ofDays(1));
+        boolean seen = src == null
+                ? threats.existsByUserIdAndTypeAndStatusAndSourceAppIsNullAndDetailStartingWithAndCreatedAtAfter(userId, ThreatType.MALICIOUS_LINK, "OPEN", prefix, dayAgo)
+                : threats.existsByUserIdAndTypeAndStatusAndSourceAppAndDetailStartingWithAndCreatedAtAfter(userId, ThreatType.MALICIOUS_LINK, "OPEN", src, prefix, dayAgo);
+        if (seen) return false;
+        record(userId, ThreatType.MALICIOUS_LINK, sev, "Dangerous link blocked", prefix + reasons, src, explanation);
+        return true;
+    }
+
+    /** "Mark all resolved": every open entry - except live dangers that are still ON (forwarding, takeover, SIM swap...). */
+    @Transactional
+    public int resolveAll(Long userId) { return threats.resolveAllExcept(userId, ONE_OPEN_AT_A_TIME); }
+
+    /** "Clear history" (the user's own data, DPDP erasure): deletes every entry except live dangers still open. */
+    @Transactional
+    public int clearHistory(Long userId) { return threats.clearHistoryExcept(userId, ONE_OPEN_AT_A_TIME); }
+
     @Transactional
     public void resolve(Long userId, Long id) {
         ThreatEvent t = threats.findById(id).filter(x -> x.getUserId().equals(userId))

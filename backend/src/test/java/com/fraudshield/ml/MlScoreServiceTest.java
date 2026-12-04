@@ -71,4 +71,22 @@ class MlScoreServiceTest {
         assertNull(scan.scan("https://en.wikipedia.org/wiki/Phishing").mlScore(), "popular site: no model");
         assertNull(scan.scan("https://uidai.gov.in/login-verify").mlScore(), "gov.in: no model");
     }
+
+    /** Device 2026-12-04: the model alone flagged cosmofeed.com (a real Indian site) 135 times. The model may add to
+     *  other evidence, never be the only reason for a warning. */
+    @Test
+    void the_model_alone_never_flags_a_site() {
+        var repo = Mockito.mock(BlocklistRepository.class);
+        Mockito.when(repo.findByKindAndValue(Mockito.any(), Mockito.any())).thenReturn(Optional.empty());
+        var scan = new UrlScanService(repo);
+        for (String u : new String[]{"https://cosmofeed.com/vp/6655a1b2c3d4e5f6a7b8c9d0", "https://tslinks.pages.dev/abc123",
+                "https://secure-login-verify.example-bank-update.top/wp-admin/sign-in.php?acc=1", "https://shop-deals.in/p/x9y8z7"}) {
+            var r = scan.scan(u);
+            assertNotEquals(java.util.List.of("ML_MODEL"), r.reasonCodes(), u + " -> " + r);
+            if (r.reasonCodes().isEmpty()) assertEquals(com.fraudshield.domain.Enums.Verdict.SAFE, r.verdict(), u);
+        }
+        assertNotNull(scan.scan("https://cosmofeed.com/vp/6655a1b2c3d4e5f6a7b8c9d0").mlScore(), "the score is still kept");
+        // with other evidence the model still adds its points
+        assertEquals(com.fraudshield.domain.Enums.Verdict.MALICIOUS, scan.scan("http://fleepkart.com/login").verdict());
+    }
 }

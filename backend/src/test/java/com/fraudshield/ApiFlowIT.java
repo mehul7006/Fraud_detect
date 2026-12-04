@@ -221,6 +221,34 @@ class ApiFlowIT {
         getAuth("/api/v1/threats?status=RESOLVED", a).andExpect(jsonPath("$", hasSize(1)));
     }
 
+    /** Device 2026-12-04: a Telegram deal channel made 211 history entries (135 for one site). Now one entry per site +
+     *  app + day; "Mark all resolved" and "Clear history" keep live dangers (call forwarding still ON). */
+    @Test
+    void linkHistory_onePerSiteAndApp_andBulkResolveAndClear() throws Exception {
+        String t = token(), other = token();
+        for (String path : new String[]{"big-billion-days", "offer-1", "offer-2"})
+            postJson("/api/v1/scan/url", t, "{\"url\":\"https://fleepkart.com/" + path + "\",\"sourceApp\":\"org.telegram.messenger\"}")
+                    .andExpect(jsonPath("$.verdict").value("MALICIOUS"));
+        getAuth("/api/v1/threats", t).andExpect(jsonPath("$", hasSize(1)));
+        postJson("/api/v1/scan/url", t, "{\"url\":\"https://fleepkart.com/x\",\"sourceApp\":\"com.whatsapp\"}");
+        getAuth("/api/v1/threats", t).andExpect(jsonPath("$", hasSize(2))); // another app: its own entry
+        postJson("/api/v1/scan/url", t, "{\"url\":\"ht!tp:/broken\",\"sourceApp\":\"com.whatsapp\"}");
+        getAuth("/api/v1/threats", t).andExpect(jsonPath("$", hasSize(2))); // an unreadable link is no history entry
+
+        postJson("/api/v1/threats", t, "{\"type\":\"CALL_FORWARDING\",\"severity\":\"CRITICAL\",\"title\":\"Call forwarding is ON\"}");
+        postJson("/api/v1/scan/url", other, "{\"url\":\"https://fleepkart.com/y\",\"sourceApp\":\"com.whatsapp\"}");
+
+        postJson("/api/v1/threats/resolve-all", t, "").andExpect(jsonPath("$.resolved").value(2));
+        getAuth("/api/v1/threats?status=OPEN", t).andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].type").value("CALL_FORWARDING"));
+
+        mvc.perform(delete("/api/v1/threats").header("Authorization", "Bearer " + t))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.deleted").value(2));
+        getAuth("/api/v1/threats", t).andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].type").value("CALL_FORWARDING"));
+        getAuth("/api/v1/threats", other).andExpect(jsonPath("$", hasSize(1))); // other users untouched
+    }
+
     @Test
     void report_unknownType_is400() throws Exception {
         postJson("/api/v1/threats", token(), "{\"type\":\"NOPE\",\"severity\":\"CRITICAL\",\"title\":\"x\"}")

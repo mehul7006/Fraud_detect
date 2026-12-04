@@ -46,11 +46,13 @@ public class ScanController {
     @PostMapping("/url")
     public ScanResponse url(@AuthenticationPrincipal Long uid, @Valid @RequestBody UrlScanRequest r) {
         ScanResponse res = urls.scan(r.url());
-        if (res.verdict() != Verdict.SAFE) {
-            threats.record(uid, ThreatType.MALICIOUS_LINK,
-                    res.verdict() == Verdict.MALICIOUS ? Severity.CRITICAL : Severity.MEDIUM,
-                    "Dangerous link blocked", host(r.url()) + " - " + String.join(", ", res.reasons()), r.sourceApp(),
-                    res.explanation());
+        String site = host(r.url());
+        // a link that cannot even be read ("Malformed URL") is not a dangerous site: no history entry for it
+        boolean unreadable = site == null || "unknown".equals(site)
+                || res.reasonCodes().contains("MALFORMED_URL") || res.reasonCodes().contains("NO_HOST");
+        if (res.verdict() != Verdict.SAFE && !unreadable) {
+            threats.recordLink(uid, res.verdict() == Verdict.MALICIOUS ? Severity.CRITICAL : Severity.MEDIUM,
+                    site, String.join(", ", res.reasons()), r.sourceApp(), res.explanation());
         }
         return res;
     }

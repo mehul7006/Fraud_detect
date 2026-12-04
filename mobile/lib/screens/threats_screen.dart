@@ -51,6 +51,37 @@ class _ThreatsScreenState extends State<ThreatsScreen> {
     if (mounted) setState(() { _f = _load(); });
   }
 
+  /// Owner request 2026-12-04: "Mark all resolved" / "Clear history". Live dangers that are still ON (call forwarding,
+  /// account takeover, SIM swap) stay - they need an action, not a tidy-up.
+  Future<void> _bulk(String what) async {
+    final hi = Localizations.localeOf(context).languageCode == 'hi';
+    final clear = what == 'clear';
+    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+          title: Text(clear ? (hi ? 'इतिहास साफ़ करें?' : 'Clear history?') : (hi ? 'सभी को सुलझा हुआ मानें?' : 'Mark all resolved?')),
+          content: Text(clear
+              ? (hi ? 'सारी पुरानी चेतावनियाँ मिट जाएँगी। जो ख़तरे अभी भी चालू हैं (जैसे कॉल फ़ॉरवर्डिंग) वे बने रहेंगे।'
+                    : 'All past warnings are deleted. Dangers that are still on (such as call forwarding) stay.')
+              : (hi ? 'जो ख़तरे अभी भी चालू हैं (जैसे कॉल फ़ॉरवर्डिंग) वे खुले रहेंगे।'
+                    : 'Dangers that are still on (such as call forwarding) stay open.')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(hi ? 'रद्द करें' : 'Cancel')),
+            FilledButton(key: const Key('history-confirm'), onPressed: () => Navigator.pop(c, true),
+                child: Text(clear ? (hi ? 'साफ़ करें' : 'Clear') : (hi ? 'हाँ' : 'Yes'))),
+          ]));
+    if (ok != true || !mounted) return;
+    try {
+      final n = clear ? await _api.clearThreatHistory() : await _api.resolveAllThreats();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(clear
+          ? (hi ? '$n चेतावनियाँ मिटाई गईं' : '$n warning(s) deleted')
+          : (hi ? '$n सुलझा हुआ माना गया' : '$n marked resolved'))));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e, context.l10n))));
+      return;
+    }
+    if (mounted) setState(() { _f = _load(); });
+  }
+
   static Tone _tone(String? s) => switch (s) { 'CRITICAL' || 'HIGH' => Tone.danger, 'MEDIUM' => Tone.warn, _ => Tone.info };
 
   static (IconData, Feature) _kind(String? type) => switch (type) {
@@ -88,7 +119,21 @@ class _ThreatsScreenState extends State<ThreatsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(context.l10n.threatHistory)), // also shown while loading / empty / offline
+        appBar: AppBar(title: Text(context.l10n.threatHistory), actions: [ // also shown while loading / empty / offline
+          PopupMenuButton<String>(
+            key: const Key('history-menu'),
+            onSelected: _bulk,
+            itemBuilder: (c) {
+              final hi = Localizations.localeOf(c).languageCode == 'hi';
+              return [
+                PopupMenuItem(key: const Key('history-resolve-all'), value: 'resolve',
+                    child: Text(hi ? 'सभी को सुलझा हुआ मानें' : 'Mark all resolved')),
+                PopupMenuItem(key: const Key('history-clear'), value: 'clear',
+                    child: Text(hi ? 'इतिहास साफ़ करें' : 'Clear history')),
+              ];
+            },
+          ),
+        ]),
         body: FutureBuilder<List<dynamic>>(
           future: _f,
           builder: (c, s) {

@@ -257,6 +257,16 @@ class ApiClient {
 
   Future<void> resolve(int id) => _post('/threats/$id/resolve', {});
 
+  /// Every open entry resolved (live dangers such as call forwarding stay open); returns how many.
+  Future<int> resolveAllThreats() async => ((await _post('/threats/resolve-all', {}))['resolved'] as num?)?.toInt() ?? 0;
+
+  /// Deletes the threat history (live dangers still open are kept); returns how many entries were deleted.
+  Future<int> clearThreatHistory() async {
+    final res = await _send(() => _http.delete(Uri.parse('$_base/threats'), headers: _headers(true)), authed: true);
+    final d = _decode(res, authed: true);
+    return d is Map ? (d['deleted'] as num?)?.toInt() ?? 0 : 0;
+  }
+
   /// 9.4 / Play policy: in-app account deletion. Removes every record of the user on the server (9.2), then forgets
   /// the session here and tells the app (shows login).
   Future<void> deleteAccount() async {

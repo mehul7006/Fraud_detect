@@ -82,6 +82,9 @@ public class UrlScanService {
         boolean trusted;   // 11.5: official brand domain / restricted registry - never flagged (blocklist excepted)
         void add(int points, String code, String reason) { score += points; codes.add(code); reasons.add(reason); }
         ScanResponse done() {
+            // device 2026-12-04: the model ALONE flagged real sites (cosmofeed.com 135x from a Telegram channel). It may
+            // add to other evidence, never be the only reason: a model-only result stays SAFE (score kept in mlScore).
+            if (codes.size() == 1 && codes.contains(Codes.ML_MODEL)) { score = 0; codes.clear(); reasons.clear(); }
             int s = Math.min(100, score);
             if (trusted && !codes.contains(Codes.BLOCKLIST)) s = Math.min(s, 20);
             return new ScanResponse(Verdict.fromScore(s), s, reasons, codes, brand, officialUrl, mlScore, null);

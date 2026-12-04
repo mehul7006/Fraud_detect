@@ -47,6 +47,19 @@ public final class Repositories {
         long countByUserId(Long userId);
         boolean existsByUserIdAndTypeAndStatus(Long userId, com.fraudshield.domain.Enums.ThreatType type, String status);
         Optional<ThreatEvent> findFirstByUserIdAndTypeAndStatusOrderByCreatedAtDesc(Long userId, com.fraudshield.domain.Enums.ThreatType type, String status);
+        /** Device 2026-12-04: one history entry per site + app + day (a deal channel posts dozens of links per site). */
+        boolean existsByUserIdAndTypeAndStatusAndSourceAppAndDetailStartingWithAndCreatedAtAfter(Long userId,
+                com.fraudshield.domain.Enums.ThreatType type, String status, String sourceApp, String detailPrefix, java.time.Instant after);
+        boolean existsByUserIdAndTypeAndStatusAndSourceAppIsNullAndDetailStartingWithAndCreatedAtAfter(Long userId,
+                com.fraudshield.domain.Enums.ThreatType type, String status, String detailPrefix, java.time.Instant after);
+        @org.springframework.data.jpa.repository.Modifying
+        @org.springframework.data.jpa.repository.Query("update ThreatEvent t set t.status = 'RESOLVED' where t.userId = :uid and t.status = 'OPEN' and t.type not in :keep")
+        int resolveAllExcept(@org.springframework.data.repository.query.Param("uid") Long uid,
+                             @org.springframework.data.repository.query.Param("keep") java.util.Collection<com.fraudshield.domain.Enums.ThreatType> keep);
+        @org.springframework.data.jpa.repository.Modifying
+        @org.springframework.data.jpa.repository.Query("delete from ThreatEvent t where t.userId = :uid and not (t.status = 'OPEN' and t.type in :keep)")
+        int clearHistoryExcept(@org.springframework.data.repository.query.Param("uid") Long uid,
+                               @org.springframework.data.repository.query.Param("keep") java.util.Collection<com.fraudshield.domain.Enums.ThreatType> keep);
     }
 
     @Repository
