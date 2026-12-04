@@ -51,7 +51,7 @@ Phase gate: the whole phase is closed only when every sub-part is ✅ and a shor
 | 18 | 38–40 | **Ad and tracker blocking** phone-wide (DNS VPN; Play build = trackers + malware, website build = + ads) | 18.1–18.2 | 18.3–18.9 |
 
 ### Progress by phase (counted from the tables below; ✅ = done and verified, 🟡 = built but not yet proven)
-_Updated 2026-11-25 (counted from the rows by script)._ "3/4 (+1 🟡)" = 3 of 4 items done, 1 of the rest is built but waiting for its gate._
+_Updated 2026-12-04 (counted from the rows by script)._ "3/4 (+1 🟡)" = 3 of 4 items done, 1 of the rest is built but waiting for its gate._
 
 | Phase | Name | Backend done | Frontend done | All done | Status |
 |---|---|---|---|---|---|
@@ -63,22 +63,22 @@ _Updated 2026-11-25 (counted from the rows by script)._ "3/4 (+1 🟡)" = 3 of 4
 | 5 | File protection | 3/3 | 5/5 | 8/8 | ✅ complete |
 | 6 | Ad-abuse detection | 2/3 (+1 🟡) | 5/5 | 7/8 (+1 🟡) | 🟡 in progress |
 | 7 | Clone & account takeover | 4/4 | 7/7 | 11/11 | ✅ complete |
-| 8 | Hardening | 6/7 (+1 🟡) | 3/6 (+1 🟡) | 9/13 (+2 🟡) | 🟡 in progress |
+| 8 | Hardening | 6/7 (+1 🟡) | 4/6 (+2 🟡) | 10/13 (+3 🟡) | 🟡 in progress |
 | 9 | Release | 1/2 (+1 🟡) | 1/5 (+4 🟡) | 2/7 (+5 🟡) | 🟡 in progress |
 | 10 | Look-alike website engine | 11/11 | 1/1 | 12/12 | ✅ complete |
 | 11 | AI classification and explanations | 8/9 (+1 🟡) | 1/1 | 9/10 (+1 🟡) | 🟡 in progress |
-| 12 | Local VPN core | 2/2 | 5/9 (+4 🟡) | 7/11 (+4 🟡) | 🟡 in progress |
-| 13 | Leaky / fraud app protection | 4/6 (+2 🟡) | 4/8 (+4 🟡) | 8/14 (+6 🟡) | 🟡 in progress |
-| 14 | Fake message detection | 3/3 | 6/7 (+1 🟡) | 9/10 (+1 🟡) | 🟡 in progress |
-| 15 | Public-safety extras | 4/4 | 2/6 (+4 🟡) | 6/10 (+4 🟡) | 🟡 in progress |
-| 16 | Call guard | 5/6 (+1 🟡) | 6/8 (+2 🟡) | 11/14 (+3 🟡) | 🟡 in progress |
-| 17 | Leftover cleaner after uninstall | – | 6/8 (+2 🟡) | 6/8 (+2 🟡) | 🟡 in progress |
-| 18 | Ad and tracker blocking, phone-wide | 1/2 (+1 🟡) | 3/7 (+3 🟡) | 4/9 (+4 🟡) | 🟡 in progress |
-| 19 | Device findings and hardening | – | 9/11 (+2 🟡) | 9/11 (+2 🟡) | 🟡 in progress |
-| 20 | Smart protection extras | 1/2 (+1 🟡) | 4/6 (+2 🟡) | 5/8 (+3 🟡) | 🟡 in progress |
-| 21 | Call Shield auto-cut | 0/1 (+1 🟡) | 9/13 (+3 🟡) | 9/14 (+4 🟡) | 🟡 in progress |
-| 22 | Launch and business | 0/4 | 0/2 (+1 🟡) | 0/6 (+1 🟡) | 🟡 in progress |
-| **All** | **23 phases** | **75/89 (+10 🟡)** | **98/137 (+34 🟡)** | **173/226 (+44 🟡)** | |
+| 12 | Local VPN core | 2/2 | 8/9 (+1 🟡) | 10/11 (+1 🟡) | 🟡 in progress |
+| 13 | Leaky / fraud app protection | 5/6 (+1 🟡) | 8/8 | 13/14 (+1 🟡) | 🟡 in progress |
+| 14 | Fake message detection | 3/3 | 7/7 | 10/10 | ✅ complete |
+| 15 | Public-safety extras | 4/4 | 6/6 | 10/10 | ✅ complete |
+| 16 | Call guard | 6/6 | 7/8 (+1 🟡) | 13/14 (+1 🟡) | 🟡 in progress |
+| 17 | Leftover cleaner after uninstall | – | 8/8 | 8/8 | ✅ complete |
+| 18 | Ad and tracker blocking, phone-wide | 1/2 (+1 🟡) | 6/7 (+1 🟡) | 7/9 (+2 🟡) | 🟡 in progress |
+| 19 | Device findings and hardening | – | 10/11 (+1 🟡) | 10/11 (+1 🟡) | 🟡 in progress |
+| 20 | Smart protection extras | 2/2 | 6/6 | 8/8 | ✅ complete |
+| 21 | Call Shield auto-cut | 0/1 (+1 🟡) | 13/13 | 13/14 (+1 🟡) | 🟡 in progress |
+| 22 | Launch and business | 1/4 (+3 🟡) | 0/2 (+1 🟡) | 1/6 (+4 🟡) | 🟡 in progress |
+| **All** | **23 phases** | **79/89 (+10 🟡)** | **124/137 (+12 🟡)** | **203/226 (+22 🟡)** | 1 ⬜ not started (22.2) |
 
 ---
 
