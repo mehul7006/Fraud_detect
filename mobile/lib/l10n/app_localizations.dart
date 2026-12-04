@@ -5707,6 +5707,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done. Anything you skipped stays in the list below - tap it any time.'**
   String get permGuidedFinished;
+
+  /// No description provided for @permSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on FraudShield\'s protection'**
+  String get permSheetTitle;
+
+  /// No description provided for @permSheetIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything ticked is switched on step by step. Android lets only you flip some switches - FraudShield opens each page for you.'**
+  String get permSheetIntro;
+
+  /// No description provided for @permSheetPopup.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick pop-up: tap Allow'**
+  String get permSheetPopup;
+
+  /// No description provided for @permSheetSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens a settings page: switch FraudShield on'**
+  String get permSheetSettings;
+
+  /// No description provided for @permSheetAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow ({n})'**
+  String permSheetAllow(int n);
 }
 
 class _AppLocalizationsDelegate

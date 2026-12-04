@@ -3290,4 +3290,23 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get permGuidedFinished =>
       'Done. Anything you skipped stays in the list below - tap it any time.';
+
+  @override
+  String get permSheetTitle => 'Turn on FraudShield\'s protection';
+
+  @override
+  String get permSheetIntro =>
+      'Everything ticked is switched on step by step. Android lets only you flip some switches - FraudShield opens each page for you.';
+
+  @override
+  String get permSheetPopup => 'Quick pop-up: tap Allow';
+
+  @override
+  String get permSheetSettings =>
+      'Opens a settings page: switch FraudShield on';
+
+  @override
+  String permSheetAllow(int n) {
+    return 'Allow ($n)';
+  }
 }

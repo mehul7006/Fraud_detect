@@ -1515,5 +1515,17 @@
   },
   "permYesDone": "Yes, done",
   "permNotNow": "Not now",
-  "permGuidedFinished": "Done. Anything you skipped stays in the list below - tap it any time."
+  "permGuidedFinished": "Done. Anything you skipped stays in the list below - tap it any time.",
+  "permSheetTitle": "Turn on FraudShield's protection",
+  "permSheetIntro": "Everything ticked is switched on step by step. Android lets only you flip some switches - FraudShield opens each page for you.",
+  "permSheetPopup": "Quick pop-up: tap Allow",
+  "permSheetSettings": "Opens a settings page: switch FraudShield on",
+  "permSheetAllow": "Allow ({n})",
+  "@permSheetAllow": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -37,6 +37,10 @@ void main() {
     await pump(t);
     await t.tap(find.byKey(const Key('perm-allow-all')));
     await t.pumpAndSettle();
+    expect(find.byKey(const Key('perm-sheet-notificationAccess')), findsOneWidget, reason: 'our pop-up lists everything, ticked');
+    expect(t.widget<CheckboxListTile>(find.byKey(const Key('perm-sheet-battery'))).value, isTrue);
+    await t.tap(find.byKey(const Key('perm-sheet-allow')));
+    await t.pumpAndSettle();
     expect(native.count('permAskAll'), 1, reason: 'all pop-up permissions in one request');
     expect(native.count('permOpen'), 0, reason: 'waits until Android\'s pop-ups are closed');
 
@@ -56,6 +60,27 @@ void main() {
     expect(opened, isNot(contains('phone')), reason: 'pop-up permissions were asked together, not one by one');
     expect(native.permConfirmed, containsAll(['battery', 'autostart']), reason: 'one "Yes, done" each');
     expect(find.textContaining('Anything you skipped'), findsOneWidget);
+  });
+
+  testWidgets('unticked items are skipped', (t) async {
+    native.usageAccess = false;
+    await pump(t);
+    await t.tap(find.byKey(const Key('perm-allow-all')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('perm-sheet-usage')));
+    await t.tap(find.byKey(const Key('perm-sheet-battery')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('perm-sheet-allow')));
+    await t.pumpAndSettle();
+    for (var i = 0; i < 12; i++) {
+      if (find.byKey(const Key('perm-guided-yes')).evaluate().isNotEmpty) { await t.tap(find.byKey(const Key('perm-guided-yes'))); await t.pumpAndSettle(); }
+      else { await backToApp(t); }
+      if (t.widget<FilledButton>(find.byKey(const Key('perm-allow-all'))).onPressed != null) break;
+    }
+    final opened = native.calls.where((c) => c.method == 'permOpen').map((c) => (c.arguments as Map)['id']).toList();
+    expect(opened, isNot(contains('usage')));
+    expect(opened, isNot(contains('battery')));
+    expect(opened, contains('notificationAccess'));
   });
 
   test('order: required before optional, pop-ups before pages', () {

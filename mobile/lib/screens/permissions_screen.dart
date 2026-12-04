@@ -50,11 +50,20 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
   /// itself - so FraudShield opens each one in turn and the user only taps Allow / flips the switch.
   Future<void> _allowAll() async {
     final items = _items ?? await Permissions.load();
-    _tried.clear();
-    _steps = items.where((p) => !p.granted).length;
+    if (!mounted) return;
+    final pending = <PermItem>[]; // still off, in the order they will be opened
+    for (var p = nextGuided(items, const {}); p != null; p = nextGuided(items, {for (final x in pending) x.id})) {
+      pending.add(p);
+    }
+    // owner request 2026-12-04: one pop-up with everything ticked and ONE Allow - untick what you don't want
+    final chosen = await showModalBottomSheet<Set<String>>(context: context, isScrollControlled: true, showDragHandle: true,
+        builder: (_) => _AllowAllSheet(items: pending));
+    if (chosen == null || chosen.isEmpty || !mounted) return;
+    _tried..clear()..addAll(pending.map((p) => p.id).where((id) => !chosen.contains(id))); // unticked: skipped
+    _steps = chosen.length;
     _step = 0;
     setState(() => _guided = true);
-    final asked = await NativeBridge.permAskAll(); // all pop-up permissions in ONE request
+    final asked = (await NativeBridge.permAskAll()).where(chosen.contains).toList(); // all pop-ups in ONE request
     _tried.addAll(asked);
     if (asked.isNotEmpty) {
       _step += asked.length;
@@ -262,5 +271,52 @@ class PermissionSummaryCard extends StatelessWidget {
       trailingIcon: Icons.chevron_right_rounded,
       onTap: onTap,
     );
+  }
+}
+
+/// "Allow all" pop-up: every permission still off, ticked; says which are a quick pop-up and which open a settings
+/// page (Android lets only the user flip those). One Allow starts the walk-through with the ticked ones.
+class _AllowAllSheet extends StatefulWidget {
+  final List<PermItem> items;
+  const _AllowAllSheet({required this.items});
+  @override
+  State<_AllowAllSheet> createState() => _AllowAllSheetState();
+}
+
+class _AllowAllSheetState extends State<_AllowAllSheet> {
+  late final Set<String> _on = widget.items.map((p) => p.id).toSet();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final t = Theme.of(context).textTheme;
+    return SafeArea(child: ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 4), child: Text(l.permSheetTitle, style: t.titleLarge)),
+        Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 8), child: Text(l.permSheetIntro, style: t.bodyMedium)),
+        Flexible(child: ListView(shrinkWrap: true, children: [
+          for (final p in widget.items)
+            CheckboxListTile(
+              key: Key('perm-sheet-${p.id}'),
+              value: _on.contains(p.id),
+              onChanged: (v) => setState(() => v == true ? _on.add(p.id) : _on.remove(p.id)),
+              secondary: Icon(p.icon),
+              title: Text(p.title(l)),
+              subtitle: Text(p.kind == 'dialog' || p.kind == 'screen' ? l.permSheetPopup : l.permSheetSettings),
+            ),
+        ])),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+          child: FilledButton.icon(
+            key: const Key('perm-sheet-allow'),
+            style: FilledButton.styleFrom(minimumSize: const Size(48, 52)),
+            onPressed: _on.isEmpty ? null : () => Navigator.pop(context, Set<String>.of(_on)),
+            icon: const Icon(Icons.done_all_rounded),
+            label: Text(l.permSheetAllow(_on.length)),
+          ),
+        ),
+      ]),
+    ));
   }
 }

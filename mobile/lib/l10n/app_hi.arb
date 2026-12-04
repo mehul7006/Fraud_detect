@@ -934,5 +934,10 @@
   "permDidYou": "क्या आपने \"{name}\" चालू किया?",
   "permYesDone": "हाँ, कर दिया",
   "permNotNow": "अभी नहीं",
-  "permGuidedFinished": "हो गया। जो छूट गया वह नीचे सूची में है - कभी भी दबाएँ।"
+  "permGuidedFinished": "हो गया। जो छूट गया वह नीचे सूची में है - कभी भी दबाएँ।",
+  "permSheetTitle": "FraudShield की सुरक्षा चालू करें",
+  "permSheetIntro": "जिन पर टिक है वे एक-एक करके चालू होंगे। कुछ स्विच Android सिर्फ़ आपको चालू करने देता है - FraudShield हर पेज आपके लिए खोल देगा।",
+  "permSheetPopup": "छोटा पॉप-अप: Allow दबाएँ",
+  "permSheetSettings": "सेटिंग पेज खुलेगा: FraudShield चालू करें",
+  "permSheetAllow": "अनुमति दें ({n})"
 }

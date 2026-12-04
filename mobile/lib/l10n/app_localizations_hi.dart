@@ -3277,4 +3277,22 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get permGuidedFinished =>
       'हो गया। जो छूट गया वह नीचे सूची में है - कभी भी दबाएँ।';
+
+  @override
+  String get permSheetTitle => 'FraudShield की सुरक्षा चालू करें';
+
+  @override
+  String get permSheetIntro =>
+      'जिन पर टिक है वे एक-एक करके चालू होंगे। कुछ स्विच Android सिर्फ़ आपको चालू करने देता है - FraudShield हर पेज आपके लिए खोल देगा।';
+
+  @override
+  String get permSheetPopup => 'छोटा पॉप-अप: Allow दबाएँ';
+
+  @override
+  String get permSheetSettings => 'सेटिंग पेज खुलेगा: FraudShield चालू करें';
+
+  @override
+  String permSheetAllow(int n) {
+    return 'अनुमति दें ($n)';
+  }
 }
