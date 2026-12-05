@@ -45,4 +45,11 @@ class BackgroundPolicyTest {
         listOf(0, 401, 429, 500, 503).forEach { assertTrue("$it", BackgroundPolicy.queueOnFailure(it)) }
         listOf(400, 403, 404, 422).forEach { assertFalse("$it", BackgroundPolicy.queueOnFailure(it)) }
     }
+
+    @Test fun aJsonNullIsNoText() {
+        assertNull("org.json gives the text 'null' for a JSON null", BackgroundPolicy.text("null"))
+        assertNull(BackgroundPolicy.text(""))
+        assertNull(BackgroundPolicy.text(null))
+        assertEquals("SBI", BackgroundPolicy.text("SBI"))
+    }
 }

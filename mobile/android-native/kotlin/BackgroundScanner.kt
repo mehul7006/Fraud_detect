@@ -43,7 +43,7 @@ object BackgroundScanner {
                 val verdict = r.optString("verdict")
                 val host = BackgroundPolicy.hostOf(url) ?: ""
                 val flagged = verdict == "MALICIOUS" || verdict == "SUSPICIOUS"
-                val brand = r.optString("impersonatedBrand").ifBlank { null }
+                val brand = BackgroundPolicy.text(r.optString("impersonatedBrand"))
                 val onlySuspicious = verdict == "SUSPICIOUS" && brand == null
                 if (trustedChat && onlySuspicious) {
                     // owner request 2026-12-05: a chat the owner trusts - no alert, and the site opens when tapped
@@ -63,7 +63,7 @@ object BackgroundScanner {
                     // app or any browser. The on-device VPN refuses its site (warning page) for every app.
                     if (ApkGuard.isOn(ctx, "links")) BackgroundPolicy.siteToBlock(url)?.let { host ->
                         FraudVpnService.guard.remember(host, DomainGuard.Verdict(true, brand,
-                            r.optString("officialUrl").ifBlank { null }, System.currentTimeMillis(), suspicious = onlySuspicious))
+                            BackgroundPolicy.text(r.optString("officialUrl")), System.currentTimeMillis(), suspicious = onlySuspicious))
                         FraudVpnService.cache.clear()
                     }
                 }

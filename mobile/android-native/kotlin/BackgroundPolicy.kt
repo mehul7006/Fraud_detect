@@ -8,6 +8,10 @@ package com.fraudshield.app
  *  - app turned off for that messenger, or a trusted site (4.9) -> SKIP
  */
 object BackgroundPolicy {
+    /** A text field from a server answer: Android's org.json returns the TEXT "null" for a JSON null (device finding
+     *  2026-12-05, POCO: "ramesh-photos.xyz looks like null but is not null" - and the trusted-chat rule never applied). */
+    fun text(v: String?): String? = v?.trim()?.takeUnless { it.isEmpty() || it.equals("null", ignoreCase = true) }
+
     enum class Action { SCAN, QUEUE, SKIP }
 
     fun forLink(host: String?, pkg: String?, disabledPackages: Set<String>, trustedDomains: Collection<String>,

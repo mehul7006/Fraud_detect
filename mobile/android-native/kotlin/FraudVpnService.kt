@@ -254,8 +254,8 @@ class FraudVpnService : VpnService() {
                         // owner request 2026-12-02: SUSPICIOUS sites are blocked too (was: only those imitating a brand); a site
                         // the owner trusts (Settings > Trusted sites) still opens - DomainGuard.trusted
                         val bad = j.optString("verdict") == "MALICIOUS" || j.optString("verdict") == "SUSPICIOUS"
-                        val brand = j.optString("impersonatedBrand").ifBlank { null }
-                        val v = DomainGuard.Verdict(bad, brand, j.optString("officialUrl").ifBlank { null }, System.currentTimeMillis(),
+                        val brand = BackgroundPolicy.text(j.optString("impersonatedBrand"))
+                        val v = DomainGuard.Verdict(bad, brand, BackgroundPolicy.text(j.optString("officialUrl")), System.currentTimeMillis(),
                             suspicious = j.optString("verdict") == "SUSPICIOUS" && brand == null) // LinkTrust may let it open
                         guard.remember(key, v)
                         if (bad) { cache.clear(); onBlocked(key, uid, v) }
