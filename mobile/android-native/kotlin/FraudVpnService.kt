@@ -233,21 +233,12 @@ class FraudVpnService : VpnService() {
     @Synchronized private fun write(p: ByteArray) { try { out.write(p) } catch (_: Exception) { } }
 
     /** Plain UDP to the chosen upstream DNS (FraudShield is outside its own VPN, and the socket is protected). */
-    private fun forward(payload: ByteArray): ByteArray? {
-        for (server in upstreams(this)) {
-            try {
-                DatagramSocket().use { s ->
-                    protect(s)
-                    s.soTimeout = 1500 // then the next server (device test: some upstream answers never came)
-                    s.send(DatagramPacket(payload, payload.size, InetSocketAddress(server, 53)))
-                    val resp = DatagramPacket(ByteArray(4096), 4096)
-                    s.receive(resp)
-                    return resp.data.copyOf(resp.length)
-                }
-            } catch (_: Exception) { upstreamErrors.incrementAndGet() }
-        }
-        return null
-    }
+    // 18.8: no answer from the first server within 0.4 s -> the next one is asked too; a server that missed is asked
+    // last for a minute (device: 8 % of lookups waited 1.5 s for a silent first server)
+    private val upstream by lazy { DnsUpstream(protect = { s -> protect(s) }) }
+
+    private fun forward(payload: ByteArray): ByteArray? =
+        upstream.ask(payload, upstreams(this)) { upstreamErrors.incrementAndGet() }
 
     /** 12.4 / 12.6: background server check of one unknown name (domain only, nothing else). */
     /** Server verdict for one unknown name (domain only). Shared by parallel lookups; null = no answer (offline...).
