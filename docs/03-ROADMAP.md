@@ -51,7 +51,7 @@ Phase gate: the whole phase is closed only when every sub-part is ✅ and a shor
 | 18 | 38–40 | **Ad and tracker blocking** phone-wide (DNS VPN; Play build = trackers + malware, website build = + ads) | 18.1–18.2 | 18.3–18.9 |
 
 ### Progress by phase (counted from the tables below; ✅ = done and verified, 🟡 = built but not yet proven)
-_Updated 2026-12-04 (counted from the rows by script)._ "3/4 (+1 🟡)" = 3 of 4 items done, 1 of the rest is built but waiting for its gate._
+_Updated 2026-12-05 (counted from the rows by script)._ "3/4 (+1 🟡)" = 3 of 4 items done, 1 of the rest is built but waiting for its gate._
 
 | Phase | Name | Backend done | Frontend done | All done | Status |
 |---|---|---|---|---|---|
