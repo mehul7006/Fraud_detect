@@ -11,6 +11,9 @@ object HealthLogic {
     data class State(
         val vpnWanted: Boolean, val vpnRunning: Boolean, val listenerOn: Boolean, val signedIn: Boolean,
         val lastServerOkAt: Long, val listSyncedAt: Long, val now: Long,
+        /** Signed in at least once on this phone. A brand-new install (emulator test 2026-12-05) said "FraudShield is
+         *  signed out - sign in AGAIN" before the user had ever signed in: only a lost session is "signed out". */
+        val everSignedIn: Boolean = true,
     )
 
     const val SERVER_STALE_MS = 12L * 3600_000
@@ -20,7 +23,7 @@ object HealthLogic {
         val b = mutableSetOf<Check>()
         if (s.vpnWanted && !s.vpnRunning) b += Check.VPN
         if (!s.listenerOn) b += Check.NOTIFICATION_ACCESS
-        if (!s.signedIn) b += Check.SESSION
+        if (!s.signedIn) { if (s.everSignedIn) b += Check.SESSION }
         // only judged once there was a first success (a brand-new install is not "broken")
         else if (s.lastServerOkAt > 0 && s.now - s.lastServerOkAt > SERVER_STALE_MS) b += Check.SERVER
         if (s.vpnWanted && s.listSyncedAt > 0 && s.now - s.listSyncedAt > LIST_STALE_MS) b += Check.BLOCK_LIST

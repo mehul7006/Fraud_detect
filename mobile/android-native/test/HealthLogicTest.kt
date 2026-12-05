@@ -18,6 +18,8 @@ class HealthLogicTest {
         assertEquals(setOf(Check.VPN), HealthLogic.broken(ok().copy(vpnRunning = false)))
         assertEquals(setOf(Check.NOTIFICATION_ACCESS), HealthLogic.broken(ok().copy(listenerOn = false)))
         assertEquals(setOf(Check.SESSION), HealthLogic.broken(ok().copy(signedIn = false)))
+        // brand-new install, never signed in: not "signed out" (the app's own login screen asks)
+        assertEquals(emptySet<Check>(), HealthLogic.broken(ok().copy(signedIn = false, everSignedIn = false)))
         assertEquals(setOf(Check.SERVER), HealthLogic.broken(ok().copy(lastServerOkAt = now - 13 * h)))
         assertEquals(setOf(Check.BLOCK_LIST), HealthLogic.broken(ok().copy(listSyncedAt = now - 49 * h)))
     }
