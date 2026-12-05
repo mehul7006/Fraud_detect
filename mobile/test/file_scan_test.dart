@@ -54,6 +54,16 @@ void main() {
     expect(a.single.actions.map((x) => x.label), ['Delete file']);
   });
 
+  /// Owner request 2026-12-05: a file a trusted chat sent - suspicious = not shown, known dangerous = still shown.
+  test('a file from a trusted chat: SUSPICIOUS is not shown, MALICIOUS still is', () async {
+    verdict = 'SUSPICIOUS';
+    native.newFiles = [{...file(), 'trusted': true}];
+    expect(await run(ProtectionEngine(api: api(), settings: SettingsStore())), isEmpty);
+    verdict = 'MALICIOUS';
+    native.newFiles = [{...file(), 'path': '/storage/emulated/0/Download/b2.pdf', 'fileName': 'b2.pdf', 'trusted': true}];
+    expect(await run(ProtectionEngine(api: api(), settings: SettingsStore())), hasLength(1));
+  });
+
   /// Offline-first (2026-11-28): a file found while the server could not be reached was skipped forever.
   test('file found offline waits and is checked when the server answers again', () async {
     var online = false;

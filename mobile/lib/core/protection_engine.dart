@@ -395,6 +395,8 @@ class ProtectionEngine {
     final r = await api.scanFile(f);
     final verdict = r['verdict'] as String;
     if (verdict == 'SAFE') return;
+    // owner request 2026-12-05: a file a trusted chat sent - only a known-dangerous one (MALICIOUS) is still shown
+    if (f['trusted'] == true && verdict != 'MALICIOUS') return;
     final reasons = (r['reasons'] as List).join(', ');
     final path = f['path'] as String;
     await FlaggedFiles.add(path); // 17.6: a flagged installer is pre-ticked in the leftover cleaner

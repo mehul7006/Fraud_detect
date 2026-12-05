@@ -28,6 +28,7 @@ class FakeNative {
   // owner request 2026-12-05: Settings > Suspicious links / Trusted chats
   bool trustOpen = false;
   List<Map<String, String>> trustChats = [];
+  List<Map<String, String>> trustRecent = [];
   Map<String, dynamic> vendorItem(String id) => permConfirmed.contains(id)
       ? {'granted': true, 'required': false, 'kind': 'page', 'confirmed': true}
       : {'granted': false, 'required': false, 'kind': 'page', 'unknown': true};
@@ -143,13 +144,13 @@ class FakeNative {
           if ((a['on'] as bool?) ?? true) { permConfirmed.add(a['id'] as String); } else { permConfirmed.remove(a['id']); }
           return null;
         case 'trustSettings':
-          return {'openSuspicious': trustOpen, 'chats': trustChats};
+          return {'openSuspicious': trustOpen, 'chats': trustChats, 'recent': trustRecent};
         case 'trustSetOpenSuspicious':
           trustOpen = (call.arguments as Map)['on'] == true;
-          return {'openSuspicious': trustOpen, 'chats': trustChats};
+          return {'openSuspicious': trustOpen, 'chats': trustChats, 'recent': trustRecent};
         case 'trustSetChats':
           trustChats = [for (final c in ((call.arguments as Map)['chats'] as List)) Map<String, String>.from(c as Map)];
-          return {'openSuspicious': trustOpen, 'chats': trustChats};
+          return {'openSuspicious': trustOpen, 'chats': trustChats, 'recent': trustRecent};
         case 'permAskAll': // "Allow all": the pop-up permissions in one request; the fake user taps Allow on each
           final asked = [if (!notifPermission) 'notifications', if (!phone) 'phone', if (!permContacts) 'contacts', if (!permCallLog) 'callLog'];
           notifPermission = phone = permContacts = permCallLog = true;

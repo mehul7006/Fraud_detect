@@ -158,8 +158,31 @@ object ApkGuard {
             val stamp = f.length() * 31 + f.lastModified()
             if (checked[f.absolutePath] == stamp) return null
             if (!isInstaller(f)) { if (checked.size > 5000) checked.clear(); checked[f.absolutePath] = stamp; return null }
+            // owner request 2026-12-05: a file a TRUSTED chat just sent (its name was in that chat's notification) stays
+            // where it is - only a known malware sample (server: MALICIOUS, e.g. a known fingerprint or "x.pdf.apk")
+            // is still taken out. Checked off the watcher thread; offline = left alone (the owner trusts the sender).
+            if (LinkTrust.isTrustedFile(ctx, f.name)) {
+                checked[f.absolutePath] = stamp
+                Thread { trustedFileCheck(ctx, f, src, alert) }.start()
+                return null
+            }
             return quarantine(ctx, f, src).also { if (alert) alertOne(ctx, it) }
         } catch (e: Exception) { android.util.Log.w(TAG, "judge failed: ${e.javaClass.simpleName}"); return null }
+    }
+
+    /** A trusted chat's file: asks the server about its fingerprint; only MALICIOUS (known malware / disguised name)
+     *  takes it out. Logged without the file name. */
+    private fun trustedFileCheck(ctx: Context, f: File, src: String, alert: Boolean) {
+        val verdict = try {
+            val (code, body) = BackgroundScanner.request(ctx, "/scan/file", org.json.JSONObject()
+                .put("sha256", FileScanner.sha256(f)).put("fileName", f.name).put("sizeBytes", f.length()).put("sourceApp", src))
+            if (code == 200 && body != null) org.json.JSONObject(body).optString("verdict") else null
+        } catch (e: Exception) { null }
+        android.util.Log.i(TAG, "file from a trusted chat: server verdict=${verdict ?: "none (offline)"}")
+        if (verdict == "MALICIOUS" && f.isFile) synchronized(this) {
+            val x = quarantine(ctx, f, src)
+            if (alert) alertOne(ctx, x)
+        }
     }
 
     fun isInstaller(f: File): Boolean {

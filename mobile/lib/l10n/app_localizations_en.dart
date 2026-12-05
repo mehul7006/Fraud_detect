@@ -3337,7 +3337,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trustChatsBody =>
-      'Suspicious links from these chats are not flagged and open normally. Known fake sites are still warned about - a friend\'s hacked account is a common trick. WhatsApp: the phone number. Telegram and others: the chat or channel name exactly as shown (Telegram does not share user IDs with other apps). Anyone can copy a name, so prefer numbers.';
+      'Links and files (PDF, documents, APK) from these chats are not flagged: suspicious links open normally and their files stay where they are. Only a known fake site or known malware is still stopped - a friend\'s hacked account is a common trick. WhatsApp: the phone number. Telegram and others: the chat or channel name exactly as shown (Telegram does not share user IDs with other apps). Anyone can copy a name, so prefer numbers.';
 
   @override
   String get trustChatApp => 'App';
@@ -3380,4 +3380,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trustAppAny => 'Any app';
+
+  @override
+  String get trustRecentTitle => 'Recently seen chats - tap one to trust it';
+
+  @override
+  String trustListTitle(int n) {
+    return 'Trusted ($n) - tap ✕ to check that chat again';
+  }
 }

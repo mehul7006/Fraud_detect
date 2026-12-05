@@ -73,7 +73,9 @@ object FileScanner {
             mapOf(
                 "path" to f.absolutePath, "fileName" to f.name, "sizeBytes" to f.length(),
                 "sha256" to sha256(f), "headerHex" to header(f), "sourceApp" to src,
-                "flags" to ContentFlagger.flags(f)
+                "flags" to ContentFlagger.flags(f),
+                // owner request 2026-12-05: sent by a trusted chat -> only a MALICIOUS verdict is shown (LinkTrust)
+                "trusted" to (try { LinkTrust.isTrustedFile(ctx, f.name) } catch (_: Exception) { false })
             )
         }
     }

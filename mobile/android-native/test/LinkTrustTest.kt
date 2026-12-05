@@ -61,6 +61,21 @@ class LinkTrustTest {
         assertEquals("after the hour: blocked again", DomainGuard.Action.BLOCK_VERDICT, g.decide("odd-deal.xyz"))
     }
 
+    @Test fun fileNamesAreFoundInChatNotifications() {
+        assertEquals(listOf("Invoice March.pdf"), LinkTrust.fileNamesIn("📄 Invoice March.pdf"))
+        assertEquals(listOf("wedding_card.apk"), LinkTrust.fileNamesIn("Rahul: wedding_card.apk"))
+        assertEquals(listOf("report.docx", "photo.jpg"), LinkTrust.fileNamesIn("report.docx, photo.jpg"))
+        assertEquals(emptyList<String>(), LinkTrust.fileNamesIn("see you at 5.30 pm"))
+        assertEquals("a web link is not a file", emptyList<String>(), LinkTrust.fileNamesIn("https://flipkart.com/offer"))
+    }
+
+    @Test fun appOfAPackage() {
+        assertEquals("whatsapp", LinkTrust.appOf("com.whatsapp.w4b", false))
+        assertEquals("telegram", LinkTrust.appOf("org.telegram.messenger", false))
+        assertEquals("sms", LinkTrust.appOf("com.google.android.apps.messaging", true))
+        assertNull("not a messaging app", LinkTrust.appOf("com.android.chrome", false))
+    }
+
     @Test fun everyHandledTrustMethodIsRouted() {
         val src = listOf("src/main/kotlin/com/fraudshield/app/TrustChannel.kt", "../android-native/kotlin/TrustChannel.kt",
             "../../android-native/kotlin/TrustChannel.kt").map(::File).first { it.exists() }.readText()

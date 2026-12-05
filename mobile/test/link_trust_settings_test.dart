@@ -59,6 +59,23 @@ void main() {
     expect(native.trustChats, [{'app': 'telegram', 'id': 'Deals India'}]);
   });
 
+  testWidgets('recently seen chats are shown; one tap trusts it, ✕ checks it again', (t) async {
+    native.trustRecent = [{'app': 'telegram', 'id': 'Deals India', 'at': '1'}, {'app': 'whatsapp', 'id': 'Mummy Ji', 'at': '2'}];
+    await open(t);
+    expect(find.text('Recently seen chats - tap one to trust it'), findsOneWidget);
+    await t.tap(find.byKey(const Key('trust-recent-telegram-Deals India')));
+    await t.pumpAndSettle();
+    expect(native.trustChats, [{'app': 'telegram', 'id': 'Deals India'}]);
+    expect(find.byKey(const Key('trust-recent-telegram-Deals India')), findsNothing, reason: 'trusted: no longer offered');
+    expect(find.byKey(const Key('trust-chat-telegram-Deals India')), findsOneWidget);
+    expect(find.textContaining('Trusted (1)'), findsOneWidget);
+    // remove it: checks start again, and it is offered again
+    await t.tap(find.byTooltip('Remove Deals India'));
+    await t.pumpAndSettle();
+    expect(native.trustChats, isEmpty);
+    expect(find.byKey(const Key('trust-recent-telegram-Deals India')), findsOneWidget);
+  });
+
   testWidgets('an empty entry is refused with a hint', (t) async {
     await open(t);
     await t.tap(find.byKey(const Key('trust-chat-add')));

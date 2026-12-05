@@ -5783,7 +5783,7 @@ abstract class AppLocalizations {
   /// No description provided for @trustChatsBody.
   ///
   /// In en, this message translates to:
-  /// **'Suspicious links from these chats are not flagged and open normally. Known fake sites are still warned about - a friend\'s hacked account is a common trick. WhatsApp: the phone number. Telegram and others: the chat or channel name exactly as shown (Telegram does not share user IDs with other apps). Anyone can copy a name, so prefer numbers.'**
+  /// **'Links and files (PDF, documents, APK) from these chats are not flagged: suspicious links open normally and their files stay where they are. Only a known fake site or known malware is still stopped - a friend\'s hacked account is a common trick. WhatsApp: the phone number. Telegram and others: the chat or channel name exactly as shown (Telegram does not share user IDs with other apps). Anyone can copy a name, so prefer numbers.'**
   String get trustChatsBody;
 
   /// No description provided for @trustChatApp.
@@ -5863,6 +5863,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Any app'**
   String get trustAppAny;
+
+  /// No description provided for @trustRecentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently seen chats - tap one to trust it'**
+  String get trustRecentTitle;
+
+  /// No description provided for @trustListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted ({n}) - tap ✕ to check that chat again'**
+  String trustListTitle(int n);
 }
 
 class _AppLocalizationsDelegate

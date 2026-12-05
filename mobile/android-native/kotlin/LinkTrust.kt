@@ -98,6 +98,53 @@ object LinkTrust {
         JSONObject(prefs(ctx).getString("last_urls", "{}")!!).optString(host.lowercase()).ifBlank { "https://$host/" }
     } catch (_: Exception) { "https://$host/" }
 
+    // ---- owner request 2026-12-05 (2): see the chat names, and trust FILES from trusted chats too ----
+
+    /** The messaging app a package belongs to (whatsapp, telegram ...), "sms" for the phone's SMS app, null otherwise. */
+    fun appOf(pkg: String, isSmsApp: Boolean): String? =
+        if (isSmsApp) "sms" else APPS.entries.firstOrNull { pkg in it.value }?.key
+
+    /** File names in a notification text ("📄 Invoice.pdf", "wedding card.apk"). */
+    private val FILE = Regex("""([\p{L}\p{N}_\-.()\[\] ]{1,120}?\.(?:apk|apks|xapk|apkm|pdf|docx?|xlsx?|pptx?|csv|txt|zip|rar|7z|jpe?g|png|mp4|mp3|opus))\b""",
+        RegexOption.IGNORE_CASE)
+    fun fileNamesIn(text: String): List<String> =
+        FILE.findAll(text).map { it.groupValues[1].trim().replace(Regex("""^[^\p{L}\p{N}]+"""), "") }
+            .filter { it.length > 4 }.distinct().take(5).toList()
+
+    /** Recent chats as lines "app<TAB>name<TAB>lastSeen" (newest first, max 40): shown in Settings to tap and trust. */
+    fun recordChat(ctx: Context, app: String, name: String, now: Long = System.currentTimeMillis()) {
+        val n = name.replace('\t', ' ').replace('\n', ' ').trim().take(80)
+        if (n.isBlank()) return
+        val p = prefs(ctx)
+        val rows = (p.getString("recent_chats", "") ?: "").split("\n").filter { it.isNotBlank() }
+            .filterNot { it.startsWith("$app\t$n\t") }
+        val next = (listOf("$app\t$n\t$now") + rows).take(40)
+        p.edit().putString("recent_chats", next.joinToString("\n")).apply()
+    }
+
+    fun recentChats(ctx: Context): List<Map<String, String>> =
+        (prefs(ctx).getString("recent_chats", "") ?: "").split("\n").mapNotNull { r ->
+            val c = r.split("\t"); if (c.size < 3) null else mapOf("app" to c[0], "id" to c[1], "at" to c[2])
+        }
+
+    /** A file a trusted chat just sent (its name was in that chat's notification): not quarantined / not flagged,
+     *  unless its fingerprint is a known malware sample. Remembered 48 hours. */
+    const val TRUSTED_FILE_MS = 48 * 3600_000L
+    fun rememberTrustedFile(ctx: Context, name: String, now: Long = System.currentTimeMillis()) {
+        val p = prefs(ctx)
+        val rows = (p.getString("trusted_files", "") ?: "").split("\n").filter { it.isNotBlank() }
+            .filter { (it.substringAfterLast('\t').toLongOrNull() ?: 0) > now }.filterNot { it.startsWith(norm(name) + "\t") }
+        p.edit().putString("trusted_files", (listOf(norm(name) + "\t" + (now + TRUSTED_FILE_MS)) + rows).take(200).joinToString("\n")).apply()
+    }
+
+    /** WhatsApp / Telegram may save "Invoice.pdf" as "Invoice (1).pdf": compared without the copy number. */
+    fun isTrustedFile(ctx: Context, fileName: String, now: Long = System.currentTimeMillis()): Boolean {
+        val want = setOf(norm(fileName), norm(fileName.replace(Regex("""\s*[(\-]\d{1,3}\)?(?=\.[A-Za-z0-9]+$)"""), "")))
+        return (prefs(ctx).getString("trusted_files", "") ?: "").split("\n").any { r ->
+            val i = r.lastIndexOf('\t'); i > 0 && r.substring(0, i) in want && (r.substring(i + 1).toLongOrNull() ?: 0) > now
+        }
+    }
+
     fun settings(ctx: Context): Map<String, Any> = mapOf("openSuspicious" to openSuspicious(ctx),
-        "chats" to chats(ctx).map { mapOf("app" to it.app, "id" to it.id) })
+        "chats" to chats(ctx).map { mapOf("app" to it.app, "id" to it.id) }, "recent" to recentChats(ctx))
 }

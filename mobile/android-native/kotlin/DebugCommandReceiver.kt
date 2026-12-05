@@ -163,6 +163,16 @@ class DebugCommandReceiver : BroadcastReceiver() {
         "accessWatch" -> "gained=${AccessGuard.watch(ctx)} autoBlocked=${AccessGuard.autoBlocked(ctx)}"
         // 14.3 signed model update: version before -> after, and a scam test sentence through the model in use
         "classify" -> MessageClassifier.get(ctx).classify(arg).let { "scam=${"%.2f".format(it.scamProbability)} ${it.category}" }
+        // owner request 2026-12-05: end-to-end test of trusted chats / "open suspicious links" (debug builds only)
+        "trustChat" -> {
+            val app = arg.substringBefore('|'); val id = arg.substringAfter('|')
+            val rest = LinkTrust.chats(ctx).filterNot { it.app == app && it.id == id }
+            LinkTrust.setChats(ctx, if (on) rest + LinkTrust.Chat(app, id) else rest)
+            "trustedChats=${LinkTrust.chats(ctx).size}"
+        }
+        "trustOpen" -> { LinkTrust.setOpenSuspicious(ctx, on); "openSuspicious=${LinkTrust.openSuspicious(ctx)}" }
+        "trustState" -> "open=${LinkTrust.openSuspicious(ctx)} chats=${LinkTrust.chats(ctx).size} recent=${LinkTrust.recentChats(ctx).size} " +
+            "trustedFile(card.apk)=${LinkTrust.isTrustedFile(ctx, "card.apk")}"
         "modelSync" -> {
             val before = ModelUpdater.version(ctx); val after = ModelUpdater.sync(ctx)
             val r = MessageClassifier.get(ctx).classify("Dear customer your SBI account will be blocked today, update KYC now")

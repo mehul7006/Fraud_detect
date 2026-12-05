@@ -149,12 +149,21 @@ class AdNotificationListener : NotificationListenerService() {
         // is not possible it is queued for the app exactly as before.
         val queue: (JSONObject) -> Unit = { addEvent(prefs, it) }
         val links = UrlExtractor.extract(text).take(5).filter { firstSeenRecently(it, now) }
-        // owner request 2026-12-05: links from a chat the owner trusts (Settings > Trusted chats) - see LinkTrust
-        val trustedChat = links.isNotEmpty() && try {
-            val names = listOf("android.title", "android.conversationTitle", "android.subText", "android.title.big")
+        // owner request 2026-12-05: links AND files from a chat the owner trusts (Settings > Trusted chats) - LinkTrust
+        val chatNames = try {
+            listOf("android.title", "android.conversationTitle", "android.subText", "android.title.big")
                 .mapNotNull { extras.getCharSequence(it)?.toString() }
-            LinkTrust.matches(LinkTrust.chats(this), pkg, isSmsApp(pkg), names) { number -> contactNames(number) }
+        } catch (_: Throwable) { emptyList() }
+        val chatApp = LinkTrust.appOf(pkg, isSmsApp(pkg))
+        if (chatApp != null) try { // the chat's NAME only (never the message), so Settings can offer it to trust
+            (extras.getCharSequence("android.conversationTitle") ?: extras.getCharSequence("android.title"))
+                ?.toString()?.let { LinkTrust.recordChat(this, chatApp, it) }
+        } catch (_: Throwable) { }
+        val files = try { LinkTrust.fileNamesIn(text) } catch (_: Throwable) { emptyList() }
+        val trustedChat = (links.isNotEmpty() || files.isNotEmpty()) && try {
+            LinkTrust.matches(LinkTrust.chats(this), pkg, isSmsApp(pkg), chatNames) { number -> contactNames(number) }
         } catch (_: Throwable) { false }
+        if (trustedChat) files.forEach { LinkTrust.rememberTrustedFile(this, it) }
         links.forEach { url ->
             if (!BackgroundScanner.onLink(this, url, pkg, queue, trustedChat))
                 queue(JSONObject().put("kind", "LINK").put("pkg", pkg).put("url", url).put("trusted", trustedChat))

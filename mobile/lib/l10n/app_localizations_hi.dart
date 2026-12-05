@@ -3322,7 +3322,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get trustChatsBody =>
-      'इन चैट से आए संदिग्ध लिंक पर चेतावनी नहीं आएगी और वे सामान्य रूप से खुलेंगे। जानी-पहचानी नकली साइटों पर चेतावनी फिर भी आएगी - दोस्त का हैक हुआ खाता एक आम चाल है। WhatsApp: फ़ोन नंबर। Telegram और बाकी: चैट या चैनल का नाम, जैसा दिखता है (Telegram दूसरे ऐप को यूज़र ID नहीं देता)। नाम कोई भी कॉपी कर सकता है, इसलिए नंबर बेहतर है।';
+      'इन चैट से आए लिंक और फ़ाइलें (PDF, दस्तावेज़, APK) नहीं रोकी जाएँगी: संदिग्ध लिंक सामान्य रूप से खुलेंगे और फ़ाइलें जहाँ हैं वहीं रहेंगी। सिर्फ़ जानी-पहचानी नकली साइट या जाना-पहचाना मैलवेयर फिर भी रोका जाएगा - दोस्त का हैक हुआ खाता एक आम चाल है। WhatsApp: फ़ोन नंबर। Telegram और बाकी: चैट या चैनल का नाम, जैसा दिखता है (Telegram दूसरे ऐप को यूज़र ID नहीं देता)। नाम कोई भी कॉपी कर सकता है, इसलिए नंबर बेहतर है।';
 
   @override
   String get trustChatApp => 'ऐप';
@@ -3365,4 +3365,12 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get trustAppAny => 'कोई भी ऐप';
+
+  @override
+  String get trustRecentTitle => 'हाल में दिखी चैट - भरोसा करने के लिए दबाएँ';
+
+  @override
+  String trustListTitle(int n) {
+    return 'भरोसेमंद ($n) - उस चैट की जाँच फिर शुरू करने के लिए ✕ दबाएँ';
+  }
 }

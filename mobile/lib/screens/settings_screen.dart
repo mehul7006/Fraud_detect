@@ -36,6 +36,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // owner request 2026-12-05: suspicious links - open after a warning, trusted chats (LinkTrust.kt)
   bool _openSuspicious = false;
   List<Map<String, String>> _chats = [];
+  List<Map<String, String>> _recent = []; // chat names seen in recent notifications (on the phone only)
   String _chatApp = 'whatsapp';
   final _chatId = TextEditingController();
   String? _chatError;
@@ -77,6 +78,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _applyTrust(Map<String, dynamic> t) {
     _openSuspicious = t['openSuspicious'] == true;
     _chats = ((t['chats'] as List?) ?? const []).map((e) => Map<String, String>.from((e as Map).map((k, v) => MapEntry('$k', '$v')))).toList();
+    _recent = ((t['recent'] as List?) ?? const []).map((e) => Map<String, String>.from((e as Map).map((k, v) => MapEntry('$k', '$v')))).toList();
   }
 
   Future<void> _setChats(List<Map<String, String>> chats) async {
@@ -309,6 +311,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     IconButton(key: const Key('trust-chat-add'), icon: Icon(Icons.add_circle_rounded, color: Theme.of(context).colorScheme.primary, size: 32),
                         tooltip: context.l10n.trustChatAdd, onPressed: _addChat),
                   ]),
+                  // tap a chat FraudShield saw in a notification - its name then matches exactly
+                  if (_recent.any((r) => !_chats.any((c) => c['app'] == r['app'] && c['id'] == r['id']))) ...[
+                    Padding(padding: const EdgeInsets.only(top: 8, bottom: 4), child: Text(context.l10n.trustRecentTitle,
+                        style: Theme.of(context).textTheme.labelLarge)),
+                    Wrap(spacing: 6, runSpacing: 4, children: [
+                      for (final r in _recent.where((r) => !_chats.any((c) => c['app'] == r['app'] && c['id'] == r['id'])).take(15))
+                        ActionChip(
+                          key: Key('trust-recent-${r['app']}-${r['id']}'),
+                          avatar: const Icon(Icons.add_rounded, size: 18),
+                          label: Text('${r['id']} · ${_appName(r['app'] ?? 'any')}'),
+                          onPressed: () => _setChats([..._chats, {'app': r['app'] ?? 'any', 'id': r['id'] ?? ''}]),
+                        ),
+                    ]),
+                  ],
+                  if (_chats.isNotEmpty)
+                    Padding(padding: const EdgeInsets.only(top: 8), child: Text(context.l10n.trustListTitle(_chats.length),
+                        style: Theme.of(context).textTheme.labelLarge)),
                   for (final c in _chats)
                     ListTile(
                       key: Key('trust-chat-${c['app']}-${c['id']}'),
