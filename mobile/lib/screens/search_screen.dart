@@ -15,6 +15,7 @@ import 'drills_screen.dart';
 import 'guardian_screen.dart';
 import 'leak_check_screen.dart';
 import 'leftover_screen.dart';
+import 'link_trust_screen.dart';
 import 'notifications_screen.dart';
 import 'permissions_screen.dart';
 import 'phone_access_screen.dart';
@@ -71,6 +72,16 @@ List<SearchEntry> featureIndex({required ProtectionEngine engine, ApiClient? api
           Icons.timeline_rounded, Feature.web, (_) => const BlockTimelineScreen()),
       SearchEntry('Which apps contact which sites', 'कौन सा ऐप किस साइट से जुड़ता है', 'Internet use per app', 'हर ऐप का इंटरनेट',
           ['traffic', 'apps internet', 'top apps', 'data'], Icons.lan_rounded, Feature.web, (_) => const TopAppsScreen()),
+      // owner request 2026-12-05: easy to find - "trusted", a WhatsApp number, "open link", "allow link" ...
+      SearchEntry('Trusted chats', 'भरोसेमंद चैट', 'Links and files from family and friends are not flagged',
+          'परिवार और दोस्तों के लिंक और फ़ाइलें नहीं रोकी जातीं',
+          ['trusted', 'trust', 'chat', 'whatsapp number', 'telegram channel', 'group', 'friend', 'family', 'allow', 'file', 'pdf', 'apk',
+            'भरोसा', 'भरोसेमंद', 'चैट', 'दोस्त', 'परिवार'],
+          Icons.forum_rounded, Feature.message, (_) => const LinkTrustScreen()),
+      SearchEntry('Open suspicious links after a warning', 'चेतावनी के बाद संदिग्ध लिंक खोलें', 'Blocked, or "Open anyway" after you confirm',
+          'रोके जाएँ, या पुष्टि के बाद "फिर भी खोलें"',
+          ['open link', 'open anyway', 'allow link', 'suspicious', 'blocked site', 'unblock', 'link', 'संदिग्ध', 'लिंक', 'खोलें'],
+          Icons.link_rounded, Feature.web, (_) => const LinkTrustScreen()),
       SearchEntry('Call guard', 'कॉल गार्ड', 'Block scam calls, blocked numbers, trusted numbers', 'ठगी वाली कॉल रोकें, ब्लॉक / भरोसेमंद नंबर',
           ['call', 'calls', 'spam', 'block number', 'unknown caller', 'caller id', 'कॉल', 'नंबर', 'स्पैम'],
           Icons.phone_locked_rounded, Feature.call, (_) => const CallGuardSettingsScreen()),

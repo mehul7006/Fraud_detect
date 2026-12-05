@@ -134,7 +134,10 @@ object BackgroundScanner {
                 val rt = now.refresh ?: return first
                 val (code, body) = send(s.apiBase, "/auth/refresh", JSONObject().put("refreshToken", rt), null)
                 if (code != 200 || body == null) {
-                    if (code == 401) BackgroundSession.clear(ctx) // refused: wait for the app to hand over a new session
+                    if (code == 401) { // refused: wait for the app to hand over a new session; tell the person why
+                        BackgroundSession.clear(ctx)
+                        try { HealthWatch.sessionEnded(ctx, otherPhone = body?.contains("another phone") == true) } catch (_: Exception) { }
+                    }
                     return first
                 }
                 val j = JSONObject(body)

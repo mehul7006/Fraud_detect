@@ -150,7 +150,7 @@ object BlockOverlay {
                         text = if (hi) "हाँ, खोलें" else "Yes, open it"
                         isAllCaps = false
                         setOnClickListener {
-                            FraudVpnService.guard.allowFor(domain, LinkTrust.OPEN_ANYWAY_MS)
+                            FraudVpnService.guard.openAnyway(domain, LinkTrust.OPEN_ANYWAY_MS)
                             FraudVpnService.cache.clear()
                             hide(ctx)
                             try {
@@ -165,6 +165,10 @@ object BlockOverlay {
                 }
             }
             card.addView(anyway, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.END })
+        } else if (site[BlockedSite.SUSPICIOUS] == "1") {
+            // where the choice is (owner request 2026-12-05: easy to find) - the person decides, FraudShield does not open it
+            card.addView(text(if (hi) "भेजने वाले को जानते हैं? FraudShield > लिंक सुरक्षा में \"चेतावनी के बाद संदिग्ध लिंक खोलने दें\" चालू करें, या उस चैट को भरोसेमंद चैट में जोड़ें।"
+                else "Know the sender? In FraudShield > Link protection, switch on \"Let me open suspicious links after a warning\", or add that chat to Trusted chats.", 13f, Color.parseColor("#6B7280")))
         }
 
         val scroll = ScrollView(ctx).apply { addView(card) }

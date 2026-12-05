@@ -83,4 +83,18 @@ class LinkTrustTest {
         assertEquals(3, handled.size)
         assertEquals(emptySet<String>(), handled - TrustChannel.METHODS)
     }
+
+    /** Device test 2026-12-05: the block page was for m.site.top, the verdict on site.top - both must open. */
+    @Test fun openAnyway_alsoOpensTheSuspiciousParent_neverAFakeOne() {
+        val now = 5_000_000L
+        val g = DomainGuard { now }
+        g.remember("cheap-deals.top", DomainGuard.Verdict(true, null, null, now, suspicious = true))
+        g.openAnyway("m.cheap-deals.top", LinkTrust.OPEN_ANYWAY_MS)
+        assertEquals(DomainGuard.Action.ALLOW, g.decide("m.cheap-deals.top"))
+        assertEquals(DomainGuard.Action.ALLOW, g.decide("cheap-deals.top"))
+        val f = DomainGuard { now }
+        f.remember("sbi-kyc.top", DomainGuard.Verdict(true, "SBI", null, now))
+        f.openAnyway("m.sbi-kyc.top", LinkTrust.OPEN_ANYWAY_MS)
+        assertEquals("a brand copy stays blocked", DomainGuard.Action.BLOCK_VERDICT, f.decide("sbi-kyc.top"))
+    }
 }

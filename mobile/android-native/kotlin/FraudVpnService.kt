@@ -287,14 +287,8 @@ class FraudVpnService : VpnService() {
         ed.apply()
         if (ap.all.size > 400) trimAlertPrefs(ap, now)
         val app = UidResolver.label(this, uid)
-        val title = if (v?.brand != null) "Blocked fake ${v.brand} site" else "Blocked dangerous site"
-        val body = buildString {
-            append(name)
-            if (v?.brand != null) append(" looks like ${v.brand} but is not ${v.brand}.")
-            else append(" is on the list of fake / scam sites.")
-            if (v?.officialUrl != null) append(" Real site: ${v.officialUrl}")
-            if (app != null) append("\nOpened by: $app")
-        }
+        val (title, body) = BlockPagePolicy.note(name, v?.brand, v?.officialUrl, v?.suspicious == true, app,
+            canOpenAnyway = LinkTrust.openSuspicious(this), hi = CallNotifier.hindi())
         val site = mapOf(BlockedSite.DOMAIN to name, BlockedSite.BRAND to (v?.brand ?: ""), BlockedSite.OFFICIAL to (v?.officialUrl ?: ""),
             BlockedSite.APP to (app ?: ""), BlockedSite.SUSPICIOUS to (if (v?.suspicious == true) "1" else ""))
         if (notify) {

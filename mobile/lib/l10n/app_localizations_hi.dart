@@ -3373,4 +3373,46 @@ class AppLocalizationsHi extends AppLocalizations {
   String trustListTitle(int n) {
     return 'भरोसेमंद ($n) - उस चैट की जाँच फिर शुरू करने के लिए ✕ दबाएँ';
   }
+
+  @override
+  String get ltGuideTitle => 'लिंक सुरक्षा कैसे काम करती है';
+
+  @override
+  String get ltGuide1 =>
+      'WhatsApp, Telegram, SMS और दूसरे ऐप में आने वाला हर लिंक FraudShield जाँचता है।';
+
+  @override
+  String get ltGuide2 =>
+      'जानी-पहचानी नकली साइटें (नकली बैंक या KYC पेज) हमेशा रोकी जाती हैं - हर ब्राउज़र और ऐप में।';
+
+  @override
+  String get ltGuide3 =>
+      'संदिग्ध लिंक रोके जाते हैं। आप चाहें तो वे चेतावनी के बाद खुल सकते हैं - नीचे आप चुनें।';
+
+  @override
+  String get ltGuide4 =>
+      'भरोसेमंद चैट: यहाँ जोड़े गए परिवार और दोस्तों के लिंक और फ़ाइलें नहीं रोकी जातीं।';
+
+  @override
+  String get ltNoAccessTitle => 'लिंक जाँच बंद है';
+
+  @override
+  String get ltNoAccessBody =>
+      'आपकी चैट के लिंक देखने के लिए FraudShield को सूचना की अनुमति चाहिए।';
+
+  @override
+  String get ltNoAccessAction => 'चालू करें';
+
+  @override
+  String get ltTileTitle => 'भरोसेमंद चैट और संदिग्ध लिंक';
+
+  @override
+  String ltTileBlocked(int n) {
+    return '$n भरोसेमंद चैट · संदिग्ध लिंक रोके जाते हैं';
+  }
+
+  @override
+  String ltTileOpen(int n) {
+    return '$n भरोसेमंद चैट · संदिग्ध लिंक चेतावनी के बाद खुलते हैं';
+  }
 }

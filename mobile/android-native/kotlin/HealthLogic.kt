@@ -16,6 +16,12 @@ object HealthLogic {
         val everSignedIn: Boolean = true,
     )
 
+    /** The SESSION notification. [otherPhone]: the server ended it because the account signed in on another phone
+     *  (one phone at a time) - said plainly, so it does not look like a fault. */
+    fun sessionMessage(otherPhone: Boolean): Pair<String, String> = if (otherPhone)
+        "FraudShield was signed in on another phone" to "Your account protects one phone at a time, so background checks stopped on this phone. Tap to sign in here again."
+    else "FraudShield is signed out" to "Background checks need you to sign in again. Tap to open FraudShield."
+
     const val SERVER_STALE_MS = 12L * 3600_000
     const val LIST_STALE_MS = 48L * 3600_000
 

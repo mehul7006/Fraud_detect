@@ -30,6 +30,7 @@ import 'settings_screen.dart';
 import 'sms_audit_screen.dart';
 import 'sms_forwarding_screen.dart';
 import 'takeover_wizard_screen.dart';
+import 'link_trust_screen.dart';
 import 'notifications_screen.dart';
 import 'search_screen.dart';
 import 'threats_screen.dart';
@@ -336,8 +337,11 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
                       onTap: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const VpnStateScreen())); _refreshPerms(); },
                     ),
                     const BlockedForYouTile(), // owner request 2026-12-03: what FraudShield did for you today -> every block
-                    _tile(Icons.link_rounded, Feature.web, l.linkProtection, _notifAccess ? l.statusOn : l.statusOff, bad: !_notifAccess),
-                    _tile(Icons.insert_drive_file_rounded, Feature.files, l.fileProtection, _filesAccess ? l.statusOn : l.statusOff, bad: !_filesAccess,
+                    // owner request 2026-12-05: tap = how link checks work, "open after a warning", trusted chats
+                    _tile(Icons.link_rounded, Feature.web, l.linkProtection, _notifAccess ? l.statusOn : l.statusOff, bad: !_notifAccess, opens: true,
+                        onTap: () async { await _open(const LinkTrustScreen()); _refreshPerms(); }),
+                    const LinkTrustTile(),
+                    _tile(Icons.insert_drive_file_rounded, Feature.files, l.fileProtection, _filesAccess ? l.statusOn : l.statusOff, bad: !_filesAccess, opens: true,
                         onTap: () => _open(const AppGuardScreen())), // owner 2026-12-01: what was blocked + settings
                   ]),
 
@@ -474,13 +478,13 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     return context.l10n.fwdCarrierSaid(shown);
   }
 
-  Widget _tile(IconData i, Feature f, String t, String? s, {VoidCallback? onTap, bool bad = false}) {
+  Widget _tile(IconData i, Feature f, String t, String? s, {VoidCallback? onTap, bool bad = false, bool opens = false}) {
     final v = s == 'ERROR' ? context.l10n.couldntCheck : s ?? context.l10n.checking;
     final known = s != null && s != 'ERROR';
     return FeatureTile(
       icon: i, feature: f, title: t, status: v,
       tone: !known ? Tone.neutral : (bad ? Tone.danger : Tone.safe),
-      onTap: onTap, trailingIcon: onTap == null ? null : Icons.refresh_rounded,
+      onTap: onTap, trailingIcon: onTap == null ? null : opens ? Icons.chevron_right_rounded : Icons.refresh_rounded,
     );
   }
 }

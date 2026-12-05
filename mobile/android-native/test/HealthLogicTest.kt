@@ -49,4 +49,10 @@ class HealthLogicTest {
     }
 
     private fun assertEquals(e: Any, a: Any, msg: String) = org.junit.Assert.assertEquals(msg, e, a)
+
+    /** One phone at a time: the background notice says WHY it stopped. */
+    @Test fun sessionMessage_namesTheOtherPhone() {
+        assertEquals("FraudShield was signed in on another phone", HealthLogic.sessionMessage(true).first)
+        assertEquals("FraudShield is signed out", HealthLogic.sessionMessage(false).first)
+    }
 }

@@ -3388,4 +3388,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String trustListTitle(int n) {
     return 'Trusted ($n) - tap ✕ to check that chat again';
   }
+
+  @override
+  String get ltGuideTitle => 'How link protection works';
+
+  @override
+  String get ltGuide1 =>
+      'FraudShield checks every link that arrives in WhatsApp, Telegram, SMS and other apps.';
+
+  @override
+  String get ltGuide2 =>
+      'Known fake sites (a fake bank or KYC page) are always blocked - in every browser and app.';
+
+  @override
+  String get ltGuide3 =>
+      'Suspicious links are blocked. If you like, they can open after a warning - your choice below.';
+
+  @override
+  String get ltGuide4 =>
+      'Trusted chats: links and files from family and friends you add here are not flagged.';
+
+  @override
+  String get ltNoAccessTitle => 'Link checks are off';
+
+  @override
+  String get ltNoAccessBody =>
+      'FraudShield needs notification access to see the links in your chats.';
+
+  @override
+  String get ltNoAccessAction => 'Turn on';
+
+  @override
+  String get ltTileTitle => 'Trusted chats & suspicious links';
+
+  @override
+  String ltTileBlocked(int n) {
+    return '$n trusted chats · suspicious links blocked';
+  }
+
+  @override
+  String ltTileOpen(int n) {
+    return '$n trusted chats · suspicious links open after a warning';
+  }
 }

@@ -5875,6 +5875,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Trusted ({n}) - tap ✕ to check that chat again'**
   String trustListTitle(int n);
+
+  /// No description provided for @ltGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How link protection works'**
+  String get ltGuideTitle;
+
+  /// No description provided for @ltGuide1.
+  ///
+  /// In en, this message translates to:
+  /// **'FraudShield checks every link that arrives in WhatsApp, Telegram, SMS and other apps.'**
+  String get ltGuide1;
+
+  /// No description provided for @ltGuide2.
+  ///
+  /// In en, this message translates to:
+  /// **'Known fake sites (a fake bank or KYC page) are always blocked - in every browser and app.'**
+  String get ltGuide2;
+
+  /// No description provided for @ltGuide3.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspicious links are blocked. If you like, they can open after a warning - your choice below.'**
+  String get ltGuide3;
+
+  /// No description provided for @ltGuide4.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted chats: links and files from family and friends you add here are not flagged.'**
+  String get ltGuide4;
+
+  /// No description provided for @ltNoAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link checks are off'**
+  String get ltNoAccessTitle;
+
+  /// No description provided for @ltNoAccessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'FraudShield needs notification access to see the links in your chats.'**
+  String get ltNoAccessBody;
+
+  /// No description provided for @ltNoAccessAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get ltNoAccessAction;
+
+  /// No description provided for @ltTileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted chats & suspicious links'**
+  String get ltTileTitle;
+
+  /// No description provided for @ltTileBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} trusted chats · suspicious links blocked'**
+  String ltTileBlocked(int n);
+
+  /// No description provided for @ltTileOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} trusted chats · suspicious links open after a warning'**
+  String ltTileOpen(int n);
 }
 
 class _AppLocalizationsDelegate

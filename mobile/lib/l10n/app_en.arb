@@ -1552,5 +1552,18 @@
   "@trustChatRemove": {"placeholders": {"name": {"type": "String"}}},
   "trustRecentTitle": "Recently seen chats - tap one to trust it",
   "trustListTitle": "Trusted ({n}) - tap ✕ to check that chat again",
-  "@trustListTitle": {"placeholders": {"n": {"type": "int"}}}
+  "@trustListTitle": {"placeholders": {"n": {"type": "int"}}},
+  "ltGuideTitle": "How link protection works",
+  "ltGuide1": "FraudShield checks every link that arrives in WhatsApp, Telegram, SMS and other apps.",
+  "ltGuide2": "Known fake sites (a fake bank or KYC page) are always blocked - in every browser and app.",
+  "ltGuide3": "Suspicious links are blocked. If you like, they can open after a warning - your choice below.",
+  "ltGuide4": "Trusted chats: links and files from family and friends you add here are not flagged.",
+  "ltNoAccessTitle": "Link checks are off",
+  "ltNoAccessBody": "FraudShield needs notification access to see the links in your chats.",
+  "ltNoAccessAction": "Turn on",
+  "ltTileTitle": "Trusted chats & suspicious links",
+  "ltTileBlocked": "{n} trusted chats · suspicious links blocked",
+  "ltTileOpen": "{n} trusted chats · suspicious links open after a warning",
+  "@ltTileBlocked": {"placeholders": {"n": {"type": "int"}}},
+  "@ltTileOpen": {"placeholders": {"n": {"type": "int"}}}
 }

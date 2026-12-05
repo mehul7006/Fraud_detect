@@ -12,6 +12,31 @@ import android.os.Build
  * Look-ups from an app in the background bring the page back at most once a minute, so nothing floods the screen.
  */
 object BlockPagePolicy {
+    /** Title + text of the "site blocked" notification. A merely SUSPICIOUS site is not called "on the list of fake
+     *  sites" (device test 2026-12-05) - and the person is told where "open after a warning" is. */
+    fun note(name: String, brand: String?, official: String?, suspicious: Boolean, app: String?, canOpenAnyway: Boolean, hi: Boolean): Pair<String, String> {
+        val title = when {
+            brand != null -> if (hi) "नकली $brand साइट रोकी गई" else "Blocked fake $brand site"
+            suspicious -> if (hi) "संदिग्ध साइट रोकी गई" else "Blocked suspicious site"
+            else -> if (hi) "ख़तरनाक साइट रोकी गई" else "Blocked dangerous site"
+        }
+        val body = buildString {
+            append(name)
+            when {
+                brand != null -> append(if (hi) " $brand जैसी दिखती है, पर $brand नहीं है।" else " looks like $brand but is not $brand.")
+                suspicious -> append(if (hi) " में धोखे के संकेत मिले (नई या जोखिम वाली साइट)।" else " shows warning signs (a new or risky site).")
+                else -> append(if (hi) " नकली / ठगी वाली साइटों की सूची में है।" else " is on the list of fake / scam sites.")
+            }
+            if (official != null) append(if (hi) " असली साइट: $official" else " Real site: $official")
+            if (app != null) append(if (hi) "\nकिसने खोली: $app" else "\nOpened by: $app")
+            if (suspicious && brand == null) append(when {
+                canOpenAnyway -> if (hi) "\nभेजने वाले को जानते हैं? चेतावनी पेज पर \"फिर भी खोलें\" दबाएँ।" else "\nKnow the sender? Tap \"Open anyway\" on the warning page."
+                else -> if (hi) "\nऐसी साइटें चेतावनी के बाद खोलने के लिए: FraudShield > लिंक सुरक्षा।" else "\nTo open such sites after a warning: FraudShield > Link protection."
+            })
+        }
+        return title to body
+    }
+
     /** The same open: browsers retry / pre-fetch the name for a few seconds. */
     const val SAME_OPEN_MS = 8_000L
     /** Owner 2026-12-02: "not once in 30 minutes - immediately". An app looking a bad site up in the background (often

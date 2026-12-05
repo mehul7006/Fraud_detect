@@ -40,6 +40,14 @@ class DomainGuard(private val now: () -> Long = System::currentTimeMillis) {
         if (allowedUntil.size > 500) allowedUntil.entries.filter { it.value < now() }.forEach { allowedUntil.remove(it.key) }
     }
 
+    /** "Open anyway" on the block page: the name opened AND every parent blocked only as SUSPICIOUS (a page on
+     *  m.site.top also loads site.top). A parent known as fake / a brand copy is never opened this way. */
+    fun openAnyway(rawName: String, ms: Long) {
+        val name = rawName.lowercase().trimEnd('.')
+        allowFor(name, ms)
+        parents(name).drop(1).filter { verdicts[it]?.let { v -> v.suspicious && v.brand == null } == true }.forEach { allowFor(it, ms) }
+    }
+
     fun blocklistSize() = hashes.size
 
     fun decide(rawName: String): Action {

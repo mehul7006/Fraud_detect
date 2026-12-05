@@ -27,6 +27,17 @@ object HealthWatch {
             .setPeriodic(15 * 60_000L).setPersisted(true).build())
     }
 
+    /** BackgroundScanner: the server refused the session. Told NOW (not at the next 15-min check) and why.
+     *  Marked as reported, so the regular check does not repeat it. */
+    fun sessionEnded(ctx: Context, otherPhone: Boolean) {
+        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!p.getBoolean("ever_signed_in", false)) return
+        p.edit().putString("session_end", if (otherPhone) "other_phone" else "refused")
+            .putStringSet("reported", (p.getStringSet("reported", emptySet())!! + Check.SESSION.name)).apply()
+        val (title, body) = HealthLogic.sessionMessage(otherPhone)
+        AlertNotifier.show(ctx, title, body, ("health:" + Check.SESSION).hashCode(), mapOf(AccessGuard.OPEN to "health"), kind = "protection")
+    }
+
     /** BackgroundScanner: the server answered (any HTTP status = it is reachable). */
     fun serverReached(ctx: Context) =
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong("server_ok_at", System.currentTimeMillis()).apply()
@@ -39,6 +50,7 @@ object HealthWatch {
         AdNotificationListener.rebindIfNeeded(ctx)
         val signedIn = BackgroundSession.load(ctx) != null
         if (signedIn && !p.getBoolean("ever_signed_in", false)) p.edit().putBoolean("ever_signed_in", true).apply()
+        if (signedIn && p.contains("session_end")) p.edit().remove("session_end").apply()
         val state = HealthLogic.State(
             vpnWanted = vpnPrefs.getBoolean(FraudVpnService.KEY_ENABLED, false),
             vpnRunning = FraudVpnService.isRunning() || FraudVpnService.isPaused(ctx),
@@ -48,7 +60,7 @@ object HealthWatch {
         val now = HealthLogic.broken(state)
         val reported = p.getStringSet("reported", emptySet())!!.mapNotNull { runCatching { Check.valueOf(it) }.getOrNull() }.toSet()
         for (c in HealthLogic.newlyBroken(reported, now)) {
-            val (title, body) = message(c)
+            val (title, body) = message(c, p)
             AlertNotifier.show(ctx, title, body, ("health:$c").hashCode(), mapOf(AccessGuard.OPEN to "health"), kind = "protection")
         }
         // keep only what is still broken: a fixed check is forgotten, so breaking again alerts again
@@ -65,10 +77,10 @@ object HealthWatch {
         return "broken=$now sim=$sim forwarding=$fwd accessGained=$access apk=$apk"
     }
 
-    private fun message(c: Check): Pair<String, String> = when (c) {
+    private fun message(c: Check, p: android.content.SharedPreferences): Pair<String, String> = when (c) {
         Check.VPN -> "FraudShield web protection stopped" to "Fake and scam websites are NOT being blocked right now. Tap to switch protection back on."
         Check.NOTIFICATION_ACCESS -> "FraudShield cannot read alerts any more" to "Notification access was switched off: fake links, WhatsApp/Telegram login codes and OTP-during-call warnings are not checked. Tap to switch it back on."
-        Check.SESSION -> "FraudShield is signed out" to "Background checks need you to sign in again. Tap to open FraudShield."
+        Check.SESSION -> HealthLogic.sessionMessage(otherPhone = p.getString("session_end", null) == "other_phone")
         Check.SERVER -> "FraudShield cannot reach its server" to "New scam sites and numbers cannot be checked for 12 hours. Check your internet; tap to open FraudShield."
         Check.BLOCK_LIST -> "FraudShield block lists are out of date" to "The lists of scam sites were not updated for 2 days. Open FraudShield with internet on to update them."
     }
