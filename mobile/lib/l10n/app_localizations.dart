@@ -5024,6 +5024,12 @@ abstract class AppLocalizations {
   /// **'Continue with Google'**
   String get authGoogle;
 
+  /// No description provided for @authSignedInElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account was signed in on another phone, so FraudShield signed out here. FraudShield works on one phone at a time - sign in again to protect this phone.'**
+  String get authSignedInElsewhere;
+
   /// No description provided for @authOr.
   ///
   /// In en, this message translates to:
@@ -5737,6 +5743,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Allow ({n})'**
   String permSheetAllow(int n);
+
+  /// No description provided for @trustLinksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspicious links'**
+  String get trustLinksTitle;
+
+  /// No description provided for @trustLinksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Known fake sites (like a fake bank page) are always blocked. These choices are only about links FraudShield finds suspicious.'**
+  String get trustLinksBody;
+
+  /// No description provided for @trustOpenSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Let me open suspicious links after a warning'**
+  String get trustOpenSwitch;
+
+  /// No description provided for @trustOpenOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On: you still get the alert. Tapping the link shows the warning with \"Open anyway\" - after you confirm, it opens.'**
+  String get trustOpenOn;
+
+  /// No description provided for @trustOpenOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: suspicious links are blocked and cannot be opened.'**
+  String get trustOpenOff;
+
+  /// No description provided for @trustChatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted chats'**
+  String get trustChatsTitle;
+
+  /// No description provided for @trustChatsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspicious links from these chats are not flagged and open normally. Known fake sites are still warned about - a friend\'s hacked account is a common trick. WhatsApp: the phone number. Telegram and others: the chat or channel name exactly as shown (Telegram does not share user IDs with other apps). Anyone can copy a name, so prefer numbers.'**
+  String get trustChatsBody;
+
+  /// No description provided for @trustChatApp.
+  ///
+  /// In en, this message translates to:
+  /// **'App'**
+  String get trustChatApp;
+
+  /// No description provided for @trustChatId.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number or chat name'**
+  String get trustChatId;
+
+  /// No description provided for @trustChatAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add trusted chat'**
+  String get trustChatAdd;
+
+  /// No description provided for @trustChatRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String trustChatRemove(String name);
+
+  /// No description provided for @trustChatEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a phone number or the chat name'**
+  String get trustChatEmpty;
+
+  /// No description provided for @trustChatHacked.
+  ///
+  /// In en, this message translates to:
+  /// **'It came from a chat you trust - that account may have been hacked.'**
+  String get trustChatHacked;
+
+  /// No description provided for @trustAppWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get trustAppWhatsapp;
+
+  /// No description provided for @trustAppTelegram.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram'**
+  String get trustAppTelegram;
+
+  /// No description provided for @trustAppSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'Signal'**
+  String get trustAppSignal;
+
+  /// No description provided for @trustAppInstagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram'**
+  String get trustAppInstagram;
+
+  /// No description provided for @trustAppMessenger.
+  ///
+  /// In en, this message translates to:
+  /// **'Messenger'**
+  String get trustAppMessenger;
+
+  /// No description provided for @trustAppSms.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get trustAppSms;
+
+  /// No description provided for @trustAppAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any app'**
+  String get trustAppAny;
 }
 
 class _AppLocalizationsDelegate

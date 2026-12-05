@@ -1364,6 +1364,7 @@
   },
   "authEnterEmailFirst": "Enter your email address first",
   "authGoogle": "Continue with Google",
+  "authSignedInElsewhere": "Your account was signed in on another phone, so FraudShield signed out here. FraudShield works on one phone at a time - sign in again to protect this phone.",
   "authOr": "or",
   "authGoogleNotSetUp": "Google sign-in is not available yet. Please use email and password.",
   "authVerifyTitle": "Verify your email",
@@ -1527,5 +1528,26 @@
         "type": "int"
       }
     }
-  }
+  },
+  "trustLinksTitle": "Suspicious links",
+  "trustLinksBody": "Known fake sites (like a fake bank page) are always blocked. These choices are only about links FraudShield finds suspicious.",
+  "trustOpenSwitch": "Let me open suspicious links after a warning",
+  "trustOpenOn": "On: you still get the alert. Tapping the link shows the warning with \"Open anyway\" - after you confirm, it opens.",
+  "trustOpenOff": "Off: suspicious links are blocked and cannot be opened.",
+  "trustChatsTitle": "Trusted chats",
+  "trustChatsBody": "Suspicious links from these chats are not flagged and open normally. Known fake sites are still warned about - a friend's hacked account is a common trick. WhatsApp: the phone number. Telegram and others: the chat or channel name exactly as shown (Telegram does not share user IDs with other apps). Anyone can copy a name, so prefer numbers.",
+  "trustChatApp": "App",
+  "trustChatId": "Phone number or chat name",
+  "trustChatAdd": "Add trusted chat",
+  "trustChatRemove": "Remove {name}",
+  "trustChatEmpty": "Enter a phone number or the chat name",
+  "trustChatHacked": "It came from a chat you trust - that account may have been hacked.",
+  "trustAppWhatsapp": "WhatsApp",
+  "trustAppTelegram": "Telegram",
+  "trustAppSignal": "Signal",
+  "trustAppInstagram": "Instagram",
+  "trustAppMessenger": "Messenger",
+  "trustAppSms": "SMS",
+  "trustAppAny": "Any app",
+  "@trustChatRemove": {"placeholders": {"name": {"type": "String"}}}
 }

@@ -26,6 +26,18 @@ Future<void> _fillAndSubmit(WidgetTester t, String buttonLabel) async {
 }
 
 void main() {
+  testWidgets('one phone at a time: signed out because of another phone -> the login screen says why', (t) async {
+    final api = _api((r) async => http.Response('{}', 200))..sessionEndedReason = 'Your account was signed in on another phone';
+    await _pump(t, api, () {});
+    expect(find.byKey(const Key('login-other-phone')), findsOneWidget);
+    expect(find.textContaining('another phone'), findsOneWidget);
+    // a normal first start shows nothing of the kind
+    await _pump(t, _api((r) async => http.Response('{}', 200)), () {});
+    await t.pumpWidget(const SizedBox());
+    await _pump(t, _api((r) async => http.Response('{}', 200)), () {});
+    expect(find.byKey(const Key('login-other-phone')), findsNothing);
+  });
+
   testWidgets('2.3 successful login calls onDone', (t) async {
     var done = 0;
     await _pump(t, _api((r) async => http.Response(jsonEncode({'token': 'tok'}), 200)), () => done++);

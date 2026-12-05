@@ -218,6 +218,7 @@ class MainActivity : FlutterActivity() {
                     }.start()
                     in BlockChannel.METHODS -> BlockChannel.handle(this, call, result) // 18.4 / 18.5 ad & tracker blocking
                     in PermissionsChannel.METHODS -> PermissionsChannel.handle(this, call, result) // all permissions in one place
+                    in TrustChannel.METHODS -> TrustChannel.handle(this, call, result) // suspicious links + trusted chats
                     "openVpnSettings" -> { startActivity(Intent(Settings.ACTION_VPN_SETTINGS)); result.success(true) }
                     "openAutostartSettings" -> { VpnState.openAutostart(this); result.success(true) }
                     "openPrivateDnsSettings" -> { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)); result.success(true) }

@@ -43,7 +43,7 @@ fraudshield:
     web-api-key: ${FIREBASE_WEB_API_KEY:}
   jwt:
     ttl-minutes: ${JWT_TTL_MINUTES:15}        # 8.2: short access token; the app renews it with the refresh token
-    refresh-ttl-days: ${JWT_REFRESH_TTL_DAYS:30}
+    refresh-ttl-days: ${JWT_REFRESH_TTL_DAYS:3650}  # owner rule 2026-12-05: signed in until the user logs out (sliding: every renewal starts again)
   safebrowsing:
     api-key: ${SAFE_BROWSING_KEY:}
   virustotal:

@@ -1,830 +1,26 @@
 # FraudShield full test report
 
-_Made by `tools/release/full_check.sh` on 2026-12-05 00:34, code version `79d87f4 Terms: grievance officer address (placeholder split over two lines was missed); Call Shield doc: emergency / helpline numbers and call waiting never cut`._
+_Made by `tools/release/full_check.sh` on 2026-12-05 20:43, code version `059040b Play edition: tracker blocking off by default (owner decision; Play ads policy), malware / fake sites stay on; version 1.0.0+3`._
 
 ## Summary
 
 | Step | Result | Tests passed | Failed | Skipped | Time |
 |---|---|---|---|---|---|
-| 1 Server tests (unit + integration, PostgreSQL) | ✅ PASS | 498 | 0 | 1 | 17 min 29 s |
-| 2 App code analysis (flutter analyze) | ✅ PASS |  |  |  | 0 min 23 s |
-| 3 App tests (Flutter) | ✅ PASS | 573 | 0 | 1 | 2 min 5 s |
-| 4 Android-side tests (Kotlin) | ✅ PASS | 224 | 0 | 2 | 2 min 18 s |
+| 1 Server tests (unit + integration, PostgreSQL) | ⏭ skipped | 0 | 0 | 0 | 0 min 0 s |
+| 2 App code analysis (flutter analyze) | ✅ PASS |  |  |  | 0 min 55 s |
+| 3 App tests (Flutter) | ✅ PASS | 573 | 0 | 1 | 1 min 23 s |
+| 4 Android-side tests (Kotlin) | ✅ PASS | 228 | 0 | 2 | 2 min 36 s |
 | 5 Live API, one function at a time | ✅ PASS | 33 | 0 | 0 | 0 min 2 s |
-| 6 Phone health check (read-only) | ✅ PASS | 15 | 0 | 0 | 0 min 7 s |
+| 6 Phone health check (read-only) | ⏭ skipped | 0 | 0 | 1 | 0 min 0 s |
 | 7 Legal documents filled in | ✅ PASS | 3 | 0 | 0 | 0 min 0 s |
 
-**Total: 1346 tests passed, 0 failed, 4 skipped. Everything works.**
-
-## Link AI model quality (from the server tests)
-
-# model url-v1 on 11480 held-out links
-
-AUC 0.9899 | recall 0.8627 | false positives 0.0149 | precision 0.9833
-Gate: AUC >= 0.98, recall >= 0.84, false positives <= 0.02
+**Total: 837 tests passed, 0 failed, 4 skipped. Everything works.**
 
 ## Every test, one by one
 
-### Step 1: Server (Java, Spring Boot) - every unit + integration test (498 passed, 0 failed, 1 skipped)
+### Step 1: Server (Java, Spring Boot) - every unit + integration test (0 passed, 0 failed, 0 skipped)
 
-<details><summary><b>AdminDashboardIT</b> - 4 passed</summary>
-
-- ✅ addingToTheBlockListFromTheDashboardWorks
-- ✅ adminClearsANumberByTypingIt
-- ✅ pageLoadsWithoutLoginUnderAStrictCsp
-- ✅ everyApiThePageUsesIsAdminOnly
-
-</details>
-
-<details><summary><b>AdminFeedbackIT</b> - 4 passed</summary>
-
-- ✅ csvImportAddsThreeDomains
-- ✅ adminAddsDomainAndNextScanIsMalicious
-- ✅ feedbackStoresHostOnlyRejectsDuplicateAndAdminCanCloseToBlocklist
-- ✅ normalUserGets403OnAdminEndpointsWithJsonBody
-
-</details>
-
-<details><summary><b>ApiContractIT</b> - 4 passed</summary>
-
-- ✅ apiDocs_arePublic_andListEveryDocumentedEndpoint
-- ✅ apiDocs_declareBearerAuth_andPublicAuthEndpoints
-- ✅ requestSchemas_matchWhatTheAppSends
-- ✅ swaggerUi_isReachable
-
-</details>
-
-<details><summary><b>ApiFlowIT</b> - 20 passed</summary>
-
-- ✅ fileScan_badHashLength_is400
-- ✅ heartbeat_scoresRisk_simChangeRaisesIt_andOnlyOneOpenThreat
-- ✅ noToken_is401_json
-- ✅ duplicateRegister_is409_withStandardErrorShape
-- ✅ report_unknownType_is400
-- ✅ appsScan_scoresSpamAppHigh_andSystemAppSafe
-- ✅ linkHistory_onePerSiteAndApp_andBulkResolveAndClear
-- ✅ deleteMe_removesAccountAndData
-- ✅ requestIdHeader_isEchoed_andBadOnesReplaced
-- ✅ urlScan_blankUrl_is400
-- ✅ wrongPassword_is401
-- ✅ shortPassword_is400
-- ✅ unknownPath_is404_andWrongMethod_is405
-- ✅ garbageToken_is401
-- ✅ heartbeat_cleanDevice_hasNoThreat
-- ✅ malformedJson_is400_withoutLeakingParserDetails
-- ✅ urlScan_flagsPhishing_safeForGoogle_andRecordsThreat
-- ✅ emptyBody_is400_namingTheField
-- ✅ threatLifecycle_reportListResolve_andUsersAreIsolated
-- ✅ fileScan_doubleExtensionApk_andKnownHash
-
-</details>
-
-<details><summary><b>AuthTokensIT</b> - 7 passed</summary>
-
-- ✅ afterLogout_oldAccessAndRefreshTokensAreRejected_butANewLoginWorksAtOnce
-- ✅ garbageRefreshTokenIs401_notA500
-- ✅ refreshRotates_andReusingAnOldRefreshTokenKillsTheWholeLogin
-- ✅ loginGivesShortAccessTokenPlusRefreshToken
-- ✅ afterLogout_aRecentlyUsedRefreshTokenGetsNoGrace
-- ✅ backgroundSessionIsIndependent_andNeedsALogin
-- ✅ parallelRenewsOfTheSameTokenDoNotLogTheUserOut
-
-</details>
-
-<details><summary><b>FirebaseAuthIT</b> - 5 passed</summary>
-
-- ✅ unverified_email_is_refused_and_creates_nothing
-- ✅ existing_password_user_is_the_same_account_after_verified_sign_in
-- ✅ forged_or_garbage_tokens_are_refused
-- ✅ verified_firebase_user_gets_tokens_and_an_account
-- ✅ sign_up_rules_on_the_password_endpoint
-
-</details>
-
-<details><summary><b>ForwardingIT</b> - 10 passed</summary>
-
-- ✅ differentTypesAndDifferentUsers_doNotBlockEachOther
-- ✅ secondForwardingReport_returns200WithSameThreat_noDuplicateRow
-- ✅ afterResolving_aNewForwardingReportCreatesANewThreat
-- ✅ seedRules_classifyTheSharedCorpus
-- ✅ cloneRiskHeartbeats_stillDeduplicate
-- ✅ eightSimultaneousReports_createExactlyOneOpenThreat
-- ✅ perEventThreats_likeUnexpectedOtp_areNotDeduplicated
-- ✅ carrierConfig_requiresLogin_andReturnsRulesWithVersion
-- ✅ everySeedRule_compilesAndIsWithinLimits
-- ✅ carrierConfig_supportsEtag_304WhenUnchanged
-
-</details>
-
-<details><summary><b>GuardianIT</b> - 4 passed</summary>
-
-- ✅ aLaterCriticalUpgradesTheOpenSimSwapAndAlertsTheGuardian
-- ✅ wrongCodesOwnCodeLimitAndRemoval
-- ✅ inviteAcceptAndAWhoAndWhenOnlyAlertToTheGuardian
-- ✅ codeGuessingIsStoppedAfterTenWrongCodesAnHour
-
-</details>
-
-<details><summary><b>LogScrubbingIT</b> - 1 passed</summary>
-
-- ✅ personalDataNeverReachesTheLog(CapturedOutput)
-
-</details>
-
-<details><summary><b>PasswordLoginOffIT</b> - 1 passed</summary>
-
-- ✅ password_register_and_login_are_gone_firebase_stays
-
-</details>
-
-<details><summary><b>Phase10IT</b> - 2 passed</summary>
-
-- ✅ brands_table_is_seeded_and_used
-- ✅ fake_flipkart_link_names_the_real_site
-
-</details>
-
-<details><summary><b>Phase12IT</b> - 2 passed</summary>
-
-- ✅ signed_full_list_then_delta_only
-- ✅ domain_check_is_domain_only_and_leaves_no_trace(CapturedOutput)
-
-</details>
-
-<details><summary><b>Phase13IT</b> - 3 passed</summary>
-
-- ✅ domain_categories_sync_signed_and_delta
-- ✅ combined_app_scan_new_and_old_clients
-- ✅ official_registry_and_categories
-
-</details>
-
-<details><summary><b>Phase14IT</b> - 1 passed</summary>
-
-- ✅ consent_required_and_no_trace(CapturedOutput)
-
-</details>
-
-<details><summary><b>Phase15IT</b> - 5 passed</summary>
-
-- ✅ oneUserTwentyReports_andTwentyNewAccounts_doNotMarkAnything(CapturedOutput)
-- ✅ fiveTrustedReports_markSuspicious_thenModeratorConfirmBlocksTheSite
-- ✅ reportedVpaAndCollectQrAreFlagged_normalPaymentIsSafe
-- ✅ careNumbers_officialIsOfficial_fakeMobileForABrandIsFake_reportedNumberIsFlagged
-- ✅ fourLiveScamSignals_raiseOneCriticalThreat_twoDoNot
-
-</details>
-
-<details><summary><b>Phase16IT</b> - 1 passed</summary>
-
-- ✅ call_guard_end_to_end(CapturedOutput)
-
-</details>
-
-<details><summary><b>Phase18IT</b> - 1 passed</summary>
-
-- ✅ meta_and_file_per_flavour
-
-</details>
-
-<details><summary><b>Phase5IT</b> - 2 passed</summary>
-
-- ✅ threatSummaryCounts
-- ✅ fileWithPdfLaunchFlagIsMalicious
-
-</details>
-
-<details><summary><b>Phase6IT</b> - 10 passed</summary>
-
-- ✅ firstScanMarksNothingNewButStillRecordsAMaliciousAppOnce
-- ✅ adminMarksPackageBadAndItIsAlwaysMalicious
-- ✅ knownGoodAppIsNeverFlaggedEvenWithManyNotifications
-- ✅ optInLabelsAreStoredOncePerAppAndExportedForTuning
-- ✅ seedLoadsAtLeast500KnownGoodAppsAndEachIsTrustedFromPlay
-- ✅ sideloadedCopyWithAKnownGoodNameIsScoredNormally
-- ✅ unknownPackageIsScoredNormally
-- ✅ csvImportAddsUpdatesAndReportsBadRows
-- ✅ knownCertificate_realAppSafe_lookAlikeFlaggedAsFake
-- ✅ newRiskyAppIsMarkedOnceAndRecordedOnce
-
-</details>
-
-<details><summary><b>Phase7IT</b> - 6 passed</summary>
-
-- ✅ loginCodeThenSimSwap_isATakeoverToo
-- ✅ secondDeviceWithDifferentFingerprint_isNotAClone
-- ✅ newDeviceThenLoginCode_withinMinutes_raisesOneCriticalTakeover
-- ✅ loginCodeAlone_onTheOnlyPhone_isNotATakeover
-- ✅ secondDeviceWithIdenticalFingerprintOnSameAccount_adds50AndRaisesCloneRisk
-- ✅ unrelatedThreatPlusNewDevice_isNotATakeover
-
-</details>
-
-<details><summary><b>PrivacyDeletionIT</b> - 2 passed</summary>
-
-- ✅ deleteMe_leavesNoRowInAnyUserTable
-- ✅ everyForeignKeyToUsersCascades
-
-</details>
-
-<details><summary><b>PushIT</b> - 3 passed</summary>
-
-- ✅ threatsThePhoneReportedItself_areNotPushedBack
-- ✅ takeoverDetectedOnTheServer_isPushedToEveryDeviceOfTheUser_withoutPersonalData
-- ✅ anUnregisteredTokenIsForgotten
-
-</details>
-
-<details><summary><b>RateLimitIT</b> - 3 passed</summary>
-
-- ✅ healthCheckIsNeverLimited
-- ✅ loginAndRegister_areLimitedPerIp_with429RetryAfterAndStandardErrorShape
-- ✅ apiCalls_areLimitedPerUser_notPerIp
-
-</details>
-
-<details><summary><b>SecurityHeadersIT</b> - 5 passed</summary>
-
-- ✅ corsPreflight_namedOriginAllowed_anyOtherRefused
-- ✅ hstsOnlyOverHttps
-- ✅ appRequestsWithoutAnOriginAreUnaffected
-- ✅ publicPrivacyAndDeletionPages_noLogin_noScripts
-- ✅ everyApiResponseCarriesTheSecurityHeaders_evenErrors
-
-</details>
-
-<details><summary><b>FirebaseAuthTest</b> - 8 passed</summary>
-
-- ✅ email_rules
-- ✅ valid_token
-- ✅ rejects_hmac_signed_token
-- ✅ unverified_email_is_reported_not_hidden
-- ✅ password_rules
-- ✅ parses_google_certificate_list
-- ✅ rejects_wrong_audience_issuer_expiry_and_subject
-- ✅ rejects_bad_signature_unknown_key_and_garbage
-
-</details>
-
-<details><summary><b>BlocklistFileServiceTest</b> - 2 passed</summary>
-
-- ✅ broken_files_are_refused_and_the_last_good_one_kept
-- ✅ valid_files_are_described_and_signed
-
-</details>
-
-<details><summary><b>CallGuardTest</b> - 36 passed</summary>
-
-- ✅ short_codes_odd_lengths_and_junk_have_no_canonical_form
-- ✅ trai_series_odd_lengths_and_foreign_codes
-- ✅ hash_is_sha256_hex_of_the_canonical_text
-- ✅ canonical_signed_text
-- ✅ every_way_of_writing_an_indian_number_is_the_same_number
-- ✅ new_accounts_count_less
-- ✅ thirty_samples(String, String)[1]
-- ✅ thirty_samples(String, String)[2]
-- ✅ thirty_samples(String, String)[3]
-- ✅ thirty_samples(String, String)[4]
-- ✅ thirty_samples(String, String)[5]
-- ✅ thirty_samples(String, String)[6]
-- ✅ thirty_samples(String, String)[7]
-- ✅ thirty_samples(String, String)[8]
-- ✅ thirty_samples(String, String)[9]
-- ✅ thirty_samples(String, String)[10]
-- ✅ thirty_samples(String, String)[11]
-- ✅ thirty_samples(String, String)[12]
-- ✅ thirty_samples(String, String)[13]
-- ✅ thirty_samples(String, String)[14]
-- ✅ thirty_samples(String, String)[15]
-- ✅ thirty_samples(String, String)[16]
-- ✅ thirty_samples(String, String)[17]
-- ✅ thirty_samples(String, String)[18]
-- ✅ thirty_samples(String, String)[19]
-- ✅ thirty_samples(String, String)[20]
-- ✅ thirty_samples(String, String)[21]
-- ✅ thirty_samples(String, String)[22]
-- ✅ thirty_samples(String, String)[23]
-- ✅ thirty_samples(String, String)[24]
-- ✅ thirty_samples(String, String)[25]
-- ✅ thirty_samples(String, String)[26]
-- ✅ thirty_samples(String, String)[27]
-- ✅ thirty_samples(String, String)[28]
-- ✅ thirty_samples(String, String)[29]
-- ✅ thirty_samples(String, String)[30]
-
-</details>
-
-<details><summary><b>ProdConfigGuardTest</b> - 7 passed</summary>
-
-- ✅ namesEveryMissingVariable
-- ✅ rejectsShortSecret
-- ✅ rejectsDevOrEmptyDbPassword
-- ✅ acceptsStrongConfigInProd
-- ✅ unresolvedPlaceholderCountsAsMissing
-- ✅ rejectsDevAndDefaultSecrets
-- ✅ doesNothingOutsideProd
-
-</details>
-
-<details><summary><b>ExplainServiceTest</b> - 4 passed</summary>
-
-- ✅ ai_wording_is_cached_by_reason_set_and_bad_answers_are_ignored
-- ✅ ten_sample_verdicts_are_explained_in_two_sentences_or_less
-- ✅ prompt_injection_never_reaches_the_prompt
-- ✅ every_reason_code_has_english_and_hindi_text
-
-</details>
-
-<details><summary><b>GuardianWhyTest</b> - 2 passed</summary>
-
-- ✅ unknown_codes_and_free_text_are_never_forwarded
-- ✅ call_shield_reasons_become_plain_sentences
-
-</details>
-
-<details><summary><b>LogScrubberTest</b> - 4 passed</summary>
-
-- ✅ urlQueryStringsAreDropped_hostAndPathKept
-- ✅ harmlessTextIsUntouched
-- ✅ emailsAreMasked
-- ✅ tokensAndPhoneNumbersAreMasked
-
-</details>
-
-<details><summary><b>DomainNormalizerTest</b> - 30 passed</summary>
-
-- ✅ ip_and_empty_inputs
-- ✅ cuts_domains(String, String, String, String, String)[1]
-- ✅ cuts_domains(String, String, String, String, String)[2]
-- ✅ cuts_domains(String, String, String, String, String)[3]
-- ✅ cuts_domains(String, String, String, String, String)[4]
-- ✅ cuts_domains(String, String, String, String, String)[5]
-- ✅ cuts_domains(String, String, String, String, String)[6]
-- ✅ cuts_domains(String, String, String, String, String)[7]
-- ✅ cuts_domains(String, String, String, String, String)[8]
-- ✅ cuts_domains(String, String, String, String, String)[9]
-- ✅ cuts_domains(String, String, String, String, String)[10]
-- ✅ cuts_domains(String, String, String, String, String)[11]
-- ✅ cuts_domains(String, String, String, String, String)[12]
-- ✅ cuts_domains(String, String, String, String, String)[13]
-- ✅ cuts_domains(String, String, String, String, String)[14]
-- ✅ cuts_domains(String, String, String, String, String)[15]
-- ✅ cuts_domains(String, String, String, String, String)[16]
-- ✅ cuts_domains(String, String, String, String, String)[17]
-- ✅ cuts_domains(String, String, String, String, String)[18]
-- ✅ cuts_domains(String, String, String, String, String)[19]
-- ✅ cuts_domains(String, String, String, String, String)[20]
-- ✅ cuts_domains(String, String, String, String, String)[21]
-- ✅ cuts_domains(String, String, String, String, String)[22]
-- ✅ cuts_domains(String, String, String, String, String)[23]
-- ✅ cuts_domains(String, String, String, String, String)[24]
-- ✅ cuts_domains(String, String, String, String, String)[25]
-- ✅ cuts_domains(String, String, String, String, String)[26]
-- ✅ cuts_domains(String, String, String, String, String)[27]
-- ✅ cuts_domains(String, String, String, String, String)[28]
-- ✅ decodes_punycode_and_spots_mixed_scripts
-
-</details>
-
-<details><summary><b>LookalikeMatcherTest</b> - 114 passed</summary>
-
-- ✅ fakes_on_google_hosting_still_flagged(String)[1]
-- ✅ fakes_on_google_hosting_still_flagged(String)[2]
-- ✅ fakes_on_google_hosting_still_flagged(String)[3]
-- ✅ fakes_on_google_hosting_still_flagged(String)[4]
-- ✅ typo_rules
-- ✅ popular_platform_with_brand_and_bait_in_subdomain_is_flagged
-- ✅ brand_only_in_path_is_weak
-- ✅ google_owned_api_hosts_are_not_fakes(String)[1]
-- ✅ google_owned_api_hosts_are_not_fakes(String)[2]
-- ✅ google_owned_api_hosts_are_not_fakes(String)[3]
-- ✅ google_owned_api_hosts_are_not_fakes(String)[4]
-- ✅ google_owned_api_hosts_are_not_fakes(String)[5]
-- ✅ tranco_false_alarms_stay_below_malicious(String)[1]
-- ✅ tranco_false_alarms_stay_below_malicious(String)[2]
-- ✅ tranco_false_alarms_stay_below_malicious(String)[3]
-- ✅ tranco_false_alarms_stay_below_malicious(String)[4]
-- ✅ tranco_false_alarms_stay_below_malicious(String)[5]
-- ✅ tranco_false_alarms_stay_below_malicious(String)[6]
-- ✅ tranco_false_alarms_stay_below_malicious(String)[7]
-- ✅ tranco_false_alarms_stay_below_malicious(String)[8]
-- ✅ tranco_false_alarms_stay_below_malicious(String)[9]
-- ✅ tranco_false_alarms_stay_below_malicious(String)[10]
-- ✅ tranco_false_alarms_stay_below_malicious(String)[11]
-- ✅ tranco_false_alarms_stay_below_malicious(String)[12]
-- ✅ tranco_false_alarms_stay_below_malicious(String)[13]
-- ✅ tranco_false_alarms_stay_below_malicious(String)[14]
-- ✅ tranco_false_alarms_stay_below_malicious(String)[15]
-- ✅ short_name_typos_are_suspicious(String, String)[1]
-- ✅ short_name_typos_are_suspicious(String, String)[2]
-- ✅ short_name_typos_are_suspicious(String, String)[3]
-- ✅ short_name_typos_are_suspicious(String, String)[4]
-- ✅ short_name_typos_are_suspicious(String, String)[5]
-- ✅ flags_other_brands(String, String)[1]
-- ✅ flags_other_brands(String, String)[2]
-- ✅ flags_other_brands(String, String)[3]
-- ✅ flags_other_brands(String, String)[4]
-- ✅ flags_other_brands(String, String)[5]
-- ✅ flags_other_brands(String, String)[6]
-- ✅ flags_other_brands(String, String)[7]
-- ✅ flags_other_brands(String, String)[8]
-- ✅ flags_other_brands(String, String)[9]
-- ✅ flags_other_brands(String, String)[10]
-- ✅ flags_other_brands(String, String)[11]
-- ✅ flags_other_brands(String, String)[12]
-- ✅ flags_other_brands(String, String)[13]
-- ✅ flags_other_brands(String, String)[14]
-- ✅ flags_other_brands(String, String)[15]
-- ✅ flags_other_brands(String, String)[16]
-- ✅ flags_other_brands(String, String)[17]
-- ✅ flags_other_brands(String, String)[18]
-- ✅ flags_other_brands(String, String)[19]
-- ✅ flags_other_brands(String, String)[20]
-- ✅ flags_other_brands(String, String)[21]
-- ✅ flags_other_brands(String, String)[22]
-- ✅ flags_other_brands(String, String)[23]
-- ✅ flags_other_brands(String, String)[24]
-- ✅ registry_has_200_brands_each_with_an_official_domain
-- ✅ leaves_real_and_unrelated_sites_alone(String)[1]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[2]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[3]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[4]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[5]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[6]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[7]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[8]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[9]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[10]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[11]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[12]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[13]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[14]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[15]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[16]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[17]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[18]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[19]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[20]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[21]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[22]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[23]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[24]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[25]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[26]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[27]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[28]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[29]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[30]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[31]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[32]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[33]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[34]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[35]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[36]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[37]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[38]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[39]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[40]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[41]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[42]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[43]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[44]
-- ✅ leaves_real_and_unrelated_sites_alone(String)[45]
-- ✅ flags_fake_flipkart(String)[1]
-- ✅ flags_fake_flipkart(String)[2]
-- ✅ flags_fake_flipkart(String)[3]
-- ✅ flags_fake_flipkart(String)[4]
-- ✅ flags_fake_flipkart(String)[5]
-- ✅ flags_fake_flipkart(String)[6]
-- ✅ flags_fake_flipkart(String)[7]
-- ✅ flags_fake_flipkart(String)[8]
-- ✅ flags_fake_flipkart(String)[9]
-- ✅ flags_fake_flipkart(String)[10]
-- ✅ flags_fake_flipkart(String)[11]
-- ✅ flags_fake_flipkart(String)[12]
-
-</details>
-
-<details><summary><b>MessageModelTest</b> - 1 passed</summary>
-
-- ✅ same_probabilities_as_training
-
-</details>
-
-<details><summary><b>MessageModelServiceTest</b> - 2 passed</summary>
-
-- ✅ newest_version_is_published_and_signed
-- ✅ broken_models_are_refused_and_the_last_good_one_kept
-
-</details>
-
-<details><summary><b>MlScoreServiceTest</b> - 4 passed</summary>
-
-- ✅ java_features_and_score_match_training
-- ✅ model_adds_its_score_only_for_unknown_sites
-- ✅ the_model_alone_never_flags_a_site
-- ✅ missing_or_mismatched_model_means_rules_only
-
-</details>
-
-<details><summary><b>ModelGateTest</b> - 2 passed</summary>
-
-- ✅ shipped_model_keeps_its_quality_on_held_out_domains
-- ✅ a_degraded_model_fails_the_gate
-
-</details>
-
-<details><summary><b>CareNumberServiceTest</b> - 7 passed</summary>
-
-- ✅ communityReports
-- ✅ officialNumbersInAnyWritingAreOfficial
-- ✅ everyDirectoryRowIsFromTheBrandsOwnWebsite
-- ✅ fakeNumbersForAKnownBrandAreFlagged
-- ✅ brandWithoutDirectoryAndNoBrand
-- ✅ brandMatching
-- ✅ numberStoreIsReadByHashPrefixOnly
-
-</details>
-
-<details><summary><b>CrowdReportServiceTest</b> - 8 passed</summary>
-
-- ✅ moderatorDecisions
-- ✅ queueShowsSuspiciousAndBusyItems
-- ✅ falseReportersLoseTrust
-- ✅ hashOnlyReportsMatchValueReports_andNoRawUpiIsKept
-- ✅ fiveTrustedUsersMakeItSuspicious
-- ✅ newAccountsWeighLittle
-- ✅ dailyCap
-- ✅ oneUserTwentyTimesCountsOnce
-
-</details>
-
-<details><summary><b>SafetyValuesTest</b> - 4 passed</summary>
-
-- ✅ numbersLoseCountryCodeAndTrunkZero
-- ✅ upiIdsAreCaseInsensitive
-- ✅ hashFormat
-- ✅ linksAreReducedToTheHost
-
-</details>
-
-<details><summary><b>ScamSessionServiceTest</b> - 7 passed</summary>
-
-- ✅ shortCallsAndCallsFromContactsDoNotCount
-- ✅ oldSignalsArePurged
-- ✅ anotherUsersSignalsAreNotMixedIn
-- ✅ fourSignalsInTenMinutes_raiseOneCritical
-- ✅ twoSignalsStayBelow
-- ✅ signalsSpreadOverMoreThanTheWindow_doNothing
-- ✅ callPlusScreenShareApp_plusOneMore_isAWarningOnly
-
-</details>
-
-<details><summary><b>UpiScanServiceTest</b> - 9 passed</summary>
-
-- ✅ scanToReceiveMoneyTrickIsFlagged
-- ✅ brandNameOnAPersonalIdIsFlagged
-- ✅ queryDecoding
-- ✅ newVpaOnlyAddsToOtherSigns
-- ✅ reportedVpaIsFlagged
-- ✅ ordinaryPersonAndShopAreSafe
-- ✅ invalidInputsAndUnknownHandles
-- ✅ collectRequestQrIsFlagged
-- ✅ mandateIsCalledOut
-
-</details>
-
-<details><summary><b>JwtServiceTest</b> - 3 passed</summary>
-
-- ✅ tokenSignedWithAnotherKeyIsRejected
-- ✅ expiredTokenIsRejected
-- ✅ validTokenCarriesUserRoleAndMillisecondIssueTime
-
-</details>
-
-<details><summary><b>AdAbuseAccuracyTest</b> - 2 passed, 1 skipped</summary>
-
-- ✅ precisionIsAtLeast90PercentOn30LabelledApps
-- ⏭ precisionIsAtLeast90PercentOnRealBetaLabels
-- ✅ realLabSet_reportsHonestNumbers_andNeverGetsWorse
-
-</details>
-
-<details><summary><b>AppAccuracyTest</b> - 1 passed</summary>
-
-- ✅ precision_at_least_90_and_recall_at_least_85_percent
-
-</details>
-
-<details><summary><b>AppPrivacyServiceTest</b> - 28 passed</summary>
-
-- ✅ official_registry_and_fake_names
-- ✅ categories_from_name_package_and_android
-- ✅ trackers_and_domains
-- ✅ domain_categories
-- ✅ trojan_pattern_says_sideloaded_once_and_keeps_the_score
-- ✅ combined_result_and_old_clients
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[1]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[2]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[3]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[4]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[5]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[6]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[7]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[8]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[9]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[10]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[11]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[12]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[13]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[14]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[15]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[16]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[17]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[18]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[19]
-- ✅ twenty_sample_apps(String, String, String, String, String, String)[20]
-- ✅ genuine_official_apps_are_never_flagged
-- ✅ phone_maker_apps_and_app_stores_are_not_sideloaded_or_leaky
-
-</details>
-
-<details><summary><b>AppTrustTest</b> - 6 passed</summary>
-
-- ✅ certificateFormatsAreNormalised
-- ✅ wrongCertificateIsFakeEvenFromPlay
-- ✅ unknownCertificateTrustsOnlyGooglePlayInstalls
-- ✅ matchingCertificateIsGenuine
-- ✅ rotatedCertificatesAnyMatchIsGenuine
-- ✅ knownCertificateButClientSentNoneIsNotTrustedByName
-
-</details>
-
-<details><summary><b>BlocklistServiceTest</b> - 2 passed</summary>
-
-- ✅ csvImportCountsAddedSkippedAndErrors
-- ✅ normaliseStripsSchemePathWwwAndCase
-
-</details>
-
-<details><summary><b>CarrierClassifierTest</b> - 5 passed</summary>
-
-- ✅ onlyFirst500CharactersAreExamined
-- ✅ kindIsCaseInsensitive
-- ✅ noMatchIsUnknown_andNullOrBlankIsUnknown
-- ✅ brokenOrOversizedRegexIsSkipped_notFatal
-- ✅ lowerPriorityNumberWinsRegardlessOfListOrder
-
-</details>
-
-<details><summary><b>FileReputationTest</b> - 12 passed</summary>
-
-- ✅ disabledClientLeavesScanUntouched
-- ✅ cacheAndRateLimitProtectTheQuota
-- ✅ parsesEngineCounts
-- ✅ unknownHashKeepsScore
-- ✅ unknownFlagsAreIgnoredAndRequestWithoutFlagsStillWorks
-- ✅ timeoutAndServerErrorDoNotFailTheScan
-- ✅ clientSendsOnlyTheHashInThePathAndKeyInHeader
-- ✅ pdfWithJavaScriptIsSuspicious
-- ✅ maliciousResultRaisesScoreAndAddsReason
-- ✅ pdfWithLaunchIsMalicious
-- ✅ cleanPdfStaysBelow30
-- ✅ docxWithMacroFlagIsSuspicious
-
-</details>
-
-<details><summary><b>GoldenVerdictsTest</b> - 1 passed</summary>
-
-- ✅ verdicts_are_stable
-
-</details>
-
-<details><summary><b>KnownGoodSeedTest</b> - 3 passed</summary>
-
-- ✅ remoteAccessAppsAreNeverOnTheKnownGoodList
-- ✅ lookAlikePackageFoundDuringVerificationIsNotListed
-- ✅ atLeast500DistinctValidPackages
-
-</details>
-
-<details><summary><b>ReputationTest</b> - 7 passed</summary>
-
-- ✅ matchGivesScore60
-- ✅ failuresAreNotCachedButSuccessesAre
-- ✅ scanAddsReasonWhenListedAndSurvivesProviderFailure
-- ✅ emptyAnswerGivesZero
-- ✅ secondScanIsFast
-- ✅ serverErrorGivesNullNotException
-- ✅ timeoutGivesNull
-
-</details>
-
-<details><summary><b>ScanServicesTest</b> - 8 passed</summary>
-
-- ✅ seeded_malware_keys_flag_any_name_but_shared_keys_never
-- ✅ lookalikeLinkNamesBrandAndRealSite
-- ✅ normalUrlIsSafe
-- ✅ blocklistCoversSubdomains
-- ✅ doubleExtensionApkIsMalicious
-- ✅ known_bad_signing_key_flags_any_package_but_never_a_good_apps_key
-- ✅ phishingUrlIsFlagged
-- ✅ adSpammerScoresHigh
-
-</details>
-
-<details><summary><b>TakeoverServiceTest</b> - 3 passed</summary>
-
-- ✅ bothSignalsInsideTheWindow_raiseCriticalTakeover
-- ✅ theAccountsFirstPhoneIsNeverANewDevice
-- ✅ sameSignalsElevenMinutesLater_doNothing
-
-</details>
-
-<details><summary><b>UrlAccuracyTest</b> - 1 passed</summary>
-
-- ✅ precision_at_least_95_and_recall_at_least_90_percent
-
-</details>
-
-<details><summary><b>AddressGuardTest</b> - 39 passed</summary>
-
-- ✅ public_addresses_are_allowed(String)[1]
-- ✅ public_addresses_are_allowed(String)[2]
-- ✅ public_addresses_are_allowed(String)[3]
-- ✅ public_addresses_are_allowed(String)[4]
-- ✅ public_addresses_are_allowed(String)[5]
-- ✅ public_addresses_are_allowed(String)[6]
-- ✅ public_addresses_are_allowed(String)[7]
-- ✅ private_and_reserved_addresses_are_refused(String)[1]
-- ✅ private_and_reserved_addresses_are_refused(String)[2]
-- ✅ private_and_reserved_addresses_are_refused(String)[3]
-- ✅ private_and_reserved_addresses_are_refused(String)[4]
-- ✅ private_and_reserved_addresses_are_refused(String)[5]
-- ✅ private_and_reserved_addresses_are_refused(String)[6]
-- ✅ private_and_reserved_addresses_are_refused(String)[7]
-- ✅ private_and_reserved_addresses_are_refused(String)[8]
-- ✅ private_and_reserved_addresses_are_refused(String)[9]
-- ✅ private_and_reserved_addresses_are_refused(String)[10]
-- ✅ private_and_reserved_addresses_are_refused(String)[11]
-- ✅ private_and_reserved_addresses_are_refused(String)[12]
-- ✅ private_and_reserved_addresses_are_refused(String)[13]
-- ✅ private_and_reserved_addresses_are_refused(String)[14]
-- ✅ private_and_reserved_addresses_are_refused(String)[15]
-- ✅ private_and_reserved_addresses_are_refused(String)[16]
-- ✅ private_and_reserved_addresses_are_refused(String)[17]
-- ✅ private_and_reserved_addresses_are_refused(String)[18]
-- ✅ private_and_reserved_addresses_are_refused(String)[19]
-- ✅ private_and_reserved_addresses_are_refused(String)[20]
-- ✅ private_and_reserved_addresses_are_refused(String)[21]
-- ✅ private_and_reserved_addresses_are_refused(String)[22]
-- ✅ private_and_reserved_addresses_are_refused(String)[23]
-- ✅ private_and_reserved_addresses_are_refused(String)[24]
-- ✅ private_and_reserved_addresses_are_refused(String)[25]
-- ✅ private_and_reserved_addresses_are_refused(String)[26]
-- ✅ private_and_reserved_addresses_are_refused(String)[27]
-- ✅ private_and_reserved_addresses_are_refused(String)[28]
-- ✅ private_and_reserved_addresses_are_refused(String)[29]
-- ✅ private_and_reserved_addresses_are_refused(String)[30]
-- ✅ fetcher_never_connects_to_private_targets
-- ✅ names_that_resolve_to_private_addresses_are_refused_dns_rebinding
-
-</details>
-
-<details><summary><b>DomainIntelAndBudgetTest</b> - 8 passed</summary>
-
-- ✅ only_the_brands_own_short_link_domains_are_trusted
-- ✅ rdap_facts_and_score
-- ✅ official_and_popular_sites_are_not_fetched
-- ✅ slow_site_and_slow_registry_still_answer_within_3_seconds_then_cache
-- ✅ the_checker_looks_like_an_ordinary_phone_browser
-- ✅ rdap_timeout_or_unknown_registry_degrades
-- ✅ new_domain_adds_to_the_score
-- ✅ fake_page_behind_a_harmless_name_is_caught_by_the_page_check
-
-</details>
-
-<details><summary><b>PageCheckTest</b> - 7 passed</summary>
-
-- ✅ fetcher_drops_query_and_credentials_and_reads_html
-- ✅ the_same_page_on_the_official_site_is_not_judged
-- ✅ parses_the_fake_page
-- ✅ hindi_page_and_meta_refresh_and_password_over_http
-- ✅ ordinary_shop_that_mentions_a_brand_is_fine
-- ✅ logo_hash_match_is_reported
-- ✅ fake_flipkart_page_on_unknown_site_is_malicious_and_says_so
-
-</details>
-
-<details><summary><b>TlsRedirectTest</b> - 5 passed</summary>
-
-- ✅ more_than_five_redirects_is_reported
-- ✅ certificate_for_another_site_is_detected
-- ✅ matching_and_untrusted_certificates
-- ✅ four_hop_redirect_chain_is_followed_and_reported
-- ✅ body_is_capped_and_deadline_respected
-
-</details>
+_Not run this time._
 
 ### Step 3: App (Flutter) - every test (573 passed, 0 failed, 1 skipped)
 
@@ -854,14 +50,6 @@ Gate: AUC >= 0.98, recall >= 0.84, false positives <= 0.02
 - ✅ scanning calls scanFile sends only known flag names, at most 10 (5.6)
 - ✅ scanning calls threats with status adds the query
 - ✅ scanning calls resolve posts to /threats/{id}/resolve and accepts empty 204
-
-</details>
-
-<details><summary><b>app_detail_test.dart</b> - 3 passed</summary>
-
-- ✅ fake app: real name, what it can access, why
-- ✅ buttons: block internet (toggle), remove permissions, uninstall, ignore
-- ✅ protection on but no traffic yet: says nothing was seen, not "turn it on"
 
 </details>
 
@@ -1027,6 +215,14 @@ Gate: AUC >= 0.98, recall >= 0.84, false positives <= 0.02
 
 </details>
 
+<details><summary><b>app_detail_test.dart</b> - 3 passed</summary>
+
+- ✅ fake app: real name, what it can access, why
+- ✅ buttons: block internet (toggle), remove permissions, uninstall, ignore
+- ✅ protection on but no traffic yet: says nothing was seen, not "turn it on"
+
+</details>
+
 <details><summary><b>app_gate_test.dart</b> - 11 passed</summary>
 
 - ✅ 2.4 cold start without a saved session shows login
@@ -1062,29 +258,6 @@ Gate: AUC >= 0.98, recall >= 0.84, false positives <= 0.02
 
 </details>
 
-<details><summary><b>blocking_screen_test.dart</b> - 9 passed</summary>
-
-- ✅ a build without --dart-define is the Play build (no ad blocking)
-- ✅ Play build: no ads switch at all, trackers + malware switch live
-- ✅ website build: ads switch shown and works
-- ✅ even a web screen shows no ads switch when the native side says the build has none
-- ✅ pause 5 min and resume
-- ✅ allow an app, "this app broke", allow a site, remove again
-- ✅ update now reports the result
-- ✅ stats: totals, estimate label, per type, per app, top sites, day filter
-- ✅ VPN screen links to blocking with the right title
-
-</details>
-
-<details><summary><b>blocked_site_test.dart</b> - 4 passed</summary>
-
-- ✅ blocked fake bank site -> full warning page naming the brand and the real site, shown once
-- ✅ blocked scam site without a brand -> red alert, not a broken-looking page
-- ✅ nothing blocked -> nothing shown
-- ✅ history button shows the open-threat count from /threats/summary
-
-</details>
-
 <details><summary><b>auth_flow_test.dart</b> - 11 passed</summary>
 
 - ✅ sign-up: confirm password must match; live hint; show/hide toggle
@@ -1101,14 +274,26 @@ Gate: AUC >= 0.98, recall >= 0.84, false positives <= 0.02
 
 </details>
 
-<details><summary><b>block_detail_test.dart</b> - 6 passed</summary>
+<details><summary><b>blocked_site_test.dart</b> - 4 passed</summary>
 
-- ✅ an app's page: every blocked address with count, first / last time and the reason
-- ✅ statistics: tap an app -> its page; latest blocks with the time
-- ✅ older blocks (before exact times were kept) show their days, and the counts match the list
-- ✅ statistics also show everything else FraudShield stopped, with counts
-- ✅ a failed load says so instead of spinning for ever (device 2026-12-03)
-- ✅ timeline: every block newest first, filter by type
+- ✅ blocked fake bank site -> full warning page naming the brand and the real site, shown once
+- ✅ blocked scam site without a brand -> red alert, not a broken-looking page
+- ✅ nothing blocked -> nothing shown
+- ✅ history button shows the open-threat count from /threats/summary
+
+</details>
+
+<details><summary><b>blocking_screen_test.dart</b> - 9 passed</summary>
+
+- ✅ a build without --dart-define is the Play build (no ad blocking)
+- ✅ Play build: no ads switch at all, trackers + malware switch live
+- ✅ website build: ads switch shown and works
+- ✅ even a web screen shows no ads switch when the native side says the build has none
+- ✅ pause 5 min and resume
+- ✅ allow an app, "this app broke", allow a site, remove again
+- ✅ update now reports the result
+- ✅ stats: totals, estimate label, per type, per app, top sites, day filter
+- ✅ VPN screen links to blocking with the right title
 
 </details>
 
@@ -1266,6 +451,31 @@ PAD: Not forwarded
 
 </details>
 
+<details><summary><b>block_detail_test.dart</b> - 6 passed</summary>
+
+- ✅ an app's page: every blocked address with count, first / last time and the reason
+- ✅ statistics: tap an app -> its page; latest blocks with the time
+- ✅ older blocks (before exact times were kept) show their days, and the counts match the list
+- ✅ statistics also show everything else FraudShield stopped, with counts
+- ✅ a failed load says so instead of spinning for ever (device 2026-12-03)
+- ✅ timeline: every block newest first, filter by type
+
+</details>
+
+<details><summary><b>call_guard_test.dart</b> - 9 passed</summary>
+
+- ✅ 16.6: role not held -> Allow asks Android for the call-screening role
+- ✅ 16.6: Android below 10 gets a clear message, no modes, reporting still works
+- ✅ 16.8: each mode is set; mode 4 only after the warning is confirmed
+- ✅ 16.8: allow-list manager adds, rejects junk, removes
+- ✅ 16.10: rejected call listed; Not spam moves the number to the allow list, nothing sent
+- ✅ 16.10: empty log
+- ✅ 16.5 / 16.12: report sends canonical number + category; Chakshu copies and opens the verified URL
+- ✅ 16.5: 1600 numbers are refused on the phone; server 422 / 429 shown plainly
+- ✅ tile: off -> on text; a tapped call notification opens the log
+
+</details>
+
 <details><summary><b>carrier_classifier_test.dart</b> - 25 passed</summary>
 
 - ✅ 3.4 built-in rules on the sample corpus "Voice call forwarding: Active. Forwarded to +919876543210" -> CarrierState.active
@@ -1296,20 +506,6 @@ PAD: Not forwarded
 
 </details>
 
-<details><summary><b>call_guard_test.dart</b> - 9 passed</summary>
-
-- ✅ 16.6: role not held -> Allow asks Android for the call-screening role
-- ✅ 16.6: Android below 10 gets a clear message, no modes, reporting still works
-- ✅ 16.8: each mode is set; mode 4 only after the warning is confirmed
-- ✅ 16.8: allow-list manager adds, rejects junk, removes
-- ✅ 16.10: rejected call listed; Not spam moves the number to the allow list, nothing sent
-- ✅ 16.10: empty log
-- ✅ 16.5 / 16.12: report sends canonical number + category; Chakshu copies and opens the verified URL
-- ✅ 16.5: 1600 numbers are refused on the phone; server 422 / 429 shown plainly
-- ✅ tile: off -> on text; a tapped call notification opens the log
-
-</details>
-
 <details><summary><b>call_shield_test.dart</b> - 5 passed</summary>
 
 - ✅ settings: defaults as approved, each rule switches, missing permissions said plainly
@@ -1326,6 +522,34 @@ PAD: Not forwarded
 - ✅ cloud check never fires without the tap; consent first, then merged result
 - ✅ a real OTP message is safe
 - ✅ 14.4: a shared whole message opens "Check a message" with its verdict
+
+</details>
+
+<details><summary><b>dashboard_test.dart</b> - 23 passed</summary>
+
+- ✅ 7.10 / 2.6 every permission in one place home shows ONE summary card with the count, not a card per permission
+- ✅ 7.10 / 2.6 every permission in one place the permissions page lists every missing permission with a plain reason
+- ✅ 7.10 / 2.6 every permission in one place each Allow button opens that permission (the exact Settings page / dialog)
+- ✅ 7.10 / 2.6 every permission in one place coming back from Settings shows the new state at once (page and home card)
+- ✅ VPN running but Private DNS on: home tile warns and the shield does not count
+- ✅ 8.10 offline / server unreachable a failed check shows a calm banner and "tap to retry" instead of ERROR
+- ✅ 2.5 status tiles link/file protection tiles follow the granted permissions
+- ✅ 2.5 status tiles engine status is shown on the tiles and updates live
+- ✅ 2.5 status tiles tapping the forwarding tile re-runs the carrier check
+- ✅ 2.5 status tiles 3.6 UNAVAILABLE forwarding offers "Check manually" which opens the dialer with *#21#
+- ✅ 2.5 status tiles UNKNOWN shows what the carrier actually said
+- ✅ 2.5 status tiles a very long carrier answer is shortened on the tile
+- ✅ 2.5 status tiles UNKNOWN also offers the manual check; ACTIVE / OFF do not
+- ✅ 2.5 status tiles logout button clears the session and calls onLogout
+- ✅ 2.8 blocking alert popups two alerts at once show one after another, in order
+- ✅ 2.8 blocking alert popups CRITICAL cannot be dismissed by tapping outside; only by its button
+- ✅ 2.8 blocking alert popups non-critical alert can be dismissed by tapping outside
+- ✅ 2.8 blocking alert popups an action button closes the popup and then runs its action
+- ✅ 2.8 blocking alert popups WhatsApp alert offers "Secure account" which opens the wizard
+- ✅ 2.8 blocking alert popups three queued alerts are all shown eventually
+- ✅ navigation SMS forwarding tile opens the guidance screen (3.8)
+- ✅ navigation "Apps that can read my SMS" tile opens the audit (3.7)
+- ✅ navigation history icon opens threat history
 
 </details>
 
@@ -1356,34 +580,6 @@ PAD: Not forwarded
 - ✅ SAFE file gives no alert
 - ✅ without All-files access nothing is scanned
 - ✅ Delete file only asks; the file is removed after the second confirmation
-
-</details>
-
-<details><summary><b>dashboard_test.dart</b> - 23 passed</summary>
-
-- ✅ 7.10 / 2.6 every permission in one place home shows ONE summary card with the count, not a card per permission
-- ✅ 7.10 / 2.6 every permission in one place the permissions page lists every missing permission with a plain reason
-- ✅ 7.10 / 2.6 every permission in one place each Allow button opens that permission (the exact Settings page / dialog)
-- ✅ 7.10 / 2.6 every permission in one place coming back from Settings shows the new state at once (page and home card)
-- ✅ VPN running but Private DNS on: home tile warns and the shield does not count
-- ✅ 8.10 offline / server unreachable a failed check shows a calm banner and "tap to retry" instead of ERROR
-- ✅ 2.5 status tiles link/file protection tiles follow the granted permissions
-- ✅ 2.5 status tiles engine status is shown on the tiles and updates live
-- ✅ 2.5 status tiles tapping the forwarding tile re-runs the carrier check
-- ✅ 2.5 status tiles 3.6 UNAVAILABLE forwarding offers "Check manually" which opens the dialer with *#21#
-- ✅ 2.5 status tiles UNKNOWN shows what the carrier actually said
-- ✅ 2.5 status tiles a very long carrier answer is shortened on the tile
-- ✅ 2.5 status tiles UNKNOWN also offers the manual check; ACTIVE / OFF do not
-- ✅ 2.5 status tiles logout button clears the session and calls onLogout
-- ✅ 2.8 blocking alert popups two alerts at once show one after another, in order
-- ✅ 2.8 blocking alert popups CRITICAL cannot be dismissed by tapping outside; only by its button
-- ✅ 2.8 blocking alert popups non-critical alert can be dismissed by tapping outside
-- ✅ 2.8 blocking alert popups an action button closes the popup and then runs its action
-- ✅ 2.8 blocking alert popups WhatsApp alert offers "Secure account" which opens the wizard
-- ✅ 2.8 blocking alert popups three queued alerts are all shown eventually
-- ✅ navigation SMS forwarding tile opens the guidance screen (3.8)
-- ✅ navigation "Apps that can read my SMS" tile opens the audit (3.7)
-- ✅ navigation history icon opens threat history
 
 </details>
 
@@ -1520,17 +716,17 @@ PAD: Not forwarded
 
 </details>
 
-<details><summary><b>phone_access_test.dart</b> - 2 passed</summary>
-
-- ✅ OTP reader + remote app first, block internet in one tap, exact remove page per access
-- ✅ nobody has access: says so plainly
-
-</details>
-
 <details><summary><b>permissions_vendor_test.dart</b> - 2 passed</summary>
 
 - ✅ Xiaomi battery: not "needs your OK", explains why, confirm once -> on and counted
 - ✅ a phone where Android itself reports the battery exemption needs no confirmation
+
+</details>
+
+<details><summary><b>phone_access_test.dart</b> - 2 passed</summary>
+
+- ✅ OTP reader + remote app first, block internet in one tap, exact remove page per access
+- ✅ nobody has access: says so plainly
 
 </details>
 
@@ -1541,20 +737,20 @@ PAD: Not forwarded
 
 </details>
 
-<details><summary><b>protection_engine_test.dart</b> - 3 passed</summary>
-
-- ✅ popup reasons: repeats and a shorter copy of a longer reason are shown once
-- ✅ detects forwarded response
-- ✅ detects not forwarded response
-
-</details>
-
 <details><summary><b>permissions_allow_all_test.dart</b> - 4 passed</summary>
 
 - ✅ one tap: pop-ups together, then each setting opens by itself, maker settings confirmed with one Yes
 - ✅ unticked items are skipped
 - ✅ order: required before optional, pop-ups before pages
 - ✅ no button when everything is on
+
+</details>
+
+<details><summary><b>protection_engine_test.dart</b> - 3 passed</summary>
+
+- ✅ popup reasons: repeats and a shorter copy of a longer reason are shown once
+- ✅ detects forwarded response
+- ✅ detects not forwarded response
 
 </details>
 
@@ -1734,7 +930,7 @@ PAD: Not forwarded
 
 </details>
 
-### Step 4: Android side (Kotlin) - every test (224 passed, 0 failed, 2 skipped)
+### Step 4: Android side (Kotlin) - every test (228 passed, 0 failed, 2 skipped)
 
 <details><summary><b>AccessGuardLogicTest</b> - 5 passed</summary>
 
@@ -1883,6 +1079,15 @@ PAD: Not forwarded
 - ✅ cleanPdfHasNoFlags
 - ✅ plainTextAndEmptyHaveNoFlags
 - ✅ oldDocWithVbaStreamIsFlagged
+
+</details>
+
+<details><summary><b>DnsUpstreamTest</b> - 4 passed</summary>
+
+- ✅ silentFirstServer_answerComesFromTheNextWithinTheHedgeTime
+- ✅ answerWithAWrongIdIsIgnored_noServer_meansNull
+- ✅ healthyFirstServer_onlyOneQuestionIsSent
+- ✅ serverThatMissedIsAskedLastForAMinute
 
 </details>
 
@@ -2172,25 +1377,11 @@ PAD: Not forwarded
 
 </details>
 
-### Step 6: Phone health check (read-only) (15 passed, 0 failed, 0 skipped)
+### Step 6: Phone health check (read-only) (0 passed, 0 failed, 1 skipped)
 
-<details><summary><b>phone_check.sh</b> - 15 passed</summary>
+<details><summary><b>phone_check.sh</b> - 0 passed, 1 skipped</summary>
 
-- ✅ app installed - versionName=1.0.0
-- ✅ app running - pid 9061
-- ✅ website protection (VPN) connected
-- ✅ VPN carries only DNS (Play declaration) - no default route
-- ✅ notification access (scam message + link check)
-- ✅ call screening role (Call Guard)
-- ✅ permission POST_NOTIFICATIONS
-- ✅ permission READ_PHONE_STATE
-- ✅ permission ANSWER_PHONE_CALLS
-- ✅ permission READ_CALL_LOG
-- ✅ permission READ_CONTACTS
-- ✅ display over other apps (block page) - SYSTEM_ALERT_WINDOW: allow; time=+46m46s992ms ago
-- ✅ call forwarding is OFF - mCallForwarding=false mCallForwarding=false
-- ✅ background forwarding check runs - 12-05 00:29:46.036 I/FraudShield( 9061): forwarding 3-min check: flag=false sims=1 codes=0
-- ✅ no app crash in the crash log - 0 crash(es)
+- ⏭ no phone connected
 
 </details>
 

@@ -22,6 +22,13 @@ import java.util.UUID;
 /**
  * 8.2: issues access + refresh tokens, rotates refresh tokens, detects re-use, and logs out.
  * Refresh tokens are random 256-bit values; only their SHA-256 is stored.
+ *
+ * OWNER RULES (2026-12-05):
+ *  - ONE PHONE AT A TIME: a new sign-in ends every session of the account (the previous phone's app and background
+ *    scanner); that phone is told "signed in on another phone".
+ *  - Otherwise a phone stays signed in until the user logs out (or uninstalls / deletes the account): the session
+ *    slides (each renewal starts a new long lifetime) and a lost renewal answer is not mistaken for theft. A stolen
+ *    token that BOTH the thief and the owner use is still detected (family revoked).
  */
 @Service
 public class TokenService {
@@ -32,7 +39,7 @@ public class TokenService {
     private final Duration refreshTtl;
 
     public TokenService(JwtService jwt, RefreshTokenRepository refresh, UserRepository users,
-                        @Value("${fraudshield.jwt.refresh-ttl-days:30}") long refreshDays) {
+                        @Value("${fraudshield.jwt.refresh-ttl-days:3650}") long refreshDays) {
         this.jwt = jwt; this.refresh = refresh; this.users = users; this.refreshTtl = Duration.ofDays(refreshDays);
     }
 
@@ -44,6 +51,8 @@ public class TokenService {
         }
     }
 
+    static final String OTHER_PHONE = "OTHER_PHONE";
+
     private TokenResponse issue(User u, String family, String client) {
         byte[] b = new byte[32];
         RANDOM.nextBytes(b);
@@ -52,15 +61,22 @@ public class TokenService {
         return new TokenResponse(jwt.create(u.getId(), u.getRole()), raw, jwt.ttlSeconds());
     }
 
-    /** New login (register / login): a new family. */
+    /** New sign-in (register / login / Google): a new family, and - one phone at a time - every other session of the
+     *  account ends now (refresh tokens revoked as OTHER_PHONE, access tokens issued before now rejected). */
     @Transactional
-    public TokenResponse login(User u) { return issue(u, UUID.randomUUID().toString(), "app"); }
+    public TokenResponse login(User u) {
+        refresh.findByUserIdAndRevokedAtIsNull(u.getId()).forEach(t -> t.revoke(OTHER_PHONE));
+        // 1 ms back: the new token below must be strictly newer than the cut (same-millisecond tokens are rejected)
+        u.invalidateTokensIssuedBefore(Instant.now().minusMillis(1));
+        users.save(u);
+        return issue(u, UUID.randomUUID().toString(), "app");
+    }
 
     /**
      * Extra, independent session for another part of the app (the background scanner, 7.11).
      * Security review 2026-12-03: a 15-minute access token alone must not be turned into a 30-day session, so the caller
      * also proves it holds a live refresh token of the same user ([proofRefresh], not rotated by this call), and each
-     * user keeps ONE session of this kind - an older one is revoked.
+     * user keeps ONE session of this kind - an older one is revoked (one phone at a time).
      */
     @Transactional
     public TokenResponse extraSession(Long userId, String client, String proofRefresh) {
@@ -90,6 +106,24 @@ public class TokenService {
             User u = users.findById(t.getUserId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
             return issue(u, t.getFamily(), t.getClient());
+        }
+        if (t.isRevoked() && OTHER_PHONE.equals(t.getRevokeReason()))
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Your account was signed in on another phone");
+        if (t.isRevoked() && !t.getExpiresAt().isBefore(Instant.now())) {
+            // LOST ANSWER (owner rule 2026-12-05): the phone renewed, the server rotated, but the answer never arrived
+            // (weak mobile network), so the phone asks again later with the same token. Recognised when this token was
+            // the LAST one the login used (nothing in the family was used after it) and the login is still alive (its
+            // unused successor). The unused successor is replaced. A thief replaying an old token after the owner has
+            // renewed again still hits the re-use rule below.
+            var fam = refresh.findByFamily(t.getFamily());
+            boolean lastUsed = fam.stream().noneMatch(x -> x.isRevoked() && x.getRevokedAt().isAfter(t.getRevokedAt()));
+            var live = fam.stream().filter(x -> !x.isRevoked() && x.getExpiresAt().isAfter(Instant.now())).toList();
+            if (lastUsed && !live.isEmpty()) {
+                User u = users.findById(t.getUserId())
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+                live.forEach(RefreshToken::revoke);
+                return issue(u, t.getFamily(), t.getClient());
+            }
         }
         if (t.isRevoked()) {
             refresh.findByFamily(t.getFamily()).forEach(RefreshToken::revoke); // re-use detected

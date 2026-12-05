@@ -194,7 +194,7 @@ class ProtectionEngine {
         try {
           switch (e['kind']) {
             case 'LINK':
-              await handleLink(e['url']!, e['pkg']);
+              await handleLink(e['url']!, e['pkg'], trustedChat: e['trusted'] == 'true');
             case 'LOGIN_CODE':
               await _handleLoginCode(e['app']!);
             case 'NEW_DEVICE':
@@ -282,7 +282,9 @@ class ProtectionEngine {
 
   /// Scans one link taken from a notification. Honours per-app toggles and the trusted list (4.9),
   /// skips repeats (4.7) and parks the link in the offline queue when the server cannot be reached (4.10).
-  Future<void> handleLink(String url, String? pkg, {bool fromQueue = false}) async {
+  /// [trustedChat]: the link came from a chat the owner trusts (Settings > Trusted chats, owner request 2026-12-05) -
+  /// a SUSPICIOUS verdict raises no alert; a known fake / dangerous site is still warned about.
+  Future<void> handleLink(String url, String? pkg, {bool fromQueue = false, bool trustedChat = false}) async {
     final host = UrlExtractor.hostOf(url);
     if ((pkg != null && (await settings.disabledPackages()).contains(pkg)) ||
         (host != null && isTrusted(host, await settings.trustedDomains()))) {
@@ -310,12 +312,11 @@ class ProtectionEngine {
       _release();
     }
     if (fromQueue) await settings.removeQueued(url);
-    await _showVerdict(url, r);
+    await _showVerdict(url, r, trustedChat: trustedChat);
   }
 
-  Future<void> _showVerdict(String url, Map<String, dynamic> r, {bool showSafe = false}) async {
+  Future<void> _showVerdict(String url, Map<String, dynamic> r, {bool showSafe = false, bool trustedChat = false}) async {
     final verdict = r['verdict'] as String;
-    final reasons = (r['reasons'] as List).join(', ');
     final t = currentL10n();
     if (verdict == 'SAFE') {
       if (showSafe) alerts.add(Alert(t.alertNoDanger, t.alertNoDangerBody(url), 'INFO', []));
@@ -323,6 +324,8 @@ class ProtectionEngine {
     }
     final bad = verdict == 'MALICIOUS';
     final fake = FakeSite.fromScan(url, r); // 10.11: "looks like Flipkart but is NOT Flipkart"
+    if (trustedChat && !bad && fake == null) return; // only suspicious, from a trusted chat: no alert
+    final reasons = [(r['reasons'] as List).join(', '), if (trustedChat) t.trustChatHacked].join(' - ');
     final notif = fake != null ? t.notifFakeSite(fake.brand) : (bad ? t.notifDangerous : t.alertSuspiciousLink);
     await NativeBridge.showAlert(notif, '$url\n$reasons', id: url.hashCode, kind: 'fakeSite');
     alerts.add(Alert(bad ? t.alertDangerous : t.alertSuspiciousLink, '$url\n\n$reasons',

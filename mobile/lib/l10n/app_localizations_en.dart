@@ -2893,6 +2893,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authGoogle => 'Continue with Google';
 
   @override
+  String get authSignedInElsewhere =>
+      'Your account was signed in on another phone, so FraudShield signed out here. FraudShield works on one phone at a time - sign in again to protect this phone.';
+
+  @override
   String get authOr => 'or';
 
   @override
@@ -3309,4 +3313,71 @@ class AppLocalizationsEn extends AppLocalizations {
   String permSheetAllow(int n) {
     return 'Allow ($n)';
   }
+
+  @override
+  String get trustLinksTitle => 'Suspicious links';
+
+  @override
+  String get trustLinksBody =>
+      'Known fake sites (like a fake bank page) are always blocked. These choices are only about links FraudShield finds suspicious.';
+
+  @override
+  String get trustOpenSwitch => 'Let me open suspicious links after a warning';
+
+  @override
+  String get trustOpenOn =>
+      'On: you still get the alert. Tapping the link shows the warning with \"Open anyway\" - after you confirm, it opens.';
+
+  @override
+  String get trustOpenOff =>
+      'Off: suspicious links are blocked and cannot be opened.';
+
+  @override
+  String get trustChatsTitle => 'Trusted chats';
+
+  @override
+  String get trustChatsBody =>
+      'Suspicious links from these chats are not flagged and open normally. Known fake sites are still warned about - a friend\'s hacked account is a common trick. WhatsApp: the phone number. Telegram and others: the chat or channel name exactly as shown (Telegram does not share user IDs with other apps). Anyone can copy a name, so prefer numbers.';
+
+  @override
+  String get trustChatApp => 'App';
+
+  @override
+  String get trustChatId => 'Phone number or chat name';
+
+  @override
+  String get trustChatAdd => 'Add trusted chat';
+
+  @override
+  String trustChatRemove(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String get trustChatEmpty => 'Enter a phone number or the chat name';
+
+  @override
+  String get trustChatHacked =>
+      'It came from a chat you trust - that account may have been hacked.';
+
+  @override
+  String get trustAppWhatsapp => 'WhatsApp';
+
+  @override
+  String get trustAppTelegram => 'Telegram';
+
+  @override
+  String get trustAppSignal => 'Signal';
+
+  @override
+  String get trustAppInstagram => 'Instagram';
+
+  @override
+  String get trustAppMessenger => 'Messenger';
+
+  @override
+  String get trustAppSms => 'SMS';
+
+  @override
+  String get trustAppAny => 'Any app';
 }

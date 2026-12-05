@@ -17,7 +17,10 @@ import java.util.concurrent.ConcurrentHashMap
 class DomainGuard(private val now: () -> Long = System::currentTimeMillis) {
     enum class Action { ALLOW, CHECK, BLOCK_LIST, BLOCK_VERDICT, BLOCK_DOH }
 
-    data class Verdict(val malicious: Boolean, val brand: String?, val officialUrl: String?, val at: Long)
+    /** [suspicious] = blocked only because it looked SUSPICIOUS (not a known fake / brand copy): the owner's settings may
+     *  let it open (LinkTrust: "Open anyway", trusted chats). */
+    data class Verdict(val malicious: Boolean, val brand: String?, val officialUrl: String?, val at: Long,
+                       val suspicious: Boolean = false)
 
     @Volatile private var hashes: Set<String> = emptySet()
     @Volatile var version: Long = 0; private set
@@ -28,6 +31,14 @@ class DomainGuard(private val now: () -> Long = System::currentTimeMillis) {
     @Volatile var neverCheck: Set<String> = emptySet()
     /** The owner's trusted sites (Settings): opened even after a SUSPICIOUS verdict - only the scam lists still win. */
     @Volatile var trusted: Set<String> = emptySet()
+    /** Sites the user chose to open although SUSPICIOUS ("Open anyway" / a trusted chat), until the time given. */
+    private val allowedUntil = ConcurrentHashMap<String, Long>()
+
+    fun allowFor(rawName: String, ms: Long) {
+        val n = rawName.lowercase().trimEnd('.')
+        if (n.isNotEmpty()) allowedUntil[n] = now() + ms
+        if (allowedUntil.size > 500) allowedUntil.entries.filter { it.value < now() }.forEach { allowedUntil.remove(it.key) }
+    }
 
     fun blocklistSize() = hashes.size
 
@@ -39,6 +50,8 @@ class DomainGuard(private val now: () -> Long = System::currentTimeMillis) {
         val h = hashes
         if (h.isNotEmpty() && parents.any { sha256(it) in h }) return Action.BLOCK_LIST
         if (trusted.any { name == it || name.endsWith(".$it") }) return Action.ALLOW
+        // the user's own "open anyway" / trusted chat: only over a SUSPICIOUS verdict - the scam list above still wins
+        if (parents.any { (allowedUntil[it] ?: 0) > now() }) return Action.ALLOW
         for (p in parents) {
             val v = verdicts[p] ?: continue
             // a "not malicious" answer is trusted only briefly: one soft / mistaken answer must never hide a fake site

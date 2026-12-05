@@ -188,6 +188,14 @@ class NativeBridge {
   /// Battery / autostart on Xiaomi, Oppo, Vivo...: the maker keeps the setting private, so the user confirms it once.
   static Future<void> permConfirm(String id, {bool on = true}) => _ch.invokeMethod('permConfirm', {'id': id, 'on': on});
   /// One request for every missing runtime permission (pop-ups back to back); returns the item ids asked.
+  // owner request 2026-12-05: Settings > Suspicious links + Trusted chats (TrustChannel.kt / LinkTrust.kt)
+  static Future<Map<String, dynamic>> trustSettings() async =>
+      Map<String, dynamic>.from((await _ch.invokeMethod<Map>('trustSettings')) ?? const {});
+  static Future<Map<String, dynamic>> trustSetOpenSuspicious(bool on) async =>
+      Map<String, dynamic>.from((await _ch.invokeMethod<Map>('trustSetOpenSuspicious', {'on': on})) ?? const {});
+  static Future<Map<String, dynamic>> trustSetChats(List<Map<String, String>> chats) async =>
+      Map<String, dynamic>.from((await _ch.invokeMethod<Map>('trustSetChats', {'chats': chats})) ?? const {});
+
   static Future<List<String>> permAskAll() async =>
       ((await _ch.invokeMethod<List>('permAskAll')) ?? const []).map((e) => '$e').toList();
 

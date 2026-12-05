@@ -17,11 +17,15 @@ object BackgroundScanner {
     private val worker = Executors.newSingleThreadExecutor()
 
     /** @return true if the link was taken over by the background path (caller must not queue it again). */
-    fun onLink(ctx: Context, url: String, pkg: String, fallbackQueue: (JSONObject) -> Unit): Boolean {
+    /** [trustedChat] = the link came from a chat the owner trusts (LinkTrust): a SUSPICIOUS verdict raises no alert and
+     *  the site opens; a known fake site is still warned about and blocked. */
+    fun onLink(ctx: Context, url: String, pkg: String, fallbackQueue: (JSONObject) -> Unit, trustedChat: Boolean = false): Boolean {
         appContext = ctx.applicationContext
         val session = BackgroundSession.load(ctx)
+        BackgroundPolicy.hostOf(url)?.let { try { LinkTrust.rememberUrl(ctx, it, url) } catch (_: Exception) { } }
+        // a trusted chat's link is handled here even while the app is open (the VPN must learn to let it through)
         val action = BackgroundPolicy.forLink(BackgroundPolicy.hostOf(url), pkg, session?.disabled ?: emptySet(),
-            session?.trusted ?: emptyList(), BackgroundSession.appInForeground, session != null)
+            session?.trusted ?: emptyList(), BackgroundSession.appInForeground && !trustedChat, session != null)
         when (action) {
             BackgroundPolicy.Action.SKIP -> return true
             BackgroundPolicy.Action.QUEUE -> return false
@@ -39,17 +43,27 @@ object BackgroundScanner {
                 val verdict = r.optString("verdict")
                 val host = BackgroundPolicy.hostOf(url) ?: ""
                 val flagged = verdict == "MALICIOUS" || verdict == "SUSPICIOUS"
+                val brand = r.optString("impersonatedBrand").ifBlank { null }
+                val onlySuspicious = verdict == "SUSPICIOUS" && brand == null
+                if (trustedChat && onlySuspicious) {
+                    // owner request 2026-12-05: a chat the owner trusts - no alert, and the site opens when tapped
+                    BackgroundPolicy.siteToBlock(url)?.let { FraudVpnService.guard.allowFor(it, LinkTrust.TRUSTED_CHAT_MS); FraudVpnService.cache.clear() }
+                    android.util.Log.i("FraudShield", "background link scan: SUSPICIOUS from a trusted chat - allowed")
+                    return@execute
+                }
                 val sameSite = if (flagged) LinkAlertLog.flaggedToday(ctx, pkg, host, url) else 0
                 val appName = try { ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(pkg, 0)).toString() } catch (e: Exception) { pkg }
                 val at = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(seenAt))
-                BackgroundPolicy.alertFor(verdict, url, reasons, appName, at, host, sameSite, CallNotifier.hindi())?.let { (title, text) ->
+                BackgroundPolicy.alertFor(verdict, url, reasons, appName, at, host, sameSite, CallNotifier.hindi())?.let { (title, plain) ->
+                    val text = if (!trustedChat) plain else plain + (if (CallNotifier.hindi())
+                        "\nयह आपकी भरोसेमंद चैट से आया - हो सकता है वह खाता हैक हो गया हो।" else "\nIt came from a chat you trust - that account may have been hacked.")
                     // one alert per app + site: another flagged link from the same site updates it (no new pop-up)
                     AlertNotifier.show(ctx, title, text, "link:$pkg|$host".hashCode(), kind = "fakeSite")
                     // owner request 2026-12-01: a link flagged in a chat must not open later - in WhatsApp, another chat
                     // app or any browser. The on-device VPN refuses its site (warning page) for every app.
                     if (ApkGuard.isOn(ctx, "links")) BackgroundPolicy.siteToBlock(url)?.let { host ->
-                        FraudVpnService.guard.remember(host, DomainGuard.Verdict(true, r.optString("impersonatedBrand").ifBlank { null },
-                            r.optString("officialUrl").ifBlank { null }, System.currentTimeMillis()))
+                        FraudVpnService.guard.remember(host, DomainGuard.Verdict(true, brand,
+                            r.optString("officialUrl").ifBlank { null }, System.currentTimeMillis(), suspicious = onlySuspicious))
                         FraudVpnService.cache.clear()
                     }
                 }

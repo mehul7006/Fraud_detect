@@ -92,25 +92,61 @@ class AuthTokensIT {
         JsonNode second = body(refresh(first.get("refreshToken").asText()).andExpect(status().isOk()));
         assertNotEquals(first.get("refreshToken").asText(), second.get("refreshToken").asText());
         me(second.get("token").asText()).andExpect(status().isOk());
+        // the owner keeps using the login (second -> third)...
+        JsonNode third = body(refresh(second.get("refreshToken").asText()).andExpect(status().isOk()));
 
-        // someone replays the first (already used) refresh token later (past the parallel-request grace) -> treated as stolen
+        // ...and someone replays the first (already used) refresh token later -> two users of one login = stolen
         jdbc.update("update refresh_tokens set revoked_at = revoked_at - interval '5 minutes' where revoked_at is not null");
         refresh(first.get("refreshToken").asText()).andExpect(status().isUnauthorized())
             .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("already used")));
         // ...and the legitimate newer one of the same login is revoked too
-        refresh(second.get("refreshToken").asText()).andExpect(status().isUnauthorized());
+        refresh(third.get("refreshToken").asText()).andExpect(status().isUnauthorized());
     }
 
+    /** Owner rule 2026-12-05: never signed out by itself. Weak network: the renewal answer was lost, the phone asks
+     *  again minutes later with the same token -> a new pair, not a logout. */
     @Test
-    void afterLogout_oldAccessAndRefreshTokensAreRejected_butANewLoginWorksAtOnce() throws Exception {
+    void lostRenewalAnswer_theSameTokenAgainLaterKeepsTheUserSignedIn() throws Exception {
+        JsonNode first = register();
+        JsonNode lost = body(refresh(first.get("refreshToken").asText()).andExpect(status().isOk())); // never arrived
+        jdbc.update("update refresh_tokens set revoked_at = revoked_at - interval '10 minutes' where revoked_at is not null");
+        JsonNode retry = body(refresh(first.get("refreshToken").asText()).andExpect(status().isOk()));
+        me(retry.get("token").asText()).andExpect(status().isOk());
+        refresh(retry.get("refreshToken").asText()).andExpect(status().isOk()); // the login lives on
+        // the lost one was replaced: after the 30-second parallel-request grace it no longer works
+        jdbc.update("update refresh_tokens set revoked_at = revoked_at - interval '10 minutes' where revoked_at is not null");
+        refresh(lost.get("refreshToken").asText()).andExpect(status().isUnauthorized());
+    }
+
+    /** Owner rule 2026-12-05: the session slides - a phone that renews is never signed out by age. */
+    @Test
+    void sessionLastsUntilLogout_eachRenewalStartsANewLongLifetime() throws Exception {
         JsonNode t = register();
-        String access = t.get("token").asText();
-        post_("/api/v1/auth/logout", access, "{}").andExpect(status().isNoContent());
-        me(access).andExpect(status().isUnauthorized());
-        refresh(t.get("refreshToken").asText()).andExpect(status().isUnauthorized());
-        JsonNode again = body(post_("/api/v1/auth/login", null, "{\"email\":\"" + email + "\",\"password\":\"Fraud-Shield-9\"}")
+        Long days = jdbc.queryForObject("select extract(day from max(expires_at) - now())::bigint from refresh_tokens", Long.class);
+        assertTrue(days != null && days > 3000, "about 10 years, was " + days);
+    }
+
+    /** Owner rule 2026-12-05: ONE PHONE AT A TIME. Signing in on phone 2 ends phone 1 at once - its app login, its
+     *  access token and its background scanner - and phone 1 is told why. Phone 2 works normally. */
+    @Test
+    void signingInOnASecondPhone_signsTheFirstPhoneOut_withTheReason() throws Exception {
+        JsonNode phone1 = register();
+        JsonNode bg1 = body(post_("/api/v1/auth/background-session", phone1.get("token").asText(),
+                "{\"refreshToken\":\"" + phone1.get("refreshToken").asText() + "\"}").andExpect(status().isOk()));
+        me(phone1.get("token").asText()).andExpect(status().isOk());
+
+        JsonNode phone2 = body(post_("/api/v1/auth/login", null, "{\"email\":\"" + email + "\",\"password\":\"Fraud-Shield-9\"}")
                 .andExpect(status().isOk()));
-        me(again.get("token").asText()).andExpect(status().isOk());
+        me(phone2.get("token").asText()).andExpect(status().isOk());
+
+        me(phone1.get("token").asText()).andExpect(status().isUnauthorized());
+        refresh(phone1.get("refreshToken").asText()).andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.message").value("Your account was signed in on another phone"));
+        refresh(bg1.get("refreshToken").asText()).andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.message").value("Your account was signed in on another phone"));
+        // phone 2 is not disturbed by phone 1's attempts
+        JsonNode p2 = body(refresh(phone2.get("refreshToken").asText()).andExpect(status().isOk()));
+        me(p2.get("token").asText()).andExpect(status().isOk());
     }
 
     @Test

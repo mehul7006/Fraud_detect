@@ -1,6 +1,6 @@
 # FraudShield Privacy Policy
 
-_Version 2 – 2 December 2026 (roadmap 22.6: Phases 19-21 + app-file guard). Version 1: 22 November 2026.
+_Version 2.1 – 5 December 2026 (trusted chats, one phone at a time). Version 2: 2 December 2026. Version 1: 22 November 2026.
 Company details filled in 4 December 2026; review by an advocate pending before publication (roadmap 9.4).
 Still to fill when the server is live: **[region]** (where the server is) and **[web deletion page]**._
 
@@ -23,6 +23,9 @@ takeover. This policy explains exactly what the app reads on your phone, what it
 - **Your contacts, photos, files' contents, call logs, SMS contents and location.**
 - **Carrier replies to the call-forwarding check** (they can contain phone numbers). Only the result (on / off) is used.
 - **The list of all your apps.** Only apps that already show a risky sign are checked with our server (see 2.4).
+- **Your trusted chats** (Settings > Trusted chats: phone numbers or chat names you add) and your choice to open
+  suspicious links after a warning. They stay on your phone; to recognise a trusted WhatsApp number that is saved in
+  your contacts, FraudShield looks up that number's contact name on the phone. Nothing of this is sent anywhere.
 
 ## 2. What is sent to the FraudShield server, and why
 | Data | Why | When |

@@ -15,6 +15,8 @@ under it, and do not need a physical or digital signature.
    consent in the app.
 3. One account per person. You are responsible for keeping your sign-in details secret and for everything done
    with your account. Tell us at once at **support@dixmora.in** if you think your account was misused.
+4. An account is signed in on **one phone at a time**. Signing in on another phone signs the previous phone out (it
+   is told why). Otherwise you stay signed in until you log out, delete your account or uninstall the app.
 
 ## 2. What FraudShield does
 FraudShield helps you notice and avoid frauds: it checks web links, blocks websites found fake or dangerous, warns

@@ -2879,6 +2879,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get authGoogle => 'Google से आगे बढ़ें';
 
   @override
+  String get authSignedInElsewhere =>
+      'आपका खाता किसी दूसरे फ़ोन पर साइन इन हुआ, इसलिए यहाँ FraudShield से साइन आउट हो गया। FraudShield एक समय में एक ही फ़ोन पर चलता है - इस फ़ोन को सुरक्षित रखने के लिए फिर से साइन इन करें।';
+
+  @override
   String get authOr => 'या';
 
   @override
@@ -3295,4 +3299,70 @@ class AppLocalizationsHi extends AppLocalizations {
   String permSheetAllow(int n) {
     return 'अनुमति दें ($n)';
   }
+
+  @override
+  String get trustLinksTitle => 'संदिग्ध लिंक';
+
+  @override
+  String get trustLinksBody =>
+      'जानी-पहचानी नकली साइटें (जैसे नकली बैंक पेज) हमेशा रोकी जाती हैं। ये विकल्प सिर्फ़ उन लिंक के लिए हैं जिन्हें FraudShield संदिग्ध पाता है।';
+
+  @override
+  String get trustOpenSwitch => 'चेतावनी के बाद संदिग्ध लिंक खोलने दें';
+
+  @override
+  String get trustOpenOn =>
+      'चालू: अलर्ट फिर भी आएगा। लिंक दबाने पर चेतावनी में \"फिर भी खोलें\" दिखेगा - पुष्टि करने पर वह खुलेगा।';
+
+  @override
+  String get trustOpenOff => 'बंद: संदिग्ध लिंक रोके जाते हैं और नहीं खुलते।';
+
+  @override
+  String get trustChatsTitle => 'भरोसेमंद चैट';
+
+  @override
+  String get trustChatsBody =>
+      'इन चैट से आए संदिग्ध लिंक पर चेतावनी नहीं आएगी और वे सामान्य रूप से खुलेंगे। जानी-पहचानी नकली साइटों पर चेतावनी फिर भी आएगी - दोस्त का हैक हुआ खाता एक आम चाल है। WhatsApp: फ़ोन नंबर। Telegram और बाकी: चैट या चैनल का नाम, जैसा दिखता है (Telegram दूसरे ऐप को यूज़र ID नहीं देता)। नाम कोई भी कॉपी कर सकता है, इसलिए नंबर बेहतर है।';
+
+  @override
+  String get trustChatApp => 'ऐप';
+
+  @override
+  String get trustChatId => 'फ़ोन नंबर या चैट का नाम';
+
+  @override
+  String get trustChatAdd => 'भरोसेमंद चैट जोड़ें';
+
+  @override
+  String trustChatRemove(String name) {
+    return '$name हटाएँ';
+  }
+
+  @override
+  String get trustChatEmpty => 'फ़ोन नंबर या चैट का नाम लिखें';
+
+  @override
+  String get trustChatHacked =>
+      'यह आपकी भरोसेमंद चैट से आया - हो सकता है वह खाता हैक हो गया हो।';
+
+  @override
+  String get trustAppWhatsapp => 'WhatsApp';
+
+  @override
+  String get trustAppTelegram => 'Telegram';
+
+  @override
+  String get trustAppSignal => 'Signal';
+
+  @override
+  String get trustAppInstagram => 'Instagram';
+
+  @override
+  String get trustAppMessenger => 'Messenger';
+
+  @override
+  String get trustAppSms => 'SMS';
+
+  @override
+  String get trustAppAny => 'कोई भी ऐप';
 }

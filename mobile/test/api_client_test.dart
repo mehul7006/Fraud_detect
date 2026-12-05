@@ -168,6 +168,20 @@ void main() {
       expect(api.hasToken, isTrue);
     });
 
+    test('signed in on another phone: the server reason is kept for the login screen', () async {
+      final api = _client((r) async {
+        if (r.url.path.endsWith('/auth/login')) return _json(200, {'token': 'old', 'refreshToken': 'r1'});
+        if (r.url.path.endsWith('/auth/refresh')) {
+          return _json(401, {'status': 401, 'message': 'Your account was signed in on another phone'});
+        }
+        return _json(401, {'status': 401});
+      });
+      await api.login('a@b.com', 'password123');
+      await expectLater(api.threats(), throwsA(isA<ApiException>()));
+      expect(api.sessionEndedReason, 'Your account was signed in on another phone');
+      expect(api.hasToken, isFalse);
+    });
+
     test('logout tells the server, then forgets both tokens', () async {
       final hits = <String, int>{};
       final store = MemoryTokenStore();

@@ -23,6 +23,9 @@ public class RefreshToken {
     private Instant expiresAt;
     @Column(name = "revoked_at")
     private Instant revokedAt;
+    /** V24: why it was revoked when that matters to the user (OTHER_PHONE = the account signed in on another phone). */
+    @Column(name = "revoke_reason")
+    private String revokeReason;
 
     protected RefreshToken() {}
     public RefreshToken(Long userId, String family, String tokenHash, String client, Instant expiresAt) {
@@ -34,6 +37,8 @@ public class RefreshToken {
     public String getClient() { return client; }
     public Instant getExpiresAt() { return expiresAt; }
     public Instant getRevokedAt() { return revokedAt; }
+    public String getRevokeReason() { return revokeReason; }
+    public void revoke(String reason) { if (revokedAt == null) { revokedAt = Instant.now(); revokeReason = reason; } }
     public boolean isRevoked() { return revokedAt != null; }
     public void revoke() { if (revokedAt == null) revokedAt = Instant.now(); }
 }

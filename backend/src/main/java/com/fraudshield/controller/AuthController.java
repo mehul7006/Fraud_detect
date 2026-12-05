@@ -95,7 +95,7 @@ public class AuthController {
     @PostMapping("/refresh")
     public TokenResponse refresh(@Valid @RequestBody RefreshRequest r) { return tokens.refresh(r.refreshToken()); }
 
-    /** 8.2: log out everywhere - all refresh tokens revoked, every access token issued so far rejected. */
+    /** 8.2: log out - all refresh tokens revoked, every access token issued so far rejected (one phone at a time). */
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(@org.springframework.security.core.annotation.AuthenticationPrincipal Long uid) {

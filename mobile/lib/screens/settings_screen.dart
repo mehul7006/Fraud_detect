@@ -33,6 +33,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _cPhone = TextEditingController();
   String? _contactError;
   bool _msgCheck = false; // 14.4
+  // owner request 2026-12-05: suspicious links - open after a warning, trusted chats (LinkTrust.kt)
+  bool _openSuspicious = false;
+  List<Map<String, String>> _chats = [];
+  String _chatApp = 'whatsapp';
+  final _chatId = TextEditingController();
+  String? _chatError;
 
   @override
   void initState() {
@@ -43,6 +49,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void dispose() {
     _domain.dispose();
+    _chatId.dispose();
     _cName.dispose();
     _cPhone.dispose();
     super.dispose();
@@ -60,7 +67,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final contact = await store.emergencyContact();
     bool msgCheck = false;
     try { msgCheck = await NativeBridge.msgTextCheckGet(); } catch (_) {}
-    if (mounted) setState(() { _apps = apps; _disabled = d; _trusted = t; _language = lang; _contact = contact; _msgCheck = msgCheck; _loading = false; });
+    Map<String, dynamic> trust = const {};
+    try { trust = await NativeBridge.trustSettings(); } catch (_) {}
+    if (!mounted) return;
+    setState(() { _apps = apps; _disabled = d; _trusted = t; _language = lang; _contact = contact; _msgCheck = msgCheck;
+      _applyTrust(trust); _loading = false; });
+  }
+
+  void _applyTrust(Map<String, dynamic> t) {
+    _openSuspicious = t['openSuspicious'] == true;
+    _chats = ((t['chats'] as List?) ?? const []).map((e) => Map<String, String>.from((e as Map).map((k, v) => MapEntry('$k', '$v')))).toList();
+  }
+
+  Future<void> _setChats(List<Map<String, String>> chats) async {
+    try {
+      final t = await NativeBridge.trustSetChats(chats);
+      if (mounted) setState(() => _applyTrust(t));
+    } catch (_) {}
+  }
+
+  Future<void> _addChat() async {
+    final id = _chatId.text.trim();
+    if (id.isEmpty) { setState(() => _chatError = context.l10n.trustChatEmpty); return; }
+    _chatId.clear();
+    setState(() => _chatError = null);
+    if (_chats.any((c) => c['app'] == _chatApp && c['id'] == id)) {
+      return;
+    }
+    await _setChats([..._chats, {'app': _chatApp, 'id': id}]);
+  }
+
+  String _appName(String app) {
+    final l = context.l10n;
+    return switch (app) {
+      'whatsapp' => l.trustAppWhatsapp, 'telegram' => l.trustAppTelegram, 'signal' => l.trustAppSignal,
+      'instagram' => l.trustAppInstagram, 'messenger' => l.trustAppMessenger, 'sms' => l.trustAppSms, _ => l.trustAppAny,
+    };
   }
 
   Future<void> _add() async {
@@ -225,6 +267,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             await store.removeTrustedDomain(d);
                             await _load();
                           }),
+                    ),
+                ]),
+                // owner request 2026-12-05: suspicious links - open after a warning / trusted chats
+                _group(context, Icons.link_rounded, Feature.web, context.l10n.trustLinksTitle, context.l10n.trustLinksBody, [
+                  SwitchListTile(
+                    key: const Key('trust-open-suspicious'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(context.l10n.trustOpenSwitch),
+                    subtitle: Text(_openSuspicious ? context.l10n.trustOpenOn : context.l10n.trustOpenOff),
+                    value: _openSuspicious,
+                    onChanged: (on) async {
+                      try {
+                        final t = await NativeBridge.trustSetOpenSuspicious(on);
+                        if (mounted) setState(() => _applyTrust(t));
+                      } catch (_) {}
+                    },
+                  ),
+                ]),
+                _group(context, Icons.forum_rounded, Feature.message, context.l10n.trustChatsTitle, context.l10n.trustChatsBody, [
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    key: const Key('trust-chat-app'),
+                    initialValue: _chatApp,
+                    decoration: InputDecoration(labelText: context.l10n.trustChatApp),
+                    items: [for (final a in const ['whatsapp', 'telegram', 'signal', 'instagram', 'messenger', 'sms', 'any'])
+                      DropdownMenuItem(value: a, child: Text(_appName(a)))],
+                    onChanged: (v) => setState(() => _chatApp = v ?? 'whatsapp'),
+                  ),
+                  Row(children: [
+                    Expanded(
+                      child: TextField(
+                        key: const Key('trust-chat-id'),
+                        controller: _chatId,
+                        keyboardType: _chatApp == 'whatsapp' ? TextInputType.phone : TextInputType.text,
+                        decoration: InputDecoration(labelText: context.l10n.trustChatId,
+                            hintText: _chatApp == 'whatsapp' ? '+91 98765 43210' : 'Deals India', errorText: _chatError),
+                        onSubmitted: (_) => _addChat(),
+                      ),
+                    ),
+                    IconButton(key: const Key('trust-chat-add'), icon: Icon(Icons.add_circle_rounded, color: Theme.of(context).colorScheme.primary, size: 32),
+                        tooltip: context.l10n.trustChatAdd, onPressed: _addChat),
+                  ]),
+                  for (final c in _chats)
+                    ListTile(
+                      key: Key('trust-chat-${c['app']}-${c['id']}'),
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.verified_rounded, color: Tone.safe.fg(context)),
+                      title: Text(c['id'] ?? ''),
+                      subtitle: Text(_appName(c['app'] ?? 'any')),
+                      trailing: IconButton(
+                          icon: const Icon(Icons.close),
+                          tooltip: context.l10n.trustChatRemove(c['id'] ?? ''),
+                          onPressed: () => _setChats(_chats.where((x) => !(x['app'] == c['app'] && x['id'] == c['id'])).toList())),
                     ),
                 ]),
                 // 14.4: optional, off by default; the per-app list below applies to it too

@@ -148,8 +148,17 @@ class AdNotificationListener : NotificationListenerService() {
         // 7.11: while FraudShield is closed the link is checked right here (BackgroundScanner); otherwise / if that
         // is not possible it is queued for the app exactly as before.
         val queue: (JSONObject) -> Unit = { addEvent(prefs, it) }
-        UrlExtractor.extract(text).take(5).filter { firstSeenRecently(it, now) }
-            .forEach { url -> if (!BackgroundScanner.onLink(this, url, pkg, queue)) queue(JSONObject().put("kind", "LINK").put("pkg", pkg).put("url", url)) }
+        val links = UrlExtractor.extract(text).take(5).filter { firstSeenRecently(it, now) }
+        // owner request 2026-12-05: links from a chat the owner trusts (Settings > Trusted chats) - see LinkTrust
+        val trustedChat = links.isNotEmpty() && try {
+            val names = listOf("android.title", "android.conversationTitle", "android.subText", "android.title.big")
+                .mapNotNull { extras.getCharSequence(it)?.toString() }
+            LinkTrust.matches(LinkTrust.chats(this), pkg, isSmsApp(pkg), names) { number -> contactNames(number) }
+        } catch (_: Throwable) { false }
+        links.forEach { url ->
+            if (!BackgroundScanner.onLink(this, url, pkg, queue, trustedChat))
+                queue(JSONObject().put("kind", "LINK").put("pkg", pkg).put("url", url).put("trusted", trustedChat))
+        }
 
         // 3. login-code notifications for WhatsApp/Telegram -> possible takeover attempt
         val low = text.lowercase()
@@ -182,7 +191,16 @@ class AdNotificationListener : NotificationListenerService() {
     }
 
     /** Default SMS app or a known SMS app (sender name in the notification title). */
-    private fun isSmsApp(pkg: String): Boolean = pkg in FakeSenderRules.SMS_APPS ||
+    /** Names saved in the phone's contacts for [number] (a saved WhatsApp number shows as its contact name). Empty
+     *  without the Contacts permission. Nothing is stored or sent. */
+    private fun contactNames(number: String): List<String> = try {
+        if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) emptyList()
+        else contentResolver.query(android.net.Uri.withAppendedPath(android.provider.ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
+                android.net.Uri.encode(number)), arrayOf(android.provider.ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null)
+            ?.use { c -> buildList { while (c.moveToNext()) c.getString(0)?.let { add(it) } } } ?: emptyList()
+    } catch (_: Exception) { emptyList() }
+
+    private fun isSmsApp(pkg: String): Boolean =pkg in FakeSenderRules.SMS_APPS ||
         pkg == (try { android.provider.Telephony.Sms.getDefaultSmsPackage(this) } catch (_: Exception) { null })
 
     /** Threat history (never the message text or the full number). Offline / signed out: skipped. */

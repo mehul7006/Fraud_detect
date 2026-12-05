@@ -18,6 +18,8 @@ object BlockedSite {
     const val BRAND = "fs_blocked_brand"
     const val OFFICIAL = "fs_blocked_official"
     const val APP = "fs_blocked_app"
+    /** "1" = blocked only as SUSPICIOUS (not a known fake): LinkTrust's "Open anyway" may apply. */
+    const val SUSPICIOUS = "fs_blocked_suspicious"
     /** The only extra MainActivity accepts: a one-time code for a site FraudShield itself blocked. */
     const val TOKEN = "fs_blocked_token"
 

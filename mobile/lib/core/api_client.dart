@@ -74,6 +74,9 @@ class ApiClient {
 
   bool get hasToken => _token != null;
 
+  /// Why the last session ended, when the server said so (e.g. "signed in on another phone"); shown on the login screen.
+  String? sessionEndedReason;
+
   /// Called once when the server rejects our token (401 on an authenticated call): the account was deleted, the
   /// token expired or was revoked. The token is already cleared; the app shows the login screen.
   void Function()? onSessionExpired;
@@ -101,7 +104,9 @@ class ApiClient {
 
   Future<void> _save() => _refresh == null ? _store.write(_token!) : _store.write(jsonEncode({'a': _token, 'r': _refresh}));
 
-  /// 8.2: tells the server too (all tokens of this account stop working), then forgets them here.
+  /// The user's own "Log out": tells the server (all tokens of this account stop working), then forgets them here.
+  /// Owner rule 2026-12-05: besides this, only account deletion, a sign-in on another phone (one phone at a time) or a
+  /// session the server really refused end a login - never age, never being offline.
   Future<void> logout() async {
     if (_token != null) {
       try {
@@ -165,7 +170,10 @@ class ApiClient {
             .post(Uri.parse('$_base/auth/refresh'), headers: {'Content-Type': 'application/json'},
                 body: jsonEncode({'refreshToken': rt}))
             .timeout(_timeout);
-        if (res.statusCode != 200) return false;
+        if (res.statusCode != 200) {
+          try { sessionEndedReason = (jsonDecode(res.body) as Map<String, dynamic>)['message'] as String?; } catch (_) {}
+          return false;
+        }
         final j = jsonDecode(res.body) as Map<String, dynamic>;
         _token = j['token'] as String;
         _refresh = j['refreshToken'] as String?;

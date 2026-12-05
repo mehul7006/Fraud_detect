@@ -121,6 +121,52 @@ object BlockOverlay {
         buttons.addView(close, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(ctx, 8) })
         card.addView(buttons)
 
+        // owner request 2026-12-05: Settings > "Let me open suspicious links after a warning" - only for a site that is
+        // SUSPICIOUS (never a known fake / brand copy): "Open anyway" -> "Are you sure?" -> it opens for 1 hour
+        if (site[BlockedSite.SUSPICIOUS] == "1" && LinkTrust.openSuspicious(ctx)) {
+            val anyway = Button(ctx).apply {
+                text = if (hi) "फिर भी खोलें" else "Open anyway"
+                isAllCaps = false
+                setTextColor(Color.parseColor("#6B7280"))
+                setBackgroundColor(Color.TRANSPARENT)
+                setOnClickListener {
+                    card.removeAllViews()
+                    card.addView(text("🛡  FraudShield", 16f, red, bold = true))
+                    card.addView(text(if (hi) "क्या आप सच में यह साइट खोलना चाहते हैं?" else "Do you really want to open this site?", 22f, dark, bold = true))
+                    card.addView(text(domain, 18f, red, bold = true))
+                    card.addView(text(
+                        if (hi) "FraudShield को इसमें धोखे के संकेत मिले। तभी खोलें जब आप भेजने वाले को जानते हों। कोई पासवर्ड, OTP, PIN या कार्ड जानकारी न डालें।"
+                        else "FraudShield found warning signs on it. Open it only if you know the sender. Never enter a password, OTP, PIN or card details there.",
+                        16f, dark))
+                    val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END; setPadding(0, dp(ctx, 12), 0, 0) }
+                    val cancel = Button(ctx).apply {
+                        text = if (hi) "नहीं, बंद करें" else "No, keep it blocked"
+                        isAllCaps = false
+                        setTextColor(Color.WHITE)
+                        background = GradientDrawable().apply { cornerRadius = dp(ctx, 20).toFloat(); setColor(red) }
+                        setOnClickListener { hide(ctx) }
+                    }
+                    val yes = Button(ctx).apply {
+                        text = if (hi) "हाँ, खोलें" else "Yes, open it"
+                        isAllCaps = false
+                        setOnClickListener {
+                            FraudVpnService.guard.allowFor(domain, LinkTrust.OPEN_ANYWAY_MS)
+                            FraudVpnService.cache.clear()
+                            hide(ctx)
+                            try {
+                                ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(LinkTrust.urlFor(ctx, domain)))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            } catch (_: Exception) { }
+                        }
+                    }
+                    row.addView(yes)
+                    row.addView(cancel, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(ctx, 8) })
+                    card.addView(row)
+                }
+            }
+            card.addView(anyway, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.END })
+        }
+
         val scroll = ScrollView(ctx).apply { addView(card) }
         return LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL

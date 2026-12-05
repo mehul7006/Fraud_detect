@@ -35,6 +35,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _confirm = TextEditingController(); // create account: type the password twice
   bool _busy = false, _register = false, _showPass = false;
   String? _error, _info;
+  /// One phone at a time (owner rule 2026-12-05): this phone was signed out because the account signed in elsewhere.
+  late final bool _otherPhone = (_api.sessionEndedReason ?? '').contains('another phone');
 
   ApiClient get _api => widget.api ?? ApiClient.instance;
   AuthBackend? get _auth => widget.auth ?? appAuth;
@@ -229,6 +231,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       Align(alignment: Alignment.centerRight,
                           child: TextButton(key: const Key('auth-forgot'), onPressed: _busy ? null : _forgot, child: Text(l.authForgot))),
                     if (_info != null) _note(context, _info!, Tone.safe, Icons.mark_email_read_rounded),
+                    if (_otherPhone && _error == null && _info == null)
+                      KeyedSubtree(key: const Key('login-other-phone'),
+                          child: _note(context, context.l10n.authSignedInElsewhere, Tone.warn, Icons.phonelink_lock_rounded)),
                     if (_error != null) _note(context, _error!, Tone.danger, Icons.error_outline_rounded),
                     const SizedBox(height: 20),
                     FilledButton(

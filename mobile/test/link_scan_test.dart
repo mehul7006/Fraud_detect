@@ -53,6 +53,25 @@ void main() {
     return got;
   }
 
+  group('trusted chats (owner request 2026-12-05)', () {
+    test('a SUSPICIOUS link from a trusted chat raises no alert', () async {
+      verdicts['http://odd.test/x'] = {'verdict': 'SUSPICIOUS', 'score': 40, 'reasons': ['New site']};
+      final e = engine();
+      expect(await collect(e, () => e.handleLink('http://odd.test/x', 'com.whatsapp', trustedChat: true)), isEmpty);
+      verdicts['http://odd.test/y'] = {'verdict': 'SUSPICIOUS', 'score': 40, 'reasons': ['New site']};
+      expect(await collect(e, () => e.handleLink('http://odd.test/y', 'com.whatsapp', trustedChat: false)), isNotEmpty,
+          reason: 'the same kind of link from an ordinary chat is flagged');
+    });
+
+    test('a DANGEROUS link from a trusted chat is still warned about, with the hacked-account note', () async {
+      verdicts['http://evil.test/'] = {'verdict': 'MALICIOUS', 'score': 90, 'reasons': ['Known scam site']};
+      final e = engine();
+      final got = await collect(e, () => e.handleLink('http://evil.test/', 'com.whatsapp', trustedChat: true));
+      expect(got, hasLength(1));
+      expect(got.single.body, contains('may have been hacked'));
+    });
+  });
+
   group('4.7 verdicts', () {
     test('SAFE gives no alert', () async {
       final e = engine();
