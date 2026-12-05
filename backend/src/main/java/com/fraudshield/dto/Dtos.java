@@ -26,7 +26,12 @@ public final class Dtos {
                                     String domain) {}
     public record DomainScanResponse(Verdict verdict, int score, List<String> reasonCodes, String impersonatedBrand,
                                      String officialUrl) {}
-    public record UrlScanRequest(@NotBlank @Size(max = 2048) String url, String sourceApp) {}
+    /** trustedChat: the link came from a chat the owner trusts (phone setting, owner request 2026-12-05) - a merely
+     *  SUSPICIOUS answer is then not written to the threat history (the phone shows no alert either). */
+    public record UrlScanRequest(@NotBlank @Size(max = 2048) String url, String sourceApp, Boolean trustedChat) {
+        public UrlScanRequest(String url, String sourceApp) { this(url, sourceApp, null); }
+        public boolean fromTrustedChat() { return Boolean.TRUE.equals(trustedChat); }
+    }
     /**
      * 10.9: {@code reasonCodes} are stable (LOOKALIKE_BRAND, NEW_DOMAIN, ...); {@code impersonatedBrand} and
      * {@code officialUrl} are set when the link imitates a known brand ("looks like Flipkart, real site: ...").
@@ -44,11 +49,17 @@ public final class Dtos {
 
     public record FileScanRequest(@NotBlank @Size(min = 64, max = 64) String sha256, @NotBlank String fileName,
                                   long sizeBytes, String mimeType, String sourceApp, String headerHex,
-                                  @Size(max = 10) List<String> flags) {
+                                  @Size(max = 10) List<String> flags, Boolean trustedChat) {
         /** Older clients send no content flags. */
         public FileScanRequest(String sha256, String fileName, long sizeBytes, String mimeType, String sourceApp, String headerHex) {
-            this(sha256, fileName, sizeBytes, mimeType, sourceApp, headerHex, null);
+            this(sha256, fileName, sizeBytes, mimeType, sourceApp, headerHex, null, null);
         }
+        public FileScanRequest(String sha256, String fileName, long sizeBytes, String mimeType, String sourceApp, String headerHex,
+                               List<String> flags) {
+            this(sha256, fileName, sizeBytes, mimeType, sourceApp, headerHex, flags, null);
+        }
+        /** Sent by a chat the owner trusts: only a MALICIOUS file goes to the threat history (owner request 2026-12-05). */
+        public boolean fromTrustedChat() { return Boolean.TRUE.equals(trustedChat); }
     }
     public record FileScanResponse(Verdict verdict, int score, List<String> reasons, String action) {}
 

@@ -63,4 +63,21 @@ class Phase5IT {
             .andExpect(jsonPath("$.byType.MALICIOUS_FILE").value(0));
         mvc.perform(get("/api/v1/threats/summary")).andExpect(status().isUnauthorized());
     }
+
+    /** Owner request 2026-12-05 (device test): a trusted chat's suspicious file / link was listed as an open threat. */
+    @Test
+    void trustedChat_onlyKnownDangerousGoesToHistory() throws Exception {
+        String t = token();
+        String body = "{\"sha256\":\"%s\",\"fileName\":\"%s\",\"sizeBytes\":32,\"headerHex\":\"68617266\",\"sourceApp\":\"downloads\",\"trustedChat\":true}";
+        mvc.perform(post("/api/v1/scan/file").header("Authorization", t).contentType(MediaType.APPLICATION_JSON)
+            .content(body.formatted("6".repeat(64), "wedding_card.apk"))).andExpect(status().isOk()).andExpect(jsonPath("$.verdict").value("SUSPICIOUS"));
+        mvc.perform(post("/api/v1/scan/url").header("Authorization", t).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"url\":\"https://45.67.89.12/\",\"trustedChat\":true}")).andExpect(jsonPath("$.verdict").value("SUSPICIOUS"));
+        mvc.perform(get("/api/v1/threats/summary").header("Authorization", t)).andExpect(jsonPath("$.total").value(0));
+        // known malware from a trusted chat IS recorded; the same suspicious file from an untrusted chat is too
+        mvc.perform(post("/api/v1/scan/file").header("Authorization", t).contentType(MediaType.APPLICATION_JSON)
+            .content(body.formatted("7".repeat(64), "invoice.pdf.apk"))).andExpect(jsonPath("$.verdict").value("MALICIOUS"));
+        scanFile(t, "wedding_card.apk", null, "8".repeat(64));
+        mvc.perform(get("/api/v1/threats/summary").header("Authorization", t)).andExpect(jsonPath("$.total").value(2));
+    }
 }

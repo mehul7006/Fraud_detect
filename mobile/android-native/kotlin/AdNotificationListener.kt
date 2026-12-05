@@ -160,10 +160,11 @@ class AdNotificationListener : NotificationListenerService() {
                 ?.toString()?.let { LinkTrust.recordChat(this, chatApp, it) }
         } catch (_: Throwable) { }
         val files = try { LinkTrust.fileNamesIn(text) } catch (_: Throwable) { emptyList() }
-        val trustedChat = (links.isNotEmpty() || files.isNotEmpty()) && try {
-            LinkTrust.matches(LinkTrust.chats(this), pkg, isSmsApp(pkg), chatNames) { number -> contactNames(number) }
-        } catch (_: Throwable) { false }
-        if (trustedChat) files.forEach { LinkTrust.rememberTrustedFile(this, it) }
+        val fromChat = if (links.isEmpty() && files.isEmpty()) null else try {
+            LinkTrust.matchedChat(LinkTrust.chats(this), pkg, isSmsApp(pkg), chatNames) { number -> contactNames(number) }
+        } catch (_: Throwable) { null }
+        val trustedChat = fromChat != null
+        if (fromChat != null) files.forEach { LinkTrust.rememberTrustedFile(this, it, fromChat) }
         links.forEach { url ->
             if (!BackgroundScanner.onLink(this, url, pkg, queue, trustedChat))
                 queue(JSONObject().put("kind", "LINK").put("pkg", pkg).put("url", url).put("trusted", trustedChat))

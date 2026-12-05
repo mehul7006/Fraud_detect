@@ -242,13 +242,26 @@ class LinkTrustTile extends StatefulWidget {
   State<LinkTrustTile> createState() => _LinkTrustTileState();
 }
 
-class _LinkTrustTileState extends State<LinkTrustTile> {
+class _LinkTrustTileState extends State<LinkTrustTile> with WidgetsBindingObserver {
   Map<String, dynamic>? _t;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Device test 2026-12-05: the tile kept an old state after a change made while the app was in the background.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) _load();
   }
 
   Future<void> _load() async {

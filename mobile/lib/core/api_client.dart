@@ -194,8 +194,9 @@ class ApiClient {
   }
 
   // ---- scanning ----
-  Future<Map<String, dynamic>> scanUrl(String url, String? sourceApp) =>
-      _post('/scan/url', {'url': url, 'sourceApp': sourceApp});
+  /// [trustedChat]: from a chat the owner trusts - the server then keeps a merely suspicious link out of the history.
+  Future<Map<String, dynamic>> scanUrl(String url, String? sourceApp, {bool trustedChat = false}) =>
+      _post('/scan/url', {'url': url, 'sourceApp': sourceApp, if (trustedChat) 'trustedChat': true});
 
   /// 14.6: opt-in cloud check - only called after the user's explicit tap (CloudConsentDialog).
   Future<Map<String, dynamic>> scanMessage(String text) => _post('/scan/message', {'text': text, 'consent': true});
@@ -231,6 +232,7 @@ class ApiClient {
         'headerHex': f['headerHex'],
         // flag NAMES only (PDF_JS, PDF_LAUNCH, PDF_OPENACTION, OFFICE_MACRO) - never file content
         'flags': _flagNames(f['flags']),
+        if (f['trusted'] == true) 'trustedChat': true, // only known malware from a trusted chat goes to the history
       });
 
   static const _knownFlags = {'PDF_JS', 'PDF_LAUNCH', 'PDF_OPENACTION', 'OFFICE_MACRO'};

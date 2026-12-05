@@ -50,7 +50,9 @@ public class ScanController {
         // a link that cannot even be read ("Malformed URL") is not a dangerous site: no history entry for it
         boolean unreadable = site == null || "unknown".equals(site)
                 || res.reasonCodes().contains("MALFORMED_URL") || res.reasonCodes().contains("NO_HOST");
-        if (res.verdict() != Verdict.SAFE && !unreadable) {
+        // a trusted chat's merely suspicious link (no brand copy): the owner chose to allow it - not a threat for the history
+        boolean trustedOk = r.fromTrustedChat() && res.verdict() == Verdict.SUSPICIOUS && res.impersonatedBrand() == null;
+        if (res.verdict() != Verdict.SAFE && !unreadable && !trustedOk) {
             threats.recordLink(uid, res.verdict() == Verdict.MALICIOUS ? Severity.CRITICAL : Severity.MEDIUM,
                     site, String.join(", ", res.reasons()), r.sourceApp(), res.explanation());
         }
@@ -73,7 +75,8 @@ public class ScanController {
     @PostMapping("/file")
     public FileScanResponse file(@AuthenticationPrincipal Long uid, @Valid @RequestBody FileScanRequest r) {
         FileScanResponse res = files.scan(r);
-        if (res.verdict() != Verdict.SAFE) {
+        // a file from a chat the owner trusts: only known malware (MALICIOUS) is a threat for the history
+        if (res.verdict() != Verdict.SAFE && !(r.fromTrustedChat() && res.verdict() != Verdict.MALICIOUS)) {
             threats.record(uid, ThreatType.MALICIOUS_FILE,
                     res.verdict() == Verdict.MALICIOUS ? Severity.CRITICAL : Severity.MEDIUM,
                     "Suspicious file: " + r.fileName(), String.join(", ", res.reasons()), r.sourceApp());

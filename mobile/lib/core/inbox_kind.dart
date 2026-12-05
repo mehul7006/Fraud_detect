@@ -4,11 +4,14 @@
 /// Device 2026-11-30: by words alone "WhatsApp can now flood you with ads" read as an account takeover and the weekly
 /// summary ("... 1 fake site(s) ...") as a fake site.
 enum InboxKind {
-  guardian, callEnded, callWarning, callScreened, fakeSite, fakeSms, scamMessage, dangerousApp, appAccess, adSpam, forwarding,
+  guardian, callEnded, callWarning, callScreened, fakeSite, suspiciousSite, fakeSms, scamMessage, dangerousApp, appAccess, adSpam, forwarding,
   dangerousFile, account, sim, protection, weekly, cleanup, other
 }
 
 InboxKind inboxKindOf(String title, String text, [String? kind]) {
+  // device test 2026-12-05: a merely SUSPICIOUS site / link (tag fakeSite) was explained as "copies a real brand"
+  final suspicious = RegExp(r'suspicious (site|link)|संदिग्ध (साइट|लिंक)').hasMatch(title.toLowerCase());
+  if ((kind == null || kind == 'fakeSite') && suspicious) return InboxKind.suspiciousSite;
   for (final k in InboxKind.values) {
     if (k.name == kind) return k;
   }

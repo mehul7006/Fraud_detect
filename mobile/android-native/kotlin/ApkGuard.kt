@@ -175,7 +175,7 @@ object ApkGuard {
     private fun trustedFileCheck(ctx: Context, f: File, src: String, alert: Boolean) {
         val verdict = try {
             val (code, body) = BackgroundScanner.request(ctx, "/scan/file", org.json.JSONObject()
-                .put("sha256", FileScanner.sha256(f)).put("fileName", f.name).put("sizeBytes", f.length()).put("sourceApp", src))
+                .put("sha256", FileScanner.sha256(f)).put("fileName", f.name).put("sizeBytes", f.length()).put("sourceApp", src).put("trustedChat", true))
             if (code == 200 && body != null) org.json.JSONObject(body).optString("verdict") else null
         } catch (e: Exception) { null }
         android.util.Log.i(TAG, "file from a trusted chat: server verdict=${verdict ?: "none (offline)"}")

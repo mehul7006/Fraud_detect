@@ -299,7 +299,7 @@ class ProtectionEngine {
     Map<String, dynamic> r;
     await _slot();
     try {
-      r = await api.scanUrl(url, pkg);
+      r = await api.scanUrl(url, pkg, trustedChat: trustedChat);
     } on ApiException catch (e) {
       _recentLinks.remove(url);
       if (e.status == 401 || e.status >= 500) await settings.enqueueLink(url, pkg); // retry later

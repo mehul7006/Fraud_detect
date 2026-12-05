@@ -245,6 +245,21 @@ void main() {
       expect(res['verdict'], 'MALICIOUS');
     });
 
+    /// Owner request 2026-12-05: a trusted chat's link / file is marked, so the server keeps it out of the history.
+    test('a trusted chat link and file carry trustedChat; others do not', () async {
+      final bodies = <Map<String, dynamic>>[];
+      final api = _client((r) async {
+        bodies.add(jsonDecode(r.body) as Map<String, dynamic>);
+        return _json(200, {'verdict': 'SUSPICIOUS', 'score': 50, 'reasons': ['x']});
+      });
+      await api.scanUrl('https://odd.top/a', 'com.whatsapp', trustedChat: true);
+      await api.scanFile({'sha256': 'a' * 64, 'fileName': 'card.apk', 'sizeBytes': 9, 'sourceApp': 'downloads', 'trusted': true});
+      await api.scanFile({'sha256': 'a' * 64, 'fileName': 'card.apk', 'sizeBytes': 9, 'sourceApp': 'downloads'});
+      expect(bodies[0]['trustedChat'], true);
+      expect(bodies[1]['trustedChat'], true);
+      expect(bodies[2].containsKey('trustedChat'), false);
+    });
+
     test('scanFile sends only hash, name, size, source and header - never the path', () async {
       Map<String, dynamic>? body;
       final api = _client((r) async {

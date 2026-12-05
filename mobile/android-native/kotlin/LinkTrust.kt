@@ -51,8 +51,13 @@ object LinkTrust {
      * title, sub-text); [contactNamesOf] = names saved in the phone's contacts for a number (empty without permission).
      */
     fun matches(chats: List<Chat>, pkg: String, isSmsApp: Boolean, names: List<String>,
-                 contactNamesOf: (String) -> List<String> = { emptyList() }): Boolean {
-        if (chats.isEmpty()) return false
+                 contactNamesOf: (String) -> List<String> = { emptyList() }): Boolean =
+        matchedChat(chats, pkg, isSmsApp, names, contactNamesOf) != null
+
+    /** The trusted chat this notification came from (null = none) - files remember it, so removing the chat ends them. */
+    fun matchedChat(chats: List<Chat>, pkg: String, isSmsApp: Boolean, names: List<String>,
+                    contactNamesOf: (String) -> List<String> = { emptyList() }): Chat? {
+        if (chats.isEmpty()) return null
         val shown = names.flatMap { n -> listOf(n) + n.split(":", " - ", "@", "~").map { it.trim() } }
             .filter { it.isNotBlank() }
         val shownNorm = shown.map(::norm).filter { it.isNotEmpty() }.toSet()
@@ -62,11 +67,11 @@ object LinkTrust {
             if (!appOk || c.id.isBlank()) continue
             val phone = phoneOf(c.id)
             if (phone != null) {
-                if (phone in shownPhones) return true
-                if (contactNamesOf(c.id).map(::norm).any { it.isNotEmpty() && it in shownNorm }) return true
-            } else if (norm(c.id).isNotEmpty() && norm(c.id) in shownNorm) return true
+                if (phone in shownPhones) return c
+                if (contactNamesOf(c.id).map(::norm).any { it.isNotEmpty() && it in shownNorm }) return c
+            } else if (norm(c.id).isNotEmpty() && norm(c.id) in shownNorm) return c
         }
-        return false
+        return null
     }
 
     /** One chat per line: "app<TAB>id" (tabs / line breaks in a name become spaces). */
@@ -130,19 +135,35 @@ object LinkTrust {
     /** A file a trusted chat just sent (its name was in that chat's notification): not quarantined / not flagged,
      *  unless its fingerprint is a known malware sample. Remembered 48 hours. */
     const val TRUSTED_FILE_MS = 48 * 3600_000L
-    fun rememberTrustedFile(ctx: Context, name: String, now: Long = System.currentTimeMillis()) {
-        val p = prefs(ctx)
-        val rows = (p.getString("trusted_files", "") ?: "").split("\n").filter { it.isNotBlank() }
-            .filter { (it.substringAfterLast('\t').toLongOrNull() ?: 0) > now }.filterNot { it.startsWith(norm(name) + "\t") }
-        p.edit().putString("trusted_files", (listOf(norm(name) + "\t" + (now + TRUSTED_FILE_MS)) + rows).take(200).joinToString("\n")).apply()
+    private const val SEP = '\u001F' // between app and chat id inside a file row
+
+    /** One remembered file: "name<TAB>until<TAB>app<US>id" (the chat it came from). */
+    fun fileRow(name: String, chat: Chat?, until: Long): String =
+        norm(name) + "\t" + until + (if (chat != null) "\t" + chat.app + SEP + chat.id.replace('\t', ' ').replace('\n', ' ') else "")
+
+    /** Pure (JVM-tested): is [row] a still-valid trust for one of the names in [want]? Its chat must STILL be trusted -
+     *  owner request 2026-12-05: removing a chat brings back every check, also for files it already sent. */
+    fun fileRowTrusts(row: String, want: Set<String>, now: Long, chats: List<Chat>): Boolean {
+        val c = row.split("\t")
+        if (c.size < 3 || c[0] !in want || (c[1].toLongOrNull() ?: 0) <= now) return false // no chat in the row: not trusted
+        val app = c[2].substringBefore(SEP); val id = c[2].substringAfter(SEP)
+        return chats.any { it.app == app && it.id == id }
     }
 
-    /** WhatsApp / Telegram may save "Invoice.pdf" as "Invoice (1).pdf": compared without the copy number. */
+    /** "Invoice (1).pdf" / "Invoice-1.pdf" -> also "invoice.pdf" (WhatsApp / Telegram save copies like that). */
+    fun fileNameForms(fileName: String): Set<String> =
+        setOf(norm(fileName), norm(fileName.replace(Regex("""\s*[(\-]\d{1,3}\)?(?=\.[A-Za-z0-9]+$)"""), "")))
+
+    fun rememberTrustedFile(ctx: Context, name: String, chat: Chat?, now: Long = System.currentTimeMillis()) {
+        val p = prefs(ctx)
+        val rows = (p.getString("trusted_files", "") ?: "").split("\n").filter { it.isNotBlank() }
+            .filter { (it.split("\t").getOrNull(1)?.toLongOrNull() ?: 0) > now }.filterNot { it.startsWith(norm(name) + "\t") }
+        p.edit().putString("trusted_files", (listOf(fileRow(name, chat, now + TRUSTED_FILE_MS)) + rows).take(200).joinToString("\n")).apply()
+    }
+
     fun isTrustedFile(ctx: Context, fileName: String, now: Long = System.currentTimeMillis()): Boolean {
-        val want = setOf(norm(fileName), norm(fileName.replace(Regex("""\s*[(\-]\d{1,3}\)?(?=\.[A-Za-z0-9]+$)"""), "")))
-        return (prefs(ctx).getString("trusted_files", "") ?: "").split("\n").any { r ->
-            val i = r.lastIndexOf('\t'); i > 0 && r.substring(0, i) in want && (r.substring(i + 1).toLongOrNull() ?: 0) > now
-        }
+        val want = fileNameForms(fileName); val chats = chats(ctx)
+        return (prefs(ctx).getString("trusted_files", "") ?: "").split("\n").any { fileRowTrusts(it, want, now, chats) }
     }
 
     fun settings(ctx: Context): Map<String, Any> = mapOf("openSuspicious" to openSuspicious(ctx),

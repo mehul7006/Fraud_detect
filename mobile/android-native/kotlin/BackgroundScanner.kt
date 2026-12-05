@@ -36,7 +36,7 @@ object BackgroundScanner {
         if (!LinkAlertLog.firstToday(ctx, url)) return true
         val seenAt = System.currentTimeMillis()
         worker.execute {
-            val (status, body) = post(s, "/scan/url", JSONObject().put("url", url).put("sourceApp", pkg))
+            val (status, body) = post(s, "/scan/url", JSONObject().put("url", url).put("sourceApp", pkg).apply { if (trustedChat) put("trustedChat", true) })
             if (status in 200..299 && body != null) {
                 val r = JSONObject(body)
                 val reasons = r.optJSONArray("reasons")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()

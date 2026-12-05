@@ -60,6 +60,11 @@ void main() {
 
   group('notification inbox', () {
     test('the kind is read from FraudShield\'s own words', () {
+      // device test 2026-12-05: a suspicious site is not explained as a brand copy; a fake one still is
+      expect(inboxKindOf('Blocked suspicious site', 'odd.top shows warning signs', 'fakeSite'), InboxKind.suspiciousSite);
+      expect(inboxKindOf('Suspicious link in WhatsApp', 'https://odd.top/x', 'fakeSite'), InboxKind.suspiciousSite);
+      expect(inboxKindOf('Blocked fake SBI site', 'looks like SBI', 'fakeSite'), InboxKind.fakeSite);
+      expect(inboxKindOf('संदिग्ध साइट रोकी गई', 'x'), InboxKind.suspiciousSite);
       expect(inboxKindOf('FraudShield: PAPA', 'FraudShield stopped a scam on PAPA\'s phone at 16:17: ...'), InboxKind.guardian);
       expect(inboxKindOf('FraudShield ended a call from +91…82', 'Why: the Gallery was opened'), InboxKind.callEnded);
       expect(inboxKindOf('Careful - this may be a scam', 'Why: a bank / UPI app was opened during the call'), InboxKind.callWarning);

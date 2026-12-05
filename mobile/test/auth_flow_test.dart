@@ -24,7 +24,8 @@ void main() {
       }),
       store: MemoryTokenStore(), baseUrl: 'http://test/api/v1');
 
-  setUp(() { auth = FakeAuth(); server = []; done = 0; });
+  var online = true;
+  setUp(() { auth = FakeAuth(); server = []; done = 0; online = true; });
 
   Future<void> pump(WidgetTester t, {AuthBackend? withAuth}) async {
     t.view.physicalSize = const Size(1080, 3200);
@@ -32,7 +33,7 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales,
-      home: LoginScreen(api: api(), auth: withAuth ?? auth, onDone: () => done++),
+      home: LoginScreen(api: api(), auth: withAuth ?? auth, onDone: () => done++, hasInternet: () async => online),
     ));
     await t.pumpAndSettle();
   }
@@ -167,6 +168,22 @@ void main() {
     await t.tap(find.byKey(const Key('auth-google')));
     await t.pumpAndSettle();
     expect(find.text('Google sign-in is not available yet. Please use email and password.'), findsOneWidget);
+  });
+
+  /// Device test 2026-12-06 (OnePlus without internet): Google "cancelled" + offline showed nothing at all.
+  testWidgets('Google without internet says so; a real cancel stays quiet', (t) async {
+    auth.fail = AuthError(AuthFailure.cancelled);
+    online = false;
+    await pump(t);
+    await t.tap(find.byKey(const Key('auth-google')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('internet'), findsWidgets);
+    online = true;
+    await pump(t);
+    await t.tap(find.byKey(const Key('auth-google')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('internet'), findsNothing);
+    expect(done, 0);
   });
 
   testWidgets('wrong password and too many attempts show plain messages', (t) async {

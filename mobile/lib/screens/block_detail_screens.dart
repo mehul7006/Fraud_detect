@@ -288,7 +288,7 @@ class StoppedSummary extends StatefulWidget {
 class _StoppedSummaryState extends State<StoppedSummary> {
   int? _files, _apps, _calls, _warnings;
   static const _warningKinds = {InboxKind.callEnded, InboxKind.callWarning, InboxKind.scamMessage, InboxKind.fakeSms,
-    InboxKind.fakeSite, InboxKind.dangerousApp, InboxKind.dangerousFile, InboxKind.account, InboxKind.forwarding,
+    InboxKind.fakeSite, InboxKind.suspiciousSite, InboxKind.dangerousApp, InboxKind.dangerousFile, InboxKind.account, InboxKind.forwarding,
     InboxKind.sim, InboxKind.appAccess, InboxKind.adSpam};
 
   @override

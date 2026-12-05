@@ -3415,4 +3415,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String ltTileOpen(int n) {
     return '$n भरोसेमंद चैट · संदिग्ध लिंक चेतावनी के बाद खुलते हैं';
   }
+
+  @override
+  String get inboxWhySuspiciousSite =>
+      'FraudShield को इस लिंक या साइट में धोखे के संकेत मिले (जैसे नया या जोखिम वाला वेब पता), इसलिए सुरक्षा के लिए इसे रोका गया। यह जानी-पहचानी नकली साइटों की सूची में नहीं है।';
+
+  @override
+  String get inboxTodoSuspiciousSite =>
+      'तभी खोलें जब आप भेजने वाले को जानते हों। लिंक सुरक्षा में आप ऐसे लिंक चेतावनी के बाद खोलने दे सकते हैं, या उस चैट पर भरोसा कर सकते हैं। वहाँ कभी पासवर्ड, OTP, PIN या कार्ड जानकारी न डालें।';
 }

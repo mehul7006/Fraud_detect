@@ -5941,6 +5941,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n} trusted chats · suspicious links open after a warning'**
   String ltTileOpen(int n);
+
+  /// No description provided for @inboxWhySuspiciousSite.
+  ///
+  /// In en, this message translates to:
+  /// **'FraudShield found warning signs on this link or site (for example a new or risky web address), so it is blocked to be safe. It is not on the list of known fake sites.'**
+  String get inboxWhySuspiciousSite;
+
+  /// No description provided for @inboxTodoSuspiciousSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Open it only if you know the sender. You can let such links open after a warning, or trust that chat, in Link protection. Never enter a password, OTP, PIN or card details there.'**
+  String get inboxTodoSuspiciousSite;
 }
 
 class _AppLocalizationsDelegate

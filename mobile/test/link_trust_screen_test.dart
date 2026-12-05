@@ -68,6 +68,12 @@ void main() {
     await t.pageBack();
     await t.pumpAndSettle();
     expect(find.text('2 trusted chats · suspicious links open after a warning'), findsOneWidget, reason: 'tile refreshed on return');
+    // changed while the app was in the background: shown again when it comes back
+    native.trustChats = [];
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+    expect(find.text('0 trusted chats · suspicious links open after a warning'), findsOneWidget);
     await t.tap(find.text('Link protection'));
     await t.pumpAndSettle();
     expect(find.byType(LinkTrustScreen), findsOneWidget);

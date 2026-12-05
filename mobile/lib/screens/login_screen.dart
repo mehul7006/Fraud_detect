@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'dart:io' show SocketException;
+import 'dart:io' show InternetAddress, SocketException;
 import '../core/api_client.dart';
 import '../core/auth_service.dart';
 import '../core/credential_rules.dart';
@@ -24,7 +24,8 @@ class LoginScreen extends StatefulWidget {
   final ApiClient? api; // injectable for tests; defaults to the app-wide client
   final AuthBackend? auth; // injectable for tests; defaults to [appAuth]
   final PasswordLeakCheck? leakCheck; // 20.6, injectable for tests
-  const LoginScreen({super.key, required this.onDone, this.api, this.auth, this.leakCheck});
+  final Future<bool> Function()? hasInternet; // injectable for tests; default: a quick name lookup
+  const LoginScreen({super.key, required this.onDone, this.api, this.auth, this.leakCheck, this.hasInternet});
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -86,11 +87,26 @@ class _LoginScreenState extends State<LoginScreen> {
     widget.onDone();
   }
 
+  static Future<bool> _online() async {
+    try {
+      final r = await InternetAddress.lookup('www.google.com').timeout(const Duration(seconds: 3));
+      return r.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _run(Future<void> Function() body) async {
     setState(() { _busy = true; _error = null; _info = null; });
     try {
       await body();
     } on AuthError catch (e) {
+      // device test 2026-12-06 (OnePlus, no Wi-Fi / mobile data): Google's account picker works offline, then Android
+      // reports the failed sign-in as "cancelled" - the screen showed nothing. Offline is now said plainly.
+      if (e.kind == AuthFailure.cancelled && !await (widget.hasInternet ?? _online)()) {
+        if (mounted) setState(() => _error = friendlyError(const SocketException('offline'), context.l10n));
+        return;
+      }
       final m = _authMessage(e);
       if (mounted && m.isNotEmpty) setState(() => _error = m);
     } on ApiException catch (e) {

@@ -97,4 +97,17 @@ class LinkTrustTest {
         f.openAnyway("m.sbi-kyc.top", LinkTrust.OPEN_ANYWAY_MS)
         assertEquals("a brand copy stays blocked", DomainGuard.Action.BLOCK_VERDICT, f.decide("sbi-kyc.top"))
     }
+
+    /** Owner request 2026-12-05: removing a chat brings back the checks - also for files it ALREADY sent. */
+    @Test fun aTrustedFileEndsWhenItsChatIsRemoved() {
+        val fam = c("whatsapp", "9876543210"); val now = 1_000L
+        val row = LinkTrust.fileRow("Wedding_Card.apk", fam, now + LinkTrust.TRUSTED_FILE_MS)
+        val want = LinkTrust.fileNameForms("Wedding_Card (1).apk")
+        assertTrue(LinkTrust.fileRowTrusts(row, want, now, listOf(fam)))
+        assertFalse("chat removed", LinkTrust.fileRowTrusts(row, want, now, emptyList()))
+        assertFalse("48 hours over", LinkTrust.fileRowTrusts(row, want, now + LinkTrust.TRUSTED_FILE_MS + 1, listOf(fam)))
+        assertFalse("another file", LinkTrust.fileRowTrusts(row, LinkTrust.fileNameForms("gift.apk"), now, listOf(fam)))
+        assertFalse("an old row without its chat", LinkTrust.fileRowTrusts("weddingcardapk\t" + (now + 9_999), want, now, listOf(fam)))
+        assertEquals(fam, LinkTrust.matchedChat(listOf(c("telegram", "x"), fam), wa, false, listOf("+91 98765 43210")))
+    }
 }
