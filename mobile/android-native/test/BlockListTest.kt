@@ -56,6 +56,8 @@ class BlockListTest {
         assertEquals(BlockList.TRACKERS, play.decide("app-measurement.com", 10100, 0))
         assertEquals(BlockList.MALWARE, play.decide("sbi-kyc-update.top", 10100, 0))
         assertFalse(BlockList.ADS in BlockPolicy.defaults(false))
+        assertEquals("Play edition: only malware on until the user turns trackers on", setOf(BlockList.MALWARE), BlockPolicy.defaults(false))
+        assertTrue(BlockList.TRACKERS in BlockPolicy.defaults(true))
         val web = BlockPolicy(adsAvailable = true).apply { list = list() }
         assertEquals(BlockList.ADS, web.decide("pagead.doubleclick.net", 10100, 0))
     }

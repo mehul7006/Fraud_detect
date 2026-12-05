@@ -39,8 +39,11 @@ class BlockPolicy(val adsAvailable: Boolean) {
     }
 
     companion object {
+        /** Website edition: ads + trackers + malware. Play edition (owner decision 2026-12-05, Play VPN / Device and
+         *  Network Abuse policy - blocking ad-attribution trackers could read as interfering with other apps' ads):
+         *  only malware on by default; tracker blocking stays available as the user's own choice. */
         fun defaults(adsAvailable: Boolean) =
-            if (adsAvailable) setOf(BlockList.ADS, BlockList.TRACKERS, BlockList.MALWARE) else setOf(BlockList.TRACKERS, BlockList.MALWARE)
+            if (adsAvailable) setOf(BlockList.ADS, BlockList.TRACKERS, BlockList.MALWARE) else setOf(BlockList.MALWARE)
     }
 }
 

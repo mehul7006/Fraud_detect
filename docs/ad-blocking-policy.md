@@ -60,6 +60,9 @@ on Play do this today. Risk remains: a reviewer could see attribution as part of
 * In the website build ad blocking stays **on by default** (owner's choice; the user can switch it off per category
   and per app). Note for the legal review: an opt-in default (off until the user turns it on) would make the
   "the user chose to block" argument stronger - see the liability notes given to the owner on 2026-12-04.
+* **Play edition, 2026-12-05 (owner):** tracker blocking is **off by default** (only malware / fake sites on); the user can
+  turn trackers on. Reason: the current VpnService / Device and Network Abuse wording is about the effect on other apps'
+  ads, and ad-attribution trackers (AppsFlyer, Adjust ...) could be read as that. `BlockPolicy.defaults(false)` = MALWARE.
 * Still open (not part of this decision): licence points 3 and 4 below.
 
 ## Decision (as proposed and approved)

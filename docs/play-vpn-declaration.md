@@ -75,7 +75,10 @@ the user turns the protection on - no menu digging), and only the "Turn on prote
       permissions: "VPN app")
 - [ ] Any later change in what the VPN does (new categories, new data) → submit this form again
 
-## Open risk for the owner (not decided by this page)
+## Tracker blocking (decided 2026-12-05)
+The owner chose: in the Play edition tracker blocking is **off by default** (user's own choice); malware / fake sites on.
+
+## Background of that decision
 The policy does not mention **trackers**. The Play edition can block tracker / analytics domains. Google's rule is
 about the *effect on other apps' ads*: blocking ad-attribution trackers (AppsFlyer, Adjust, Branch ...) could be read
 as "manipulation of ads that can impact monetization". Safest for approval: in the Play edition keep tracker blocking
